@@ -1,6 +1,13 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { durationMatches, scrapeAll } from "../src/providers.js";
+import { isCircuitOpen } from "../src/ext/circuit.js";
+
+test("missing titles do not open the provider circuit", async () => {
+  const provider = { id: "test-missing-title", extract: async () => [] };
+  for (let id = 1; id <= 3; id++) await scrapeAll("movie", String(id), undefined, undefined, [provider]);
+  assert.equal(isCircuitOpen(provider.id), false);
+});
 test("rejects a complete playlist far shorter or longer than the title", () => {
  const playlist=(seconds, end=true)=>`#EXTM3U\n#EXTINF:${seconds},\nsegment.ts\n${end?'#EXT-X-ENDLIST':''}`;
  assert.equal(durationMatches(playlist(1600),8000),false); assert.equal(durationMatches(playlist(8100),8000),true);

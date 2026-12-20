@@ -11,6 +11,10 @@ const providers = makeProviders({
   consistentIpForRequests: true,
 });
 
+// Disabled after repeated DNS failures on the source host.
+const disabledSources = new Set(["turbovidSource", "turbovid"]);
+const enabledSources = () => providers.listSources().filter((source) => !disabledSources.has(source.id));
+
 // Wait for every embed up to the cap, while retaining successful results.
 const EMBED_TIMEOUT = 20000;
 function collectEmbeds(tasks) {
@@ -96,8 +100,7 @@ async function runSource(source, media) {
 export function pstreamTasks(type) {
   const mediaType = type === "movie" ? "movie" : "show";
   let mediaP = null;
-  return providers
-    .listSources()
+  return enabledSources()
     .filter((s) => s.mediaTypes?.includes(mediaType))
     .map((s) => ({
       id: s.id,
@@ -115,7 +118,7 @@ export function pstreamTasks(type) {
 
 export function listPstream() {
   return {
-    sources: providers.listSources(),
+    sources: enabledSources(),
     embeds: providers.listEmbeds(),
   };
 }

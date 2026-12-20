@@ -1,5 +1,4 @@
-# pinned: the scrapers run sites' own JS/wasm, which fingerprints the runtime — Hexa's
-# wasm rejects Bun 1.4.5 (E18) but runs on 1.3.13. Re-run the providers before bumping.
+# Pin Bun for compatibility with the provider extractors.
 FROM oven/bun:1.3.13-alpine
 RUN apk add --no-cache ffmpeg
 WORKDIR /app
