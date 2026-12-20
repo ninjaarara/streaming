@@ -17,6 +17,7 @@ import { useDebouncedValue } from "@/hooks/use-debounce"
 import { useAppSettings } from "@/hooks/use-appsettings.ts"
 import { useMediaDrawer } from "@/components/media/drawer/hooks/useMediaDrawer"
 import { MediaCard } from "@/components/media/MediaRail/MediaCard.tsx"
+import { resizeTmdbImage } from "@/lib/tmdb-image"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton.tsx"
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty"
@@ -67,6 +68,42 @@ const YEARS = Array.from({ length: CURRENT_YEAR - 1950 + 1 }, (_, i) => CURRENT_
 const COUNTRIES = [...supportedRegions].sort((a, b) => a.label.localeCompare(b.label))
 const RATINGS = [5, 6, 7, 8, 9]
 
+// Curated popular streaming networks verified to return rich TMDB catalogs under US watch_region
+const POPULAR_NETWORKS: readonly { id: number; name: string }[] = [
+    { id: 8, name: "Netflix" },
+    { id: 1899, name: "HBO Max" },
+    { id: 9, name: "Amazon Prime Video" },
+    { id: 337, name: "Disney+" },
+    { id: 350, name: "Apple TV+" },
+    { id: 15, name: "Hulu" },
+    { id: 386, name: "Peacock" },
+    { id: 283, name: "Crunchyroll" },
+    { id: 43, name: "Starz" },
+    { id: 526, name: "AMC+" },
+    { id: 583, name: "MGM+" },
+]
+const POPULAR_NETWORK_ORDER = new Map(POPULAR_NETWORKS.map((n, index) => [n.id, index]))
+const POPULAR_NETWORK_NAMES = new Map(POPULAR_NETWORKS.map((n) => [n.id, n.name]))
+
+// Verified popular broadcast & cable TV networks (used via TMDB `with_networks`)
+const POPULAR_TV_CHANNELS: readonly { id: number; name: string; logo: string }[] = [
+    { id: 19, name: "FOX", logo: "https://image.tmdb.org/t/p/w92/1DSpHrWyOORkL9N2QHX7Adt31mQ.png" },
+    { id: 54, name: "Disney Channel", logo: "https://image.tmdb.org/t/p/w92/9AxUB1RdRnm0r5ki8Thb69Jo9Ma.png" },
+    { id: 281, name: "Disney Junior", logo: "https://image.tmdb.org/t/p/w92/wlkOIl5YUluIn1VjUF829jau4y4.png" },
+    { id: 13, name: "Nickelodeon", logo: "https://image.tmdb.org/t/p/w92/aYkLXz4dxHgOrFNH7Jv7Cpy56Ms.png" },
+    { id: 56, name: "Cartoon Network", logo: "https://image.tmdb.org/t/p/w92/c5OC6oVCg6QP4eqzW6XIq17CQjI.png" },
+    { id: 49, name: "HBO", logo: "https://image.tmdb.org/t/p/w92/tuomPhY2UtuPTqqFnKMVHvSb724.png" },
+    { id: 88, name: "FX", logo: "https://image.tmdb.org/t/p/w92/aexGjtcs42DgRtZh7zOxayiry4J.png" },
+    { id: 174, name: "AMC", logo: "https://image.tmdb.org/t/p/w92/pmvRmATOCaDykE6JrVoeYxlFHw3.png" },
+    { id: 98, name: "TV Tokyo", logo: "https://image.tmdb.org/t/p/w92/jnuO8pZNEBLEq5YaOP1f5OkmG91.png" },
+]
+
+function toProviderLogoUrl(path?: string | null): string | null {
+    if (!path || path === "/favicon.svg") return null
+    if (path.startsWith("http")) return resizeTmdbImage(path, "w92")
+    return `https://image.tmdb.org/t/p/w92${path.startsWith("/") ? path : `/${path}`}`
+}
+
 function DiscoverFilter({ name, label, children, disabled }: { name: string; label: ReactNode; children: ReactNode; disabled?: boolean }) {
     return (
         <DropdownMenu>
@@ -89,6 +126,7 @@ export default function Discover() {
     const [mediaKind, setMediaKind] = useState<MediaKind>("movie")
     const [genreIds, setGenreIds] = useState<number[]>([])
     const [providerIds, setProviderIds] = useState<number[]>([])
+    const [tvNetworkIds, setTvNetworkIds] = useState<number[]>([])
     const [sortKey, setSortKey] = useState<SortKey>("popularity")
     const [fromYear, setFromYear] = useState<number | null>(null)
     const [toYear, setToYear] = useState<number | null>(null)
@@ -110,6 +148,7 @@ export default function Discover() {
         // eslint-disable-next-line react-hooks/set-state-in-effect
         setGenreIds([])
         setProviderIds([])
+        if (effectiveType === "movie") setTvNetworkIds([])
         setPage(1)
     }, [effectiveType])
 
@@ -127,9 +166,17 @@ export default function Discover() {
 
     useEffect(() => {
         let mounted = true
-        ;(effectiveType === "movie" ? tmdb.watch_providers.movie_providers() : tmdb.watch_providers.tv_providers())
+        ;(effectiveType === "movie" ? tmdb.watch_providers.movie_providers({ watch_region: "US" }) : tmdb.watch_providers.tv_providers({ watch_region: "US" }))
             .then((data) => {
-                if (mounted) setProviders(data.results)
+                if (!mounted) return
+                const curated = data.results
+                    .filter((p) => POPULAR_NETWORK_ORDER.has(p.provider_id))
+                    .map((p) => ({
+                        ...p,
+                        provider_name: POPULAR_NETWORK_NAMES.get(p.provider_id) ?? p.provider_name,
+                    }))
+                    .sort((a, b) => (POPULAR_NETWORK_ORDER.get(a.provider_id) ?? 99) - (POPULAR_NETWORK_ORDER.get(b.provider_id) ?? 99))
+                setProviders(curated)
             })
             .catch((e) => console.error(e))
         return () => {
@@ -141,7 +188,7 @@ export default function Discover() {
         // Checking multiple genres/providers is meant to broaden results ("any of these"),
         // so both use TMDB's OR (`|`) syntax instead of the default AND (`,`).
         const genrePart = genreIds
-        const watchRegion = (region ?? "US") as CountryISO3166_1
+        const watchRegion = "US" as CountryISO3166_1
 
         return {
             page: pageOverride ?? page,
@@ -158,13 +205,14 @@ export default function Discover() {
 
     function buildTvParams(pageOverride?: number): DiscoverTVParams {
         const genrePart = mediaKind === "anime" ? [...genreIds, ANIME_GENRE_ID] : genreIds
-        const watchRegion = (region ?? "US") as CountryISO3166_1
+        const watchRegion = "US" as CountryISO3166_1
 
         return {
             page: pageOverride ?? page,
             sort_by: TV_SORT_MAP[sortKey],
             with_genres: genrePart.join("|"),
             ...(providerIds.length ? { with_watch_providers: providerIds.join("|"), watch_region: watchRegion } : {}),
+            ...(tvNetworkIds.length ? { with_networks: tvNetworkIds.join("|") } : {}),
             ...(sortKey === "rating" ? { "vote_count.gte": 50 } : {}),
             ...(mediaKind === "anime" ? { with_origin_country: ANIME_ORIGIN_COUNTRY } : country ? { with_origin_country: country } : {}),
             ...(minimumRating !== null ? { "vote_average.gte": minimumRating } : {}),
@@ -226,7 +274,7 @@ export default function Discover() {
             mounted = false
         }
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [tmdb, effectiveType, mediaKind, sortKey, region, fromYear, toYear, country, minimumRating, page, query, searchPending, genreIds.join(","), providerIds.join(",")])
+    }, [tmdb, effectiveType, mediaKind, sortKey, region, fromYear, toYear, country, minimumRating, page, query, searchPending, genreIds.join(","), providerIds.join(","), tvNetworkIds.join(",")])
 
     const [isSurprising, setIsSurprising] = useState(false)
 
@@ -263,6 +311,19 @@ export default function Discover() {
         setProviderIds((prev) => (prev.includes(id) ? prev.filter((p) => p !== id) : [...prev, id]))
         setPage(1)
     }
+
+    function toggleTvNetwork(id: number) {
+        if (effectiveType === "movie") {
+            setMediaKind("tv")
+            setTvNetworkIds([id])
+            setPage(1)
+            return
+        }
+        setTvNetworkIds((prev) => (prev.includes(id) ? prev.filter((n) => n !== id) : [...prev, id]))
+        setPage(1)
+    }
+
+    const totalNetworksSelected = providerIds.length + tvNetworkIds.length
 
     const selectedMediaKindOption = MEDIA_KIND_OPTIONS.find((o) => o.value === mediaKind) ?? MEDIA_KIND_OPTIONS[0]
     const sortLabel = SORT_OPTIONS.find((o) => o.value === sortKey)?.label ?? "Popular"
@@ -353,10 +414,40 @@ export default function Discover() {
                     </div>
                 </details>
 
-                <DiscoverFilter name="Networks" label={providerIds.length ? `Networks (${providerIds.length})` : "Networks"} disabled={Boolean(searchText.trim())}>
-                    {providers.map((provider) => (
-                        <DropdownMenuCheckboxItem key={provider.provider_id} checked={providerIds.includes(provider.provider_id)} onCheckedChange={() => toggleProvider(provider.provider_id)} onSelect={(event) => event.preventDefault()}>
-                            {provider.provider_name}
+                <DiscoverFilter name="Networks" label={totalNetworksSelected ? `Networks (${totalNetworksSelected})` : "Networks"} disabled={Boolean(searchText.trim())}>
+                    <div className="px-2 py-1 text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">Streaming</div>
+                    {providers.map((provider) => {
+                        const logoUrl = toProviderLogoUrl(provider.logo_path)
+                        return (
+                            <DropdownMenuCheckboxItem key={provider.provider_id} checked={providerIds.includes(provider.provider_id)} onCheckedChange={() => toggleProvider(provider.provider_id)} onSelect={(event) => event.preventDefault()}>
+                                <span className="inline-flex items-center gap-2.5">
+                                    {logoUrl && (
+                                        <img
+                                            src={logoUrl}
+                                            alt=""
+                                            className="size-5 shrink-0 rounded object-cover"
+                                            loading="lazy"
+                                        />
+                                    )}
+                                    <span>{provider.provider_name}</span>
+                                </span>
+                            </DropdownMenuCheckboxItem>
+                        )
+                    })}
+                    <div className="mt-1.5 border-t border-white/10 px-2 pt-2 pb-1 text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">TV Channels</div>
+                    {POPULAR_TV_CHANNELS.map((channel) => (
+                        <DropdownMenuCheckboxItem key={channel.id} checked={tvNetworkIds.includes(channel.id)} onCheckedChange={() => toggleTvNetwork(channel.id)} onSelect={(event) => event.preventDefault()}>
+                            <span className="inline-flex items-center gap-2.5">
+                                <span className="flex h-5 w-7 shrink-0 items-center justify-center rounded bg-white/95 p-0.5">
+                                    <img
+                                        src={channel.logo}
+                                        alt=""
+                                        className="max-h-full max-w-full object-contain"
+                                        loading="lazy"
+                                    />
+                                </span>
+                                <span>{channel.name}</span>
+                            </span>
                         </DropdownMenuCheckboxItem>
                     ))}
                 </DiscoverFilter>
