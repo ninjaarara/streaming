@@ -139,5 +139,24 @@ export default defineConfig({
         emptyOutDir: true,
 
         outDir: resolve(import.meta.dirname, "build", "client"),
+
+        rollupOptions: {
+            output: {
+                // Split stable vendor libraries into their own chunks: their
+                // hashes don't change on app deploys, so the browser/SW keeps
+                // reusing them and only app code gets re-downloaded.
+                manualChunks(id) {
+                    if (!id.includes("node_modules")) return undefined
+
+                    if (id.includes("react-dom") || (id.includes("/react/") || id.includes("scheduler"))) return "vendor-react"
+
+                    if (id.includes("@tanstack")) return "vendor-query"
+
+                    if (id.includes("@lorenzopant/tmdb") || id.includes("TMDB")) return "vendor-tmdb"
+
+                    return "vendor"
+                },
+            },
+        },
     },
 })
