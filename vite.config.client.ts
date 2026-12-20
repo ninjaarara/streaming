@@ -75,11 +75,13 @@ export default defineConfig({
                 process.env.VITE_STANDALONE === "true"
                     ? undefined
                     : {
-                          // No precache of HTML: navigations are network-first so users
-                          // always get the latest page; precache only hashed assets.
-                          globPatterns: ["**/*.{js,css,svg,ico,woff2}"],
+                          // Precache the app shell (index.html) + hashed assets.
+                          // Navigations are served instantly from the SW cache
+                          // (stale-while-revalidate: autoUpdate fetches the new
+                          // version in the background; at most one reload stale).
+                          globPatterns: ["index.html", "**/*.{js,css,svg,ico,woff2}"],
 
-                          navigateFallback: undefined,
+                          navigateFallback: "index.html",
 
                           cleanupOutdatedCaches: true,
 
