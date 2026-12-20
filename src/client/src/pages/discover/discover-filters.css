@@ -1,0 +1,112 @@
+.discover-page {
+    padding-top: 4.5rem;
+}
+
+.discover-search {
+    display: block;
+    width: 100%;
+    min-height: 2.75rem;
+    padding: 0.6rem 0.9rem;
+    border: 1px solid var(--border);
+    border-radius: 0.5rem;
+    background: color-mix(in oklab, var(--background) 85%, transparent);
+    color: var(--foreground);
+    font-size: 0.9375rem;
+    outline: none;
+    transition: border-color 150ms ease, box-shadow 150ms ease, background-color 150ms ease;
+}
+
+.discover-search::placeholder {
+    color: var(--muted-foreground);
+}
+
+.discover-search:focus {
+    border-color: var(--ring);
+    box-shadow: 0 0 0 2px color-mix(in oklab, var(--ring) 35%, transparent);
+}
+
+.discover-filters {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
+}
+
+.discover-filter-trigger {
+    display: flex;
+    width: 100%;
+    min-width: 0;
+    min-height: 2.5rem;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.55rem;
+    padding: 0.45rem 0.75rem;
+    border: 1px solid var(--border);
+    border-radius: 0.5rem;
+    background: var(--muted);
+    color: var(--foreground);
+    font-size: 0.875rem;
+    font-weight: 550;
+    cursor: pointer;
+}
+
+.discover-filter-trigger > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.discover-filter-trigger > svg {
+    flex: none;
+}
+
+.discover-year {
+    position: relative;
+    min-width: 0;
+}
+
+.discover-year summary::-webkit-details-marker {
+    display: none;
+}
+
+.discover-year-panel {
+    position: absolute;
+    z-index: 20;
+    inset-inline-end: 0;
+    display: grid;
+    width: 14rem;
+    gap: 0.65rem;
+    margin-top: 0.35rem;
+    padding: 0.75rem;
+    border: 1px solid var(--border);
+    border-radius: 0.5rem;
+    background: var(--popover);
+    color: var(--popover-foreground);
+    box-shadow: 0 0.5rem 1.25rem #0005;
+}
+
+.discover-year-panel label {
+    display: grid;
+    gap: 0.25rem;
+    font-size: 0.875rem;
+}
+
+.discover-year-panel select {
+    width: 100%;
+    padding: 0.35rem 0.5rem;
+    border: 1px solid var(--border);
+    border-radius: 0.35rem;
+    background: var(--background);
+    color: var(--foreground);
+}
+
+@media (min-width: 640px) {
+    .discover-filters {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+}
+
+@media (min-width: 1024px) {
+    .discover-filters {
+        grid-template-columns: repeat(7, minmax(0, 1fr));
+    }
+}

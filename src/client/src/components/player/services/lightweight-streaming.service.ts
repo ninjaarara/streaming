@@ -1,0 +1,154 @@
+import type { Source, SourceResponse, SourceType, Subtitle, SubtitleFormat } from "@omss/sdk"
+
+type LightweightSubtitle = {
+    url: string
+    language?: string
+    label?: string
+    format?: string
+    releases?: string[]
+    fps?: number | null
+    match?: string
+}
+
+type LightweightStream = {
+    provider?: string
+    type?: string
+    url: string
+    language?: string | null
+    quality?: string | null
+    qualities?: Array<{ label?: string; resolution?: string | null } | string>
+    subtitles?: LightweightSubtitle[]
+    subtitles_status?: string
+}
+
+type LightweightStreamPayload = {
+    success?: boolean
+    error?: string
+    data?: {
+        streams?: LightweightStream[]
+        sources?: LightweightStream[]
+        subtitles?: LightweightSubtitle[]
+        sources_status?: string
+        subtitles_status?: string
+    }
+}
+
+const STREAMING_API_BASE = (import.meta.env.VITE_LIGHTWEIGHT_API_URL as string | undefined)?.replace(/\/$/, "") ?? ""
+
+function resolveMediaUrl(url: string): string {
+    if (!url) return url
+    if (/^https?:\/\//i.test(url)) return url
+    return `${STREAMING_API_BASE}${url.startsWith("/") ? url : `/${url}`}`
+}
+
+function normalizeSourceType(type?: string, url?: string): SourceType {
+    const lower = (type ?? "").toLowerCase()
+    if (lower === "mp4" || lower === "file") return "mp4" as SourceType
+    if (lower === "hls" || lower === "m3u8" || url?.includes(".m3u8")) return "hls" as SourceType
+    return "hls" as SourceType
+}
+
+function extractQuality(stream: LightweightStream): string {
+    if (stream.quality && stream.quality !== "auto") return stream.quality
+    const first = stream.qualities?.[0]
+    if (typeof first === "string" && first) return first
+    if (first && typeof first === "object" && first.label) return first.label
+    return "auto"
+}
+
+function mapPayloadToSourceResponse(payload: LightweightStreamPayload): SourceResponse {
+    const rawStreams = payload.data?.streams ?? payload.data?.sources ?? []
+    const sources: Source[] = rawStreams
+        .filter((s) => Boolean(s?.url))
+        .map((stream) => ({
+            url: resolveMediaUrl(stream.url),
+            type: normalizeSourceType(stream.type, stream.url),
+            quality: extractQuality(stream),
+            provider: {
+                id: "lightweight",
+                name: "Streaming Servers",
+            },
+            audioTracks: stream.language ? [{ language: stream.language, label: stream.language }] : [],
+        }))
+
+    const seenSubUrls = new Set<string>()
+    const subtitles: Subtitle[] = []
+    const collectSubs = (list?: LightweightSubtitle[]) => {
+        if (!Array.isArray(list)) return
+        for (const sub of list) {
+            if (!sub?.url) continue
+            const resolved = resolveMediaUrl(sub.url)
+            if (seenSubUrls.has(resolved)) continue
+            seenSubUrls.add(resolved)
+            const baseLabel = sub.label || sub.language || "Subtitle"
+            const suffix = sub.releases?.[0] ? ` — ${sub.releases[0]}` : ""
+            subtitles.push({
+                url: resolved,
+                label: `${baseLabel}${suffix}`,
+                format: ((sub.format || "vtt").toLowerCase() as SubtitleFormat),
+            })
+        }
+    }
+
+    for (const stream of rawStreams) {
+        collectSubs(stream.subtitles)
+    }
+    collectSubs(payload.data?.subtitles)
+
+    return {
+        sources,
+        subtitles,
+    } as SourceResponse
+}
+
+async function fetchStreamWithPolling(path: string, signal?: AbortSignal): Promise<SourceResponse> {
+    const maxAttempts = 6
+    let lastMapped: SourceResponse = { sources: [], subtitles: [] } as SourceResponse
+
+    for (let attempt = 0; attempt < maxAttempts; attempt++) {
+        const response = await fetch(`${STREAMING_API_BASE}${path}`, {
+            method: "GET",
+            headers: { Accept: "application/json" },
+            signal,
+        })
+
+        let payload: LightweightStreamPayload | null = null
+        try {
+            payload = (await response.json()) as LightweightStreamPayload
+        } catch {
+            payload = null
+        }
+
+        if (!response.ok) {
+            throw new Error(payload?.error || `Streaming API error (${response.status})`)
+        }
+
+        const mapped = mapPayloadToSourceResponse(payload ?? {})
+        lastMapped = mapped
+
+        const isCollecting = payload?.data?.sources_status === "collecting"
+        // If backend is still collecting and we only have 0-1 sources (often a fast English dub),
+        // wait one short cycle so native-language anime/Asian providers can finish arriving.
+        if (!isCollecting || mapped.sources.length >= 2 || (mapped.sources.length > 0 && attempt >= 2)) {
+            break
+        }
+
+        await new Promise((resolve) => setTimeout(resolve, 1500))
+    }
+
+    if (lastMapped.sources.length === 0) {
+        throw new Error("No streaming sources found for this title.")
+    }
+
+    return lastMapped
+}
+
+export const lightweightStreamingService = {
+    getMovieSources: async (id: string, signal?: AbortSignal): Promise<SourceResponse> => {
+        return fetchStreamWithPolling(`/api/v1/streaming/movie/${encodeURIComponent(id)}/stream`, signal)
+    },
+
+    getTvSources: async (id: string, season: number, episode: number, signal?: AbortSignal): Promise<SourceResponse> => {
+        return fetchStreamWithPolling(`/api/v1/streaming/tv/${encodeURIComponent(id)}/season/${season}/episode/${episode}/stream`, signal)
+    },
+}
