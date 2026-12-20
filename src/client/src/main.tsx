@@ -17,7 +17,7 @@ window.fetch = async (input, init) => {
         const url = typeof input === "string" ? new URL(input, window.location.href) : input instanceof URL ? new URL(input.href) : new URL(input.url)
         if (url.hostname === TMDB_HOST && url.pathname.startsWith("/3/")) {
             url.hostname = new URL(TMDB_PROXY).hostname
-            url.pathname = `${new URL(TMDB_PROXY).pathname}${url.pathname.slice(3)}`
+            url.pathname = `${new URL(TMDB_PROXY).pathname}${url.pathname.slice(2)}`
             url.protocol = new URL(TMDB_PROXY).protocol
             url.searchParams.delete("api_key")
             return originalFetch(url.toString(), init)
