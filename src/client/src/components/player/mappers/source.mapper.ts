@@ -1,4 +1,4 @@
-import type { Source, Subtitle, AudioTrack } from "@omss/sdk"
+import type { Source, Subtitle, AudioTrack } from "../types/streaming.types"
 import type { NormalizedSource, NormalizedSubtitle, NormalizedAudioTrack } from "../types/source.types"
 
 export function mapSource(source: Source): NormalizedSource {

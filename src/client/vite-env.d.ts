@@ -2,7 +2,7 @@
 
 interface ImportMetaEnv {
     readonly VITE_TMDB_API_KEY: string
-    readonly VITE_OMSS_API_URL?: string
+    readonly VITE_LIGHTWEIGHT_API_URL?: string
     readonly VITE_STANDALONE: boolean
     readonly NODE_ENV: "development" | "production"
 }

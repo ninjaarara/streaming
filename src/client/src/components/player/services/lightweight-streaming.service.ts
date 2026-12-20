@@ -1,4 +1,4 @@
-import type { Source, SourceResponse, SourceType, Subtitle, SubtitleFormat } from "@omss/sdk"
+import type { Source, SourceResponse, SourceType, Subtitle, SubtitleFormat } from "../types/streaming.types"
 
 type LightweightSubtitle = {
     url: string
@@ -33,7 +33,7 @@ type LightweightStreamPayload = {
     }
 }
 
-const STREAMING_API_BASE = (import.meta.env.VITE_LIGHTWEIGHT_API_URL as string | undefined)?.replace(/\/$/, "") ?? ""
+const STREAMING_API_BASE = (import.meta.env?.VITE_LIGHTWEIGHT_API_URL as string | undefined)?.replace(/\/$/, "") ?? ""
 
 function resolveMediaUrl(url: string): string {
     if (!url) return url

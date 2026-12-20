@@ -1,4 +1,4 @@
-import type { SourceType, SubtitleFormat } from "@omss/sdk"
+import type { SourceType, SubtitleFormat } from "./streaming.types"
 
 export interface NormalizedSource {
     url: string

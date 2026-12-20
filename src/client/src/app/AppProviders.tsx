@@ -1,6 +1,5 @@
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { type ReactNode } from "react"
-import { OmssProvider } from "@/app/providers/omss-provider"
 import { TMDBProvider } from "@/app/providers/tmdb-provider"
 import { ThemeProvider } from "@/app/providers/theme-provider"
 import { ColorThemeProvider } from "@/app/providers/color-theme-provider"
@@ -16,13 +15,11 @@ export default function AppProviders({ children }: { children: ReactNode }) {
             <ColorThemeProvider>
                 <TooltipProvider delayDuration={150}>
                     <TMDBProvider>
-                        <OmssProvider>
                             <HistoryProvider>
                                 <BrowserRouter>
                                     <MediaDrawerProvider>{children}</MediaDrawerProvider>
                                 </BrowserRouter>
                             </HistoryProvider>
-                        </OmssProvider>
                     </TMDBProvider>
                 </TooltipProvider>
             </ColorThemeProvider>

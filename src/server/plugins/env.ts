@@ -24,7 +24,7 @@ const schema = {
             type: "string",
             default: "",
         },
-        VITE_OMSS_API_URL: {
+        VITE_LIGHTWEIGHT_API_URL: {
             type: "string",
         },
         VITE_STANDALONE: {
