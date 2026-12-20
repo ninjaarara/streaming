@@ -1,9 +1,8 @@
 import * as React from "react"
 import { Link } from "react-router-dom"
-import { Card, CardContent } from "@/components/ui/card.tsx"
+import { Star } from "lucide-react"
 import { cn } from "@/lib/utils.ts"
 import { resizeTmdbImage, tmdbImageSrcSet } from "@/lib/tmdb-image"
-import { StarRating } from "@/components/media/StarRating"
 
 export interface MediaCardProps {
     title: string
@@ -15,51 +14,67 @@ export interface MediaCardProps {
     id: number
     rating: number
     year: number
+    rank?: number
 }
 
 // Performance reason: rails render 6-20+ of these per page; without memo, every rail
 // re-render (e.g. a sibling rail loading) re-rendered every card in every other rail too.
 export const MediaCard = React.memo(
-    React.forwardRef<HTMLDivElement, MediaCardProps>(({ title, imagePath, imageAlt, aspectRatio = "portrait", className, rating, year, id, type }, ref) => {
+    React.forwardRef<HTMLDivElement, MediaCardProps>(({ title, imagePath, imageAlt, aspectRatio = "portrait", className, rating, year, id, type, rank }, ref) => {
         const image = imagePath ?? "/favicon.svg"
         const isPortrait = aspectRatio === "portrait"
+        const hasValidYear = Number.isFinite(year) && year > 1900
+        const hasRating = Number.isFinite(rating) && rating > 0
 
         return (
-            <Card ref={ref} className={cn("group overflow-hidden border-none py-0 transition-all", className)}>
-                <CardContent className="p-0">
-                    <Link
-                        to={`/${type}/${id}`}
-                        aria-label={title}
-                        className={cn("relative block overflow-hidden rounded-md bg-muted", isPortrait ? "aspect-2/3" : "aspect-video")}
-                    >
+            <div ref={ref} className={cn("group", className)}>
+                <Link to={`/${type}/${id}`} aria-label={title} className="block space-y-2">
+                    <div className={cn("relative overflow-hidden rounded-xl bg-muted", isPortrait ? "aspect-2/3" : "aspect-video")}>
                         <img
                             src={resizeTmdbImage(image, isPortrait ? "w342" : "w780")}
                             srcSet={tmdbImageSrcSet(image, isPortrait ? [185, 342, 500] : [300, 780])}
                             sizes="(min-width: 1280px) 14vw, (min-width: 1024px) 20vw, (min-width: 768px) 25vw, (min-width: 640px) 33vw, 50vw"
                             alt={imageAlt || title}
-                            className="h-full w-full object-cover transition-transform duration-300 ease-out group-hover:scale-[1.08]"
+                            className="h-full w-full object-cover transition-transform duration-300 ease-out group-hover:scale-105"
                             loading="lazy"
                             decoding="async"
                         />
 
-                        {/* Hover overlay */}
-                        <div className="pointer-events-none absolute inset-0 flex items-end opacity-0 transition-opacity duration-300 group-hover:opacity-100">
-                            {/* Gradient shadow */}
-                            <div className="absolute inset-0 bg-linear-to-t from-black/80 via-black/30 to-transparent" />
+                        {rank !== undefined && (
+                            <>
+                                <div className="pointer-events-none absolute inset-x-0 bottom-0 h-1/2 bg-linear-to-t from-black/75 via-black/25 to-transparent" />
+                                <span
+                                    aria-hidden="true"
+                                    className="pointer-events-none absolute bottom-1.5 left-2.5 select-none text-6xl leading-none font-black tracking-tighter sm:text-[4.25rem]"
+                                    style={{
+                                        color: "rgba(0, 0, 0, 0.72)",
+                                        WebkitTextStroke: "2px rgba(255, 255, 255, 0.92)",
+                                        textShadow: "0 6px 18px rgba(0, 0, 0, 0.8)",
+                                    }}
+                                >
+                                    {rank}
+                                </span>
+                            </>
+                        )}
+                    </div>
 
-                            {/* Text content */}
-                            <div className="relative z-10 w-full p-3 text-white">
-                                <div className="text-sm leading-tight font-semibold">{title}</div>
-
-                                <div className={"mt-1 flex w-full justify-between text-xs font-medium"}>
-                                    <StarRating rating={rating} />
-                                    <span>{year}</span>
-                                </div>
-                            </div>
-                        </div>
-                    </Link>
-                </CardContent>
-            </Card>
+                    <div className="space-y-0.5 px-0.5">
+                        <p className="line-clamp-1 text-sm font-semibold text-foreground transition-colors group-hover:text-primary">{title}</p>
+                        {(hasRating || hasValidYear) && (
+                            <p className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+                                {hasRating && (
+                                    <span className="inline-flex items-center gap-1 font-semibold text-yellow-400">
+                                        <Star className="h-3 w-3 fill-yellow-400 text-yellow-400" />
+                                        {rating.toFixed(1)}
+                                    </span>
+                                )}
+                                {hasRating && hasValidYear && <span className="text-white/35">·</span>}
+                                {hasValidYear && <span>{year}</span>}
+                            </p>
+                        )}
+                    </div>
+                </Link>
+            </div>
         )
     })
 )

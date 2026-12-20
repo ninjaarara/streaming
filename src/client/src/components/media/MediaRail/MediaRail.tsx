@@ -9,7 +9,8 @@ export interface MediaRailProps<T> {
     fetcher: () => Promise<{ results: T[] } | T[]>
     cacheKey?: string
     getKey: (item: T) => string | number
-    renderItem: (item: T) => React.ReactNode
+    renderItem: (item: T, index: number) => React.ReactNode
+    limit?: number
     onSelect?: (item: T) => void
     className?: string
     itemClassName?: string
@@ -57,8 +58,9 @@ export function useMediaRail<T>(fetcher: () => Promise<{ results: T[] } | T[]>, 
     return { items, isLoading, error, refetch: fetchData }
 }
 
-export function MediaRail<T>({ title, fetcher, cacheKey, getKey, renderItem, className, itemClassName, skeletonCount = 6, renderSkeleton }: MediaRailProps<T>) {
+export function MediaRail<T>({ title, fetcher, cacheKey, getKey, renderItem, limit, className, itemClassName, skeletonCount = 6, renderSkeleton }: MediaRailProps<T>) {
     const { items, isLoading, error } = useMediaRail(fetcher, cacheKey)
+    const visibleItems = limit ? items.slice(0, limit) : items
 
     if (error) {
         return null
@@ -88,9 +90,9 @@ export function MediaRail<T>({ title, fetcher, cacheKey, getKey, renderItem, cla
                                   {renderSkeleton ? renderSkeleton(i) : defaultRenderSkeleton(i)}
                               </CarouselItem>
                           ))
-                        : items.map((item) => (
+                        : visibleItems.map((item, index) => (
                               <CarouselItem key={getKey(item)} className={cn("basis-1/2 pl-2 sm:basis-1/3 md:basis-1/4 md:pl-4 lg:basis-1/5 xl:basis-1/7", itemClassName)}>
-                                  <div>{renderItem(item)}</div>
+                                  <div>{renderItem(item, index)}</div>
                               </CarouselItem>
                           ))}
                 </CarouselContent>
