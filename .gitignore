@@ -72,7 +72,10 @@ web_modules/
 # dotenv environment variable files
 .env
 .env.*
+**/.env
+**/.env.*
 !.env.example
+!**/.env.example
 
 # parcel-bundler cache (https://parceljs.org/)
 .cache
@@ -144,3 +147,5 @@ vite.config.ts.timestamp-*
 
 *.ignore
 build/
+**/target/
+**/node_modules/
