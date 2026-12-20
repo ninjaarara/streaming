@@ -158,7 +158,7 @@ function MediaDetailsContent({ payload, inDrawer = false }: { payload: MediaDraw
                         {/* TV EPISODES */}
                         {data.type === "tv" && data.seasons && (
                             <div className="mb-8">
-                                <MediaEpisodes tvId={data.id} seasons={data.seasons} />
+                                <MediaEpisodes tvId={data.id} seasons={data.seasons} fallbackStill={data.backdropUrl} />
                             </div>
                         )}
 

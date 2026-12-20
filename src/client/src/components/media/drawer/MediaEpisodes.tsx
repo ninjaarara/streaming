@@ -16,9 +16,10 @@ import { resizeTmdbImage } from "@/lib/tmdb-image"
 interface MediaEpisodesProps {
     tvId: number
     seasons: MediaSeason[]
+    fallbackStill?: string | null
 }
 
-export const MediaEpisodes: React.FC<MediaEpisodesProps> = ({ tvId, seasons }) => {
+export const MediaEpisodes: React.FC<MediaEpisodesProps> = ({ tvId, seasons, fallbackStill }) => {
     const [selectedSeason, setSelectedSeason] = useState(seasons[0]?.seasonNumber ?? 1)
     const navigate = useNavigate()
 
@@ -123,8 +124,8 @@ export const MediaEpisodes: React.FC<MediaEpisodesProps> = ({ tvId, seasons }) =
                             >
                                 <div className="space-y-2">
                                     <div className="relative aspect-video overflow-hidden rounded-lg bg-muted">
-                                        {episode.stillUrl ? (
-                                            <img src={episode.stillUrl} alt={episode.name} loading="lazy" decoding="async" className="h-full w-full object-cover" />
+                                        {episode.stillUrl || fallbackStill ? (
+                                            <img src={resizeTmdbImage(episode.stillUrl ?? fallbackStill!, "w780")} alt={episode.name} loading="lazy" decoding="async" className="h-full w-full object-cover" />
                                         ) : (
                                             <div className="flex h-full w-full items-center justify-center bg-muted text-xs text-muted-foreground">No Preview</div>
                                         )}
@@ -156,8 +157,8 @@ export const MediaEpisodes: React.FC<MediaEpisodesProps> = ({ tvId, seasons }) =
                         {orderedEpisodes.map((episode) => (
                             <div key={episode.id} className="flex gap-4 border-b border-border pb-4 last:border-0" onClick={() => handleEpisodeSelect(episode)}>
                                 <div className="relative h-20 w-32 shrink-0 overflow-hidden rounded bg-muted">
-                                    {episode.stillUrl ? (
-                                        <img src={resizeTmdbImage(episode.stillUrl, "w185")} alt={episode.name} loading="lazy" decoding="async" className="h-full w-full object-cover" />
+                                    {episode.stillUrl || fallbackStill ? (
+                                        <img src={resizeTmdbImage(episode.stillUrl ?? fallbackStill!, "w185")} alt={episode.name} loading="lazy" decoding="async" className="h-full w-full object-cover" />
                                     ) : (
                                         <div className="flex h-full w-full items-center justify-center text-[10px] text-muted-foreground">No Preview</div>
                                     )}

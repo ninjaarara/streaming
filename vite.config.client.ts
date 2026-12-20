@@ -16,8 +16,6 @@ export default defineConfig({
 
         react(),
 
-        tailwindcss(),
-
         VitePWA({
             registerType: "autoUpdate",
 
@@ -70,103 +68,18 @@ export default defineConfig({
                     },
                 ],
 
-                screenshots: [
-                    {
-                        src: "/images/home.png",
-                        sizes: "1920x1440",
-                        type: "image/png",
-                        form_factor: "wide",
-                    },
-
-                    {
-                        src: "/images/phone.png",
-                        sizes: "1920x1440",
-                        type: "image/png",
-                        form_factor: "wide",
-                    },
-
-                    {
-                        src: "/images/drawer.png",
-                        sizes: "1920x1440",
-                        type: "image/png",
-                        form_factor: "wide",
-                    },
-
-                    {
-                        src: "/images/player.png",
-                        sizes: "1920x1440",
-                        type: "image/png",
-                        form_factor: "wide",
-                    },
-                ],
-
-                shortcuts: [
-                    {
-                        name: "Home",
-                        short_name: "Home",
-                        description: "Welcome to SuraWeb!",
-                        url: "/",
-                        icons: [
-                            {
-                                src: "/favicon.svg",
-                                sizes: "any",
-                                type: "image/svg+xml",
-                            },
-                        ],
-                    },
-
-                    {
-                        name: "Browse Movies",
-                        short_name: "Movies",
-                        description: "Browse the latest movies",
-                        url: "/movies",
-                        icons: [
-                            {
-                                src: "/favicon.svg",
-                                sizes: "any",
-                                type: "image/svg+xml",
-                            },
-                        ],
-                    },
-
-                    {
-                        name: "Browse TV Shows",
-                        short_name: "TV Shows",
-                        description: "Browse TV series and episodes",
-                        url: "/shows",
-                        icons: [
-                            {
-                                src: "/favicon.svg",
-                                sizes: "any",
-                                type: "image/svg+xml",
-                            },
-                        ],
-                    },
-
-                    {
-                        name: "Settings",
-                        short_name: "Settings",
-                        description: "Configure SuraWeb to your liking.",
-                        url: "/settings",
-                        icons: [
-                            {
-                                src: "/favicon.svg",
-                                sizes: "any",
-                                type: "image/svg+xml",
-                            },
-                        ],
-                    },
-                ],
-
                 prefer_related_applications: false,
             },
 
             workbox:
                 process.env.VITE_STANDALONE === "true"
-                    ? {
-                          globPatterns: ["**/*.{js,css,html,svg,ico,json}"],
+                    ? undefined
+                    : {
+                          // No precache of HTML: navigations are network-first so users
+                          // always get the latest page; precache only hashed assets.
+                          globPatterns: ["**/*.{js,css,svg,ico,woff2}"],
 
-                          navigateFallback: "/",
+                          navigateFallback: undefined,
 
                           cleanupOutdatedCaches: true,
 
@@ -177,7 +90,6 @@ export default defineConfig({
                           runtimeCaching: [
                               {
                                   urlPattern: /^https:\/\/image\.tmdb\.org\/.*/i,
-
                                   handler: "StaleWhileRevalidate",
 
                                   options: {
@@ -197,34 +109,16 @@ export default defineConfig({
                                       },
                                   },
                               },
-                              {
-                                  urlPattern: /^https:\/\/api\.themoviedb\.org\/.*/i,
-
-                                  handler: "NetworkFirst",
-
-                                  options: {
-                                      cacheName: "tmdb-api",
-
-                                      networkTimeoutSeconds: 5,
-
-                                      expiration: {
-                                          maxEntries: 100,
-                                          maxAgeSeconds: 60 * 60 * 24,
-                                      },
-
-                                      cacheableResponse: {
-                                          statuses: [0, 200],
-                                      },
-                                  },
-                              },
                           ],
-                      }
-                    : {},
+                      },
 
             devOptions: {
                 enabled: process.env.NODE_ENV !== "production" ? true : false,
             },
         }),
+
+        tailwindcss(),
+
     ],
 
     resolve: {
