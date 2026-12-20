@@ -67,13 +67,11 @@ export default function Settings() {
             console.error("Failed to change language:", err)
         })
         tmdb.cache?.clear()
-        location.reload()
     }
 
     const handleRegionChange = (value: string) => {
-        setRegion(value as CountryISO3166_1)
+        setRegion(value === "global" ? undefined : value as CountryISO3166_1)
         tmdb.cache?.clear()
-        location.reload()
     }
 
     const handleClearCache = () => {
@@ -96,7 +94,7 @@ export default function Settings() {
             {/* Page Header */}
             <header className="mb-8 border-b border-white/10 pb-6">
                 <h1 className="text-3xl font-bold tracking-tight text-foreground">{t("title", "Settings")}</h1>
-                <p className="mt-1.5 text-sm text-muted-foreground">Manage your language, region, visual theme, playback behavior, and watch history.</p>
+                <p className="mt-1.5 text-sm text-muted-foreground">{t("pageDescription", "Manage your language, region, visual theme, playback behavior, and watch history.")}</p>
             </header>
 
             <div className="grid grid-cols-1 gap-8 md:grid-cols-[220px_1fr]">
@@ -117,7 +115,7 @@ export default function Settings() {
                                 )}
                             >
                                 <Icon className={cn("size-4 shrink-0", active ? "text-primary" : "text-muted-foreground")} />
-                                <span>{label}</span>
+                                <span>{t(`tabs.${id}`, label)}</span>
                                 {id === "history" && history.length > 0 && (
                                     <span className="ml-auto rounded-full bg-white/10 px-2 py-0.5 text-[11px] font-semibold text-muted-foreground">
                                         {history.length}
@@ -135,15 +133,15 @@ export default function Settings() {
                         <>
                             <div className="rounded-2xl border border-white/10 bg-card/60 p-6 backdrop-blur-sm">
                                 <div className="mb-5">
-                                    <h2 className="text-base font-semibold text-foreground">Language &amp; Region</h2>
-                                    <p className="mt-0.5 text-sm text-muted-foreground">Customize interface language and regional catalog metadata.</p>
+                                    <h2 className="text-base font-semibold text-foreground">{t("languageRegion.title", "Language & Region")}</h2>
+                                    <p className="mt-0.5 text-sm text-muted-foreground">{t("languageRegion.description", "Customize interface language and regional catalog metadata.")}</p>
                                 </div>
 
                                 <div className="space-y-5">
                                     <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
                                         <div className="space-y-0.5">
-                                            <Label className="text-sm font-medium">Display Language</Label>
-                                            <p className="text-xs text-muted-foreground">Used for navigation menus, titles, and synopses when available.</p>
+                                            <Label className="text-sm font-medium">{t("languageRegion.display", "Display Language")}</Label>
+                                            <p className="text-xs text-muted-foreground">{t("languageRegion.displayDescription", "Used for navigation menus, titles, and synopses when available.")}</p>
                                         </div>
 
                                         <Select value={locale} onValueChange={handleLanguageChange}>
@@ -164,22 +162,22 @@ export default function Settings() {
                                             </SelectContent>
                                         </Select>
                                     </div>
-
                                     <Separator className="bg-white/8" />
 
                                     <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
                                         <div className="space-y-0.5">
-                                            <Label className="text-sm font-medium">Content Region</Label>
-                                            <p className="text-xs text-muted-foreground">Personalizes release dates, age certifications, and regional listings.</p>
+                                            <Label className="text-sm font-medium">{t("languageRegion.contentRegion", "Content Region")}</Label>
+                                            <p className="text-xs text-muted-foreground">{t("languageRegion.contentDescription", "Personalizes release dates, age certifications, and regional listings.")}</p>
                                         </div>
 
-                                        <Select value={region} onValueChange={handleRegionChange}>
+                                        <Select value={region ?? "global"} onValueChange={handleRegionChange}>
                                             <SelectTrigger className="w-full sm:w-56">
                                                 <SelectValue placeholder="Select region" />
                                             </SelectTrigger>
                                             <SelectContent>
                                                 <SelectGroup>
                                                     <SelectLabel>Region</SelectLabel>
+                                                    <SelectItem value="global">Global</SelectItem>
                                                     {supportedRegions.map((r) => (
                                                         <SelectItem key={r.value} value={r.value}>
                                                             {r.label}

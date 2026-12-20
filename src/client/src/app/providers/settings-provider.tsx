@@ -2,7 +2,15 @@ import React, { useMemo } from "react"
 import { usePersistentState } from "@/hooks/use-localstorage"
 import { AppSettingsContext, type SupportedLocales } from "@/hooks/use-appsettings"
 import type { CountryISO3166_1, Timezone, TMDBOptions } from "@lorenzopant/tmdb"
-import { getCountry } from "@/lib/tmdb.utils"
+
+function getInitialContentRegion(): string {
+    try {
+        const previous = JSON.parse(localStorage.getItem("app.cinemaRegion") ?? '"global"')
+        return typeof previous === "string" && /^[A-Z]{2}$/.test(previous) ? previous : "global"
+    } catch {
+        return "global"
+    }
+}
 
 const DEFAULT_TMDB_OPTIONS: TMDBOptions = {
     language: "en-US",
@@ -25,7 +33,9 @@ export function AppSettingsProvider({ children }: { children: React.ReactNode })
     const standalone = import.meta.env.VITE_STANDALONE === "true"
 
     const [locale, setLocale] = usePersistentState<SupportedLocales>("app.locale", "en")
-    const [region, setRegion] = usePersistentState<CountryISO3166_1 | undefined>("app.region", getCountry())
+    const [contentRegion, setContentRegion] = usePersistentState<string>("app.contentRegion", getInitialContentRegion())
+    const region = contentRegion === "global" ? undefined : contentRegion as CountryISO3166_1
+    const setRegion = React.useCallback((value: CountryISO3166_1 | undefined) => setContentRegion(value ?? "global"), [setContentRegion])
 
     const [showSearch, setShowSearch] = usePersistentState<boolean>("app.showSearch", false)
     const [autoplayNext, setAutoplayNext] = usePersistentState<boolean>("app.autoplayNext", true)
@@ -45,7 +55,7 @@ export function AppSettingsProvider({ children }: { children: React.ReactNode })
         (updater: React.SetStateAction<TMDBOptions>) => {
             const next = typeof updater === "function" ? updater(tmdbOptions) : updater
             if (next.language && next.language !== locale) setLocale(next.language as SupportedLocales)
-            if (next.region !== region) setRegion(next.region as CountryISO3166_1)
+            if (next.region !== region) setRegion(next.region)
         },
         [tmdbOptions, locale, region, setLocale, setRegion]
     )

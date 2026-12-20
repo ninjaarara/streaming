@@ -1,13 +1,16 @@
 import React, { createContext, useContext } from "react"
 import type { CountryISO3166_1, TMDBOptions } from "@lorenzopant/tmdb"
 
-export type SupportedLocales = "en"
-
 export const supportedLocales = [
     {
         iso639: "en",
         label: "English",
         primaryTranslationTmdb: "en-US",
+    },
+    {
+        iso639: "id",
+        label: "Bahasa Indonesia",
+        primaryTranslationTmdb: "id-ID",
     },
     {
         iso639: "zh",
@@ -46,6 +49,8 @@ export const supportedLocales = [
     },
 ] as const
 
+export type SupportedLocales = (typeof supportedLocales)[number]["iso639"]
+
 export type AppSettings = {
     locale: SupportedLocales
     region?: CountryISO3166_1
@@ -58,7 +63,7 @@ export type AppSettings = {
     tmdbOptions: TMDBOptions
 
     setLocale: (locale: SupportedLocales) => void
-    setRegion: (region: CountryISO3166_1) => void
+    setRegion: (region: CountryISO3166_1 | undefined) => void
     setAutoplayNext: (value: boolean) => void
     setShowSearch: (value: boolean) => void
 

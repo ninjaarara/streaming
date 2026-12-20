@@ -6,9 +6,9 @@ type BaseMediaRailProps<T> = Omit<MediaRailProps<T>, "renderItem" | "getKey"> & 
     ranked?: boolean
 }
 
-export type MovieRailProps = BaseMediaRailProps<MovieResultItem>
+export type MovieRailProps = BaseMediaRailProps<MovieResultItem> & { showReleaseDate?: boolean }
 
-export function MovieRail({ ranked, ...props }: MovieRailProps) {
+export function MovieRail({ ranked, showReleaseDate, ...props }: MovieRailProps) {
     return (
         <MediaRail<MovieResultItem>
             {...props}
@@ -21,6 +21,7 @@ export function MovieRail({ ranked, ...props }: MovieRailProps) {
                     id={movie.id}
                     type={"movie"}
                     year={new Date(movie.release_date).getFullYear()}
+                    releaseDate={showReleaseDate ? movie.release_date : undefined}
                     rating={movie.vote_average}
                     rank={ranked ? index + 1 : undefined}
                 />

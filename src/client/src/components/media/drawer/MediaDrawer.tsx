@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react"
-import { Play } from "lucide-react"
+import { Clock, Play } from "lucide-react"
+import { useTranslation } from "react-i18next"
+import { isNotYetReleased } from "@/lib/cinema-release"
 import { Drawer, DrawerContent, DrawerDescription, DrawerHeader, DrawerTitle } from "@/components/ui/drawer"
 import { Button } from "@/components/ui/button"
 import { useMediaDetails } from "./hooks/useMediaDetails"
@@ -55,11 +57,13 @@ export function MediaDetailsPage({ type }: { type: MediaDrawerPayload["type"] })
 }
 
 function MediaDetailsContent({ payload, inDrawer = false }: { payload: MediaDrawerPayload; inDrawer?: boolean }) {
+    const { t } = useTranslation("common")
     const { data, isLoading } = useMediaDetails(payload.type, payload.id)
     const navigate = useNavigate()
+    const notReleased = isNotYetReleased(data?.releaseDate)
 
     const handlePlay = () => {
-        if (!data) return
+        if (!data || notReleased) return
 
         const path = payload.type === "movie" ? `/watch/movie/${data.id}` : `/watch/tv/${data.id}`
 
@@ -127,9 +131,9 @@ function MediaDetailsContent({ payload, inDrawer = false }: { payload: MediaDraw
 
                         {/* ACTIONS */}
                         <div className="mb-6 flex animate-in flex-wrap items-center gap-3 delay-200 duration-700 fade-in">
-                            <Button className="detail-play px-8 font-semibold shadow-lg transition-all hover:scale-105 hover:shadow-xl" onClick={handlePlay}>
-                                <Play className="mr-2 h-5 w-5 fill-white" />
-                                Play
+                            <Button className="detail-play px-8 font-semibold shadow-lg transition-all enabled:hover:scale-105 enabled:hover:shadow-xl" onClick={handlePlay} disabled={notReleased}>
+                                {notReleased ? <Clock className="mr-2 h-5 w-5" /> : <Play className="mr-2 h-5 w-5 fill-white" />}
+                                {notReleased ? t("notYetReleased", "Not Yet Released") : t("play", "Play")}
                             </Button>
 
                         </div>

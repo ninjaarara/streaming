@@ -1,6 +1,7 @@
 import * as React from "react"
 import { Link } from "react-router-dom"
 import { Star } from "lucide-react"
+import { useTranslation } from "react-i18next"
 import { cn } from "@/lib/utils.ts"
 import { resizeTmdbImage, tmdbImageSrcSet } from "@/lib/tmdb-image"
 
@@ -15,16 +16,23 @@ export interface MediaCardProps {
     rating: number
     year: number
     rank?: number
+    releaseDate?: string
 }
 
 // Performance reason: rails render 6-20+ of these per page; without memo, every rail
 // re-render (e.g. a sibling rail loading) re-rendered every card in every other rail too.
 export const MediaCard = React.memo(
-    React.forwardRef<HTMLDivElement, MediaCardProps>(({ title, imagePath, imageAlt, aspectRatio = "portrait", className, rating, year, id, type, rank }, ref) => {
+    React.forwardRef<HTMLDivElement, MediaCardProps>(({ title, imagePath, imageAlt, aspectRatio = "portrait", className, rating, year, id, type, rank, releaseDate }, ref) => {
+        const { i18n } = useTranslation()
         const image = imagePath ?? "/favicon.svg"
         const isPortrait = aspectRatio === "portrait"
         const hasValidYear = Number.isFinite(year) && year > 1900
         const hasRating = Number.isFinite(rating) && rating > 0
+        const date = releaseDate && /^\d{4}-\d{2}-\d{2}$/.test(releaseDate) ? new Date(`${releaseDate}T00:00:00Z`) : undefined
+        const formattedDate = date && !Number.isNaN(date.getTime())
+            ? new Intl.DateTimeFormat(i18n.resolvedLanguage || "en", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(date)
+            : undefined
+        const dateLabel = formattedDate ?? (hasValidYear ? String(year) : undefined)
 
         return (
             <div ref={ref} className={cn("group", className)}>
@@ -60,7 +68,7 @@ export const MediaCard = React.memo(
 
                     <div className="space-y-0.5 px-0.5">
                         <p className="line-clamp-1 text-sm font-semibold text-foreground transition-colors group-hover:text-primary">{title}</p>
-                        {(hasRating || hasValidYear) && (
+                        {(hasRating || dateLabel) && (
                             <p className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
                                 {hasRating && (
                                     <span className="inline-flex items-center gap-1 font-semibold text-yellow-400">
@@ -68,8 +76,8 @@ export const MediaCard = React.memo(
                                         {rating.toFixed(1)}
                                     </span>
                                 )}
-                                {hasRating && hasValidYear && <span className="text-white/35">·</span>}
-                                {hasValidYear && <span>{year}</span>}
+                                {hasRating && dateLabel && <span className="text-white/35">·</span>}
+                                {dateLabel && <span>{dateLabel}</span>}
                             </p>
                         )}
                     </div>

@@ -1,0 +1,12 @@
+{
+    "tagline": "Temukan film dan serial favorit Anda.",
+    "cookie-policy": {
+        "label": "Kebijakan Cookie",
+        "value": "Kami tidak menggunakan atau mengumpulkan cookie maupun data telemetri."
+    },
+    "links": {
+        "git": "Repositori GitHub",
+        "about": "Tentang Proyek",
+        "report-issue": "Laporkan Masalah"
+    }
+}

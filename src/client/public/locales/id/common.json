@@ -1,0 +1,62 @@
+{
+    "projectName": "SuraWeb",
+    "authors": "SuraWeb",
+    "coreName": "SuraWeb",
+    "notFound": {
+        "title": "404 - Halaman tidak ditemukan",
+        "description": "Halaman yang dicari tidak ditemukan",
+        "quoteAuthor": "",
+        "backLink": "Kembali ke Beranda"
+    },
+    "all": "Semua",
+    "results": "Hasil",
+    "pages": "Halaman",
+    "slogan": "Bioskop Terbuka Anda",
+    "loading": "Memuat",
+    "welcome": "Selamat datang di {{projectName}}!",
+    "opensource": {
+        "git-url": "https://github.com/cinepro-org/ui",
+        "git-platform": "GitHub"
+    },
+    "movie": {
+        "singular": "Film",
+        "plural": "Film"
+    },
+    "tvShow": {
+        "singular": "Serial TV",
+        "plural": "Serial TV"
+    },
+    "home": "Beranda",
+    "anime": "Anime",
+    "discover": "Jelajahi",
+    "settings": "Pengaturan",
+    "disclaimer": {
+        "label": "Penafian",
+        "value": "{{projectName}} adalah proyek sumber terbuka yang menyediakan antarmuka untuk menonton film dan serial TV. Konten disediakan oleh layanan terpisah seperti {{coreName}}. Pengguna bertanggung jawab mematuhi hukum dan peraturan yang berlaku.",
+        "button": "Kembali ke Beranda"
+    },
+    "homeSections": {
+        "topMovies": "10 Film Teratas Hari Ini",
+        "topSeries": "10 Serial Teratas Hari Ini",
+        "topAnime": "10 Anime Teratas Hari Ini",
+        "popularMovies": "Film populer saat ini",
+        "popularSeries": "Serial populer saat ini",
+        "popularAnime": "Anime populer saat ini",
+        "trending": "Sedang Tren",
+        "trendingDescription": "Yang sedang ramai ditonton",
+        "topRated": "Rating Tertinggi",
+        "topRatedDescription": "Diakui kritikus dan disukai penonton",
+        "movies": "Film",
+        "shows": "Serial TV",
+        "anime": "Anime",
+        "nowPlaying": "Sedang Tayang",
+        "inTheaters": "Sedang tayang di bioskop",
+        "upcoming": "Film Mendatang",
+        "comingSoon": "Segera tayang di bioskop",
+        "global": "Global",
+        "noneNow": "Tidak ada rilis bioskop terverifikasi untuk wilayah ini.",
+        "noneUpcoming": "Tidak ada rilis bioskop mendatang untuk wilayah ini."
+    },
+    "play": "Putar",
+    "notYetReleased": "Belum Tayang"
+}

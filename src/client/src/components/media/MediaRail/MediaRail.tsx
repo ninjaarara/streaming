@@ -16,6 +16,7 @@ export interface MediaRailProps<T> {
     itemClassName?: string
     skeletonCount?: number
     renderSkeleton?: (index: number) => React.ReactNode
+    emptyMessage?: string
 }
 
 // eslint-disable-next-line react-refresh/only-export-components
@@ -58,7 +59,7 @@ export function useMediaRail<T>(fetcher: () => Promise<{ results: T[] } | T[]>, 
     return { items, isLoading, error, refetch: fetchData }
 }
 
-export function MediaRail<T>({ title, fetcher, cacheKey, getKey, renderItem, limit, className, itemClassName, skeletonCount = 6, renderSkeleton }: MediaRailProps<T>) {
+export function MediaRail<T>({ title, fetcher, cacheKey, getKey, renderItem, limit, className, itemClassName, skeletonCount = 6, renderSkeleton, emptyMessage }: MediaRailProps<T>) {
     const { items, isLoading, error } = useMediaRail(fetcher, cacheKey)
     const visibleItems = limit ? items.slice(0, limit) : items
 
@@ -75,6 +76,7 @@ export function MediaRail<T>({ title, fetcher, cacheKey, getKey, renderItem, lim
     return (
         <div className={cn("space-y-4", className)}>
             {typeof title === "string" ? <h2 className="text-2xl font-semibold">{title}</h2> : title}
+            {!isLoading && visibleItems.length === 0 && emptyMessage && <p className="text-sm text-muted-foreground">{emptyMessage}</p>}
             <Carousel
                 opts={{
                     align: "start",

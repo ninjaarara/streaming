@@ -11,8 +11,12 @@ import { useMediaDrawer } from "@/components/media/drawer/hooks/useMediaDrawer"
 import { useIsMobile } from "@/hooks/use-mobile.ts"
 import { useNavigate } from "react-router-dom"
 import { resizeTmdbImage, tmdbImageSrcSet } from "@/lib/tmdb-image"
+import { isNotYetReleased } from "@/lib/cinema-release"
+import { useTranslation } from "react-i18next"
+import { Clock } from "lucide-react"
 
 export function HeroCarousel({ tmdb, fetcher, cacheKey }: { tmdb: TMDB; fetcher: HeroFetcherResult; cacheKey?: string }) {
+    const { t } = useTranslation("common")
     const { open } = useMediaDrawer()
     const { slides, loading } = useHeroSlides(tmdb, fetcher, cacheKey)
     const isMobile = useIsMobile()
@@ -152,6 +156,7 @@ export function HeroCarousel({ tmdb, fetcher, cacheKey }: { tmdb: TMDB; fetcher:
                                             <div className="flex flex-wrap items-center gap-3 pt-4">
                                                 <Button
                                                     className="rounded-full px-7"
+                                                    disabled={isNotYetReleased(slide.year)}
                                                     onClick={() => {
                                                         if (slide.type === "movie") {
                                                             navigate("/watch/movie/" + slide.id)
@@ -160,7 +165,7 @@ export function HeroCarousel({ tmdb, fetcher, cacheKey }: { tmdb: TMDB; fetcher:
                                                         }
                                                     }}
                                                 >
-                                                    Play
+                                                    {isNotYetReleased(slide.year) ? <><Clock className="mr-2 h-4 w-4" />{t("notYetReleased", "Not Yet Released")}</> : t("play", "Play")}
                                                 </Button>
 
                                                 <Button

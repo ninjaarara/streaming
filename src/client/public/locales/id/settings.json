@@ -1,0 +1,93 @@
+{
+    "title": "Pengaturan",
+    "pageDescription": "Kelola bahasa, wilayah, tampilan, pemutaran, dan riwayat tontonan.",
+    "cinemaRegion": {
+        "label": "Wilayah bioskop",
+        "description": "Pilih Global atau negara untuk daftar rilis bioskop."
+    },
+    "tabs": {
+        "general": "Umum",
+        "appearance": "Tampilan",
+        "history": "Riwayat",
+        "playback": "Pemutaran",
+        "tmdb": "TMDB"
+    },
+    "appearance": {
+        "title": "Tampilan",
+        "description": "Sesuaikan tampilan aplikasi",
+        "theme": {
+            "label": "Tema",
+            "info": "Pilih mode terang atau gelap",
+            "light": "Terang",
+            "dark": "Gelap",
+            "system": "Sistem"
+        },
+        "colorTheme": {
+            "label": "Tema Warna",
+            "info": "Pilih warna aksen antarmuka"
+        }
+    },
+    "general": {
+        "title": "Umum",
+        "description": "Pengaturan dasar aplikasi",
+        "language": {
+            "cardlabel": "Bahasa Aplikasi",
+            "selectlabel": "Bahasa Tersedia",
+            "placeholder": "Pilih bahasa",
+            "info": "Bantu kami menerjemahkan aplikasi di {{gitUrl}}."
+        },
+        "reset": {
+            "title": "Atur ulang semua data aplikasi?",
+            "description": "Semua data tersimpan, termasuk pengaturan dan riwayat, akan dihapus. Tindakan ini tidak dapat dibatalkan.",
+            "button": "Atur Ulang",
+            "label": "Hapus semua data situs",
+            "info": "Semua data situs akan dihapus."
+        }
+    },
+    "history": {
+        "title": "Riwayat Tontonan",
+        "description": "Film dan episode yang baru ditonton",
+        "clear": {
+            "title": "Hapus riwayat tontonan?",
+            "description": "Seluruh riwayat tontonan akan dihapus secara permanen.",
+            "button": "Hapus"
+        },
+        "empty": {
+            "title": "Belum ada riwayat",
+            "description": "Mulai menonton dan riwayat akan muncul di sini."
+        },
+        "item": {
+            "removeTitle": "Hapus item?",
+            "removeDescription": "Item ini akan dihapus dari riwayat.",
+            "removeButton": "Hapus"
+        }
+    },
+    "playback": {
+        "title": "Pemutaran",
+        "description": "Atur perilaku pemutaran",
+        "autoplayNext": {
+            "label": "Putar Otomatis Episode Berikutnya",
+            "description": "Putar episode berikutnya secara otomatis jika tersedia"
+        }
+    },
+    "tmdb": {
+        "title": "TMDB",
+        "description": "Integrasi TMDB",
+        "apiKey": "Kunci API TMDB (wajib)",
+        "info": "Kunci hanya dapat diubah dengan membangun ulang aplikasi.",
+        "region": {
+            "cardlabel": "Wilayah",
+            "selectlabel": "Wilayah",
+            "placeholder": "Pilih wilayah",
+            "info": "Gunakan wilayah yang dipilih untuk data TMDB."
+        }
+    },
+    "languageRegion": {
+        "title": "Bahasa dan Wilayah",
+        "description": "Sesuaikan bahasa antarmuka dan informasi katalog berdasarkan wilayah.",
+        "display": "Bahasa Tampilan",
+        "displayDescription": "Digunakan untuk menu, judul, dan sinopsis jika tersedia.",
+        "contentRegion": "Wilayah Konten",
+        "contentDescription": "Pilih wilayah untuk katalog dan rilis bioskop, atau Global untuk semua wilayah."
+    }
+}

@@ -1,0 +1,11 @@
+{
+    "placeholder": "Cari film atau serial TV...",
+    "emptyIdle": "Cari film atau serial favorit Anda...",
+    "emptyNoResults": "Tidak ada hasil yang ditemukan",
+    "quoteAuthor": "",
+    "groups": {
+        "movies": "Film",
+        "tv": "Serial TV"
+    },
+    "fallbackDate": "-"
+}

@@ -1,0 +1,43 @@
+{
+    "controls": {
+        "play": "Putar",
+        "pause": "Jeda",
+        "mute": "Bisukan",
+        "unmute": "Aktifkan suara",
+        "fullscreen": "Layar penuh",
+        "exitFullscreen": "Keluar dari layar penuh",
+        "settings": "Pengaturan",
+        "subtitles": "Subtitle",
+        "audio": "Trek audio",
+        "quality": "Kualitas",
+        "source": "Sumber",
+        "back": "Mundur 10 detik",
+        "forward": "Maju 10 detik",
+        "volume": "Volume"
+    },
+    "states": {
+        "loading": "Memuat video...",
+        "buffering": "Menyangga...",
+        "resolving": "Mencari sumber...",
+        "resolvingSub": "Mohon tunggu sementara sumber dicari.",
+        "error": "Terjadi kesalahan saat memutar video"
+    },
+    "selectors": {
+        "subtitlesOff": "Mati",
+        "selectSource": "Pilih sumber",
+        "sourceNumber": "Sumber {{number}}"
+    },
+    "autoplay": {
+        "nextEpisode": "Episode berikutnya dalam",
+        "playingNow": "Sedang diputar",
+        "cancel": "Batal"
+    },
+    "settings": {
+        "tabs": {
+            "source": "Sumber",
+            "subtitles": "Subtitle",
+            "audio": "Audio"
+        },
+        "noAudioTracks": "Tidak ada trek audio tersedia"
+    }
+}
