@@ -12,12 +12,15 @@ export interface Source {
     quality: string
     audioTracks: AudioTrack[]
     provider: { id: string; name: string }
+    subtitles?: Subtitle[]
 }
 
 export interface Subtitle {
     url: string
     label: string
     format: SubtitleFormat
+    language?: string
+    match?: "release_match" | "fps_match" | "fps_mismatch" | "unknown"
 }
 
 export interface SourceResponse {

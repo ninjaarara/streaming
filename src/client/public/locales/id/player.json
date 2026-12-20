@@ -25,7 +25,11 @@
     "selectors": {
         "subtitlesOff": "Mati",
         "selectSource": "Pilih sumber",
-        "sourceNumber": "Sumber {{number}}"
+        "sourceNumber": "Sumber {{number}}",
+        "releaseMatch": "Rilis cocok",
+        "fpsMatch": "FPS cocok",
+        "fpsMismatch": "FPS berbeda",
+        "lastCue": "Teks terakhir"
     },
     "autoplay": {
         "nextEpisode": "Episode berikutnya dalam",

@@ -4,13 +4,15 @@ import { lightweightStreamingService } from "./lightweight-streaming.service"
 
 test("movie playback requests Streaming API and maps sources and subtitles", async (t) => {
     const fetchMock = t.mock.method(globalThis, "fetch", async () => new Response(JSON.stringify({
-        data: { streams: [{ url: "/video.m3u8", type: "hls", language: "ja", subtitles: [{ url: "/id.vtt", language: "id" }] }] },
+        data: { streams: [{ url: "/video.m3u8", type: "hls", language: "ja", subtitles: [{ url: "/id.vtt", language: "id", match: "release_match" }] }] },
     }), { status: 200 }))
     const result = await lightweightStreamingService.getMovieSources("123")
     assert.equal(fetchMock.mock.calls[0].arguments[0], "/api/v1/streaming/movie/123/stream")
     assert.equal(result.sources[0].url, "/video.m3u8")
     assert.equal(result.sources[0].audioTracks[0].language, "ja")
     assert.equal(result.subtitles[0].url, "/id.vtt")
+    assert.equal(result.sources[0].subtitles?.[0].match, "release_match")
+    assert.equal(result.sources[0].subtitles?.[0].language, "id")
 })
 
 test("series playback requests the selected season and episode", async (t) => {

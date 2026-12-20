@@ -25,7 +25,11 @@
     "selectors": {
         "subtitlesOff": "Off",
         "selectSource": "Select source",
-        "sourceNumber": "Source {{number}}"
+        "sourceNumber": "Source {{number}}",
+        "releaseMatch": "Matching release",
+        "fpsMatch": "Matching FPS",
+        "fpsMismatch": "Different FPS",
+        "lastCue": "Last line"
     },
     "autoplay": {
         "nextEpisode": "Next Episode in",

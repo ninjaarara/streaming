@@ -31,6 +31,10 @@ export function isOriginalSource(source: NormalizedSource): boolean {
     return !source.audioTracks || source.audioTracks.length === 0
 }
 
+export function isDubbedSource(source: NormalizedSource): boolean {
+    return !isOriginalSource(source) && Boolean(source.audioTracks?.[0]?.label?.trim())
+}
+
 export function getPreferredSource(sources: NormalizedSource[], originalLanguage?: string): NormalizedSource | undefined {
     if (sources.length === 0) return undefined
 

@@ -574,7 +574,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .max_connections(max_connections)
         .connect(&database_url)
         .await?;
-    sqlx::migrate!("../database/migrations").run(&db).await?;
+    sqlx::migrate!("./database/migrations").run(&db).await?;
     auth::provision_bootstrap_admin(&db).await?;
     portal::provision_bootstrap_portal_admin(&db).await?;
     let admin_token = Arc::new(admin_token);

@@ -8,9 +8,11 @@ import { ScrollArea } from "@/components/ui/scroll-area"
 import { useMediaWatchContext } from "./providers/MediaWatchProvider"
 import { useSubtitles } from "./hooks/useSubtitles"
 import { useAudioTracks } from "./hooks/useAudioTracks"
+import { useSubtitleDurations } from "./hooks/useSubtitleDurations"
 import { Badge } from "@/components/ui/badge"
 import { normalizeQuality } from "@/lib/strings.utils.ts"
-import { getPreferredSource, isOriginalSource } from "./utils/playback"
+import { getPreferredSource, isDubbedSource, isOriginalSource } from "./utils/playback"
+import { formatTime } from "./utils/time"
 
 interface PlayerSettingsProps {
     ref: React.RefObject<HTMLDivElement | null>
@@ -48,7 +50,7 @@ export function PlayerSettings({
     onAudioTrackChange,
 }: PlayerSettingsProps) {
     const { t } = useTranslation("player")
-    const { state, selectSource, subtitleOffset, setSubtitleOffset } = useMediaWatchContext()
+    const { state, selectSource, subtitleOffset, setSubtitleOffset, suggestSubtitle } = useMediaWatchContext()
     const { subtitles, selectedSubtitle, selectSubtitle } = useSubtitles()
     const { audioTracks, selectedAudioTrack, selectAudioTrack } = useAudioTracks()
 
@@ -57,6 +59,20 @@ export function PlayerSettings({
     }, [state.media?.playback.sources])
 
     const selectedSource = state.media?.playback.selectedSource
+    const subtitleEndTimes = useSubtitleDurations(selectedSource, state.media?.playback.subtitles ?? [], selectedSubtitle, state.duration, suggestSubtitle)
+    const orderedSubtitles = useMemo(() => {
+        const matchRank = (match: (typeof subtitles)[number]["match"]) => match === "release_match" ? 0 : match === "fps_match" ? 1 : match === "fps_mismatch" ? 3 : 2
+        const langRank = (lang?: string) => lang === "id" ? 0 : lang === "en" ? 1 : 2
+        return [...subtitles].sort((a, b) => {
+            const rank = langRank(a.language) - langRank(b.language) || matchRank(a.match) - matchRank(b.match)
+            if (rank) return rank
+            const aEnd = subtitleEndTimes.get(a.url)
+            const bEnd = subtitleEndTimes.get(b.url)
+            const aDiff = aEnd === undefined ? Infinity : Math.abs(state.duration - aEnd)
+            const bDiff = bEnd === undefined ? Infinity : Math.abs(state.duration - bEnd)
+            return aDiff === bDiff ? 0 : aDiff - bDiff
+        })
+    }, [subtitles, subtitleEndTimes, state.duration])
 
     const preferredOriginalSource = useMemo(() => {
         const originals = sources.filter(isOriginalSource)
@@ -67,6 +83,9 @@ export function PlayerSettings({
         const labelCounts: Record<string, number> = {}
         const list: { label: string; displayLabel: string; source: (typeof sources)[number] }[] = []
         for (const source of sources) {
+            // Sources with original audio and built-in subtitles belong to Original,
+            // not the dubbing list, or both rows appear selected at once.
+            if (!isDubbedSource(source)) continue
             const label = source.audioTracks?.[0]?.label?.trim()
             if (!label) continue
             const key = label.toLowerCase()
@@ -133,7 +152,7 @@ export function PlayerSettings({
                                     {allGroups.length > 1 && <div className="px-2 py-1 text-xs font-semibold tracking-wider text-zinc-500 uppercase">{provider}</div>}
                                     <div className={allGroups.length > 1 ? "mt-1 space-y-1" : "space-y-1"}>
                                         {providerSources.map((source, idx) => {
-                                            const isSelected = selectedSource?.url === source.url
+                                            const isSelected = selectedSource === source
                                             const qualityLabel = normalizeQuality(source.quality)
                                             return (
                                                 <button
@@ -203,7 +222,7 @@ export function PlayerSettings({
                                 <span className="text-sm font-medium">{t("selectors.subtitlesOff")}</span>
                                 {!selectedSubtitle && <Check className="" />}
                             </button>
-                            {subtitles.map((sub, idx) => (
+                            {orderedSubtitles.map((sub, idx) => (
                                 <button
                                     key={`${sub.url}-${idx}`}
                                     onClick={() => selectSubtitle(sub)}
@@ -211,7 +230,13 @@ export function PlayerSettings({
                                         selectedSubtitle?.url === sub.url ? "bg-primary/20 text-primary" : "text-zinc-300 hover:bg-zinc-800"
                                     }`}
                                 >
-                                    <span className="text-sm font-medium">{sub.label}</span>
+                                    <span className="min-w-0 text-left text-sm font-medium">
+                                        {sub.label}
+                                        {sub.match === "release_match" && <span className="ml-2 text-xs text-green-400">{t("selectors.releaseMatch", "Matching release")}</span>}
+                                        {sub.match === "fps_match" && <span className="ml-2 text-xs text-zinc-400">{t("selectors.fpsMatch", "Matching FPS")}</span>}
+                                        {sub.match === "fps_mismatch" && <span className="ml-2 text-xs text-amber-400">{t("selectors.fpsMismatch", "Different FPS")}</span>}
+                                        {subtitleEndTimes.has(sub.url) && <span className="ml-2 text-xs text-zinc-400">{t("selectors.lastCue", "Last line")} {formatTime(subtitleEndTimes.get(sub.url)!)}</span>}
+                                    </span>
                                     {selectedSubtitle?.url === sub.url && <Check className="" />}
                                 </button>
                             ))}
@@ -269,7 +294,7 @@ export function PlayerSettings({
                                             </button>
                                         )}
                                         {dubbedSources.map(({ displayLabel, source }, idx) => {
-                                            const isSelected = selectedSource?.url === source.url
+                                            const isSelected = selectedSource === source
                                             return (
                                                 <button
                                                     key={`dub-${displayLabel}-${idx}`}

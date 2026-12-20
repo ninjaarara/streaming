@@ -7,7 +7,7 @@ type LightweightSubtitle = {
     format?: string
     releases?: string[]
     fps?: number | null
-    match?: string
+    match?: Subtitle["match"]
 }
 
 type LightweightStream = {
@@ -58,6 +58,13 @@ function extractQuality(stream: LightweightStream): string {
 
 function mapPayloadToSourceResponse(payload: LightweightStreamPayload): SourceResponse {
     const rawStreams = payload.data?.streams ?? payload.data?.sources ?? []
+    const mapSubtitle = (sub: LightweightSubtitle): Subtitle => ({
+        url: resolveMediaUrl(sub.url),
+        label: `${sub.label || sub.language || "Subtitle"}${sub.releases?.[0] ? ` - ${sub.releases[0]}` : ""}`,
+        format: ((sub.format || "vtt").toLowerCase() as SubtitleFormat),
+        language: sub.language,
+        match: sub.match,
+    })
     const sources: Source[] = rawStreams
         .filter((s) => Boolean(s?.url))
         .map((stream) => ({
@@ -69,6 +76,7 @@ function mapPayloadToSourceResponse(payload: LightweightStreamPayload): SourceRe
                 name: "Streaming Servers",
             },
             audioTracks: stream.language ? [{ language: stream.language, label: stream.language }] : [],
+            subtitles: stream.subtitles?.filter((sub) => Boolean(sub?.url)).map(mapSubtitle),
         }))
 
     const seenSubUrls = new Set<string>()
@@ -80,13 +88,7 @@ function mapPayloadToSourceResponse(payload: LightweightStreamPayload): SourceRe
             const resolved = resolveMediaUrl(sub.url)
             if (seenSubUrls.has(resolved)) continue
             seenSubUrls.add(resolved)
-            const baseLabel = sub.label || sub.language || "Subtitle"
-            const suffix = sub.releases?.[0] ? ` — ${sub.releases[0]}` : ""
-            subtitles.push({
-                url: resolved,
-                label: `${baseLabel}${suffix}`,
-                format: ((sub.format || "vtt").toLowerCase() as SubtitleFormat),
-            })
+            subtitles.push(mapSubtitle(sub))
         }
     }
 

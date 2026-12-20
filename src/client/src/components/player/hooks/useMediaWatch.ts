@@ -10,6 +10,7 @@ import { useMediaWatchContext } from "../providers/MediaWatchProvider"
 import { useHistory } from "@/hooks/use-history"
 import { findSourceWithOriginalAudio } from "../utils/audio-language"
 import { isLk21SubIndoSource } from "../utils/playback"
+import { chooseSubtitle } from "../utils/subtitle-selection"
 
 export function useMediaWatch(id: string, type: MediaType, season?: number, episode?: number) {
     const { setMedia, setError, setIsLoading } = useMediaWatchContext()
@@ -58,8 +59,8 @@ export function useMediaWatch(id: string, type: MediaType, season?: number, epis
                         playback.selectedSource = preferredOriginalAudioSource
                         if (isLk21SubIndoSource(preferredOriginalAudioSource)) {
                             playback.selectedSubtitle = undefined
-                        } else if (!playback.selectedSubtitle && playback.subtitles.length > 0) {
-                            playback.selectedSubtitle = playback.subtitles[0]
+                        } else {
+                            playback.selectedSubtitle = chooseSubtitle(preferredOriginalAudioSource, playback.subtitles, playback.selectedSubtitle?.language)
                         }
                     }
                 }

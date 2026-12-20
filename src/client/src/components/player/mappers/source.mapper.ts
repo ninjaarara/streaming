@@ -11,6 +11,7 @@ export function mapSource(source: Source): NormalizedSource {
             name: source.provider.name,
         },
         audioTracks: source.audioTracks.map(mapAudioTrack),
+        subtitles: source.subtitles?.map(mapSubtitle),
     }
 }
 
@@ -19,6 +20,8 @@ export function mapSubtitle(subtitle: Subtitle): NormalizedSubtitle {
         url: subtitle.url,
         label: subtitle.label,
         format: subtitle.format,
+        language: subtitle.language,
+        match: subtitle.match,
     }
 }
 

@@ -2,6 +2,7 @@ import type { SourceResponse } from "../types/streaming.types"
 import type { PlaybackBundle } from "../types/player.types"
 import { mapSource, mapSubtitle } from "./source.mapper"
 import { getPreferredSource, isLk21SubIndoSource } from "../utils/playback"
+import { chooseSubtitle } from "../utils/subtitle-selection"
 
 export function mapPlaybackResponse(response: SourceResponse, originalLanguage?: string): PlaybackBundle {
     const sources = response.sources.map(mapSource)
@@ -16,7 +17,7 @@ export function mapPlaybackResponse(response: SourceResponse, originalLanguage?:
         subtitles,
         audioTracks,
         selectedSource,
-        selectedSubtitle: hasHardsub ? undefined : subtitles.length > 0 ? subtitles[0] : undefined,
+        selectedSubtitle: hasHardsub ? undefined : chooseSubtitle(selectedSource, subtitles),
         selectedAudioTrack: audioTracks.length > 0 ? audioTracks[0] : undefined,
     }
 }
