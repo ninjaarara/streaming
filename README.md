@@ -1,26 +1,25 @@
-# CinePro/ui
+# SuraWeb
 
-In development at the moment. This is a @fastify/vite setup + shadcn + react.
+SuraWeb adalah aplikasi untuk menjelajahi film, serial TV, dan anime. Proyek ini menggunakan React, Fastify, dan Vite.
 
-## Test it out here: [ui.cinepro.cc](https://ui.cinepro.cc/)
+## Menjalankan aplikasi
 
-## Preview
+Pasang dependensi dan jalankan server pengembangan:
 
-[![image](/src/client/public/images/home.png)](https://ui.cinepro.cc/)
+```sh
+npm install
+npm run dev
+```
 
-[![image](/src/client/public/images/phone.png)](https://ui.cinepro.cc/)
+Untuk membuat dan menjalankan build produksi:
 
-[![image](/src/client/public/images/drawer.png)](https://ui.cinepro.cc/)
+```sh
+npm run build
+npm run start
+```
 
-[![image](/src/client/public/images/player.png)](https://ui.cinepro.cc/)
+Salin `.env.example` ke `.env` dan sesuaikan konfigurasi sebelum menjalankan aplikasi. Beberapa fitur membutuhkan layanan backend dan kunci API.
 
-## Notice
+## Lisensi
 
-This is in early beta. Expect bugs and missing features. If you find any, please report them.
-We are looking for contributors to help us build this project. If you (or your motivation and your agent) are interested, please fork and open a PR.
-
-Thanks!
-
-## Deployment Notice
-
-I just found out that scripts (like 'tsc') can't really get .env variables from the .env file. So to build the project, you need to set the environment variables in your terminal before running the build command.
+Lihat [LICENSE.md](LICENSE.md) untuk ketentuan penggunaan dan distribusi.

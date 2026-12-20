@@ -2,7 +2,7 @@ type Rating = { source: "imdb" | "tomatoes" | "popcorn"; value: number }
 type Metadata = { title?: string; original_title?: string; name?: string; original_name?: string; release_date?: string; first_air_date?: string; imdb_id?: string; external_ids?: { imdb_id?: string } }
 
 const cache = new Map<string, { expires: number; ratings: Rating[] }>()
-const headers = { "user-agent": "Mozilla/5.0 (compatible; CinePro/1.0)", accept: "text/html,application/json" }
+const headers = { "user-agent": "Mozilla/5.0 (compatible; SuraWeb/1.0)", accept: "text/html,application/json" }
 
 async function getText(url: string): Promise<string> {
     const response = await fetch(url, { headers, signal: AbortSignal.timeout(10000), redirect: "error" })

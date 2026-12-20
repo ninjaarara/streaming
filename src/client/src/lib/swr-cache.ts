@@ -1,4 +1,4 @@
-const STORAGE_PREFIX = "cinepro.swr.v1:"
+const STORAGE_PREFIX = "suraweb.swr.v1:"
 const DEFAULT_STALE_MS = 5 * 60 * 1000 // 5 minutes
 const MAX_PERSIST_AGE_MS = 24 * 60 * 60 * 1000 // 24 hours
 

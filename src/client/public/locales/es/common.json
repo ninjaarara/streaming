@@ -1,7 +1,7 @@
 {
-    "projectName": "CinePro/ui",
-    "authors": "Fundación CinePro",
-    "coreName": "CinePro/Core",
+    "projectName": "SuraWeb",
+    "authors": "SuraWeb",
+    "coreName": "SuraWeb",
     "notFound": {
         "title": "404 - Mmmhh... Perdido estás",
         "description": "Encontrada, esta página no está",
@@ -15,7 +15,7 @@
     "loading": "Cargando",
     "welcome": "¡Bienvenido a {{projectName}}!",
     "opensource": {
-        "git-url": "https://github.com/cinepro-org/ui",
+        "git-url": "https://github.com/ninjaarara/streaming",
         "git-platform": "GitHub"
     },
     "movie": {

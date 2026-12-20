@@ -15,7 +15,7 @@
     "loading": "Loading",
     "welcome": "Welcome to {{projectName}}!",
     "opensource": {
-        "git-url": "https://github.com/cinepro-org/ui",
+        "git-url": "https://github.com/ninjaarara/streaming",
         "git-platform": "GitHub"
     },
     "movie": {

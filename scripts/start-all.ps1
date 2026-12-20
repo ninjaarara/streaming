@@ -1,4 +1,4 @@
-# Unified local launcher for CinePro Web + Streaming API (Rust) + Movies Engine (Bun)
+# Unified local launcher for SuraWeb + Streaming API (Rust) + Movies Engine (Bun)
 param(
     [int]$WebPort = 5183,
     [int]$ApiPort = 8080,
@@ -23,7 +23,7 @@ Start-Process powershell -ArgumentList @(
     "Set-Location '$Root\services\streaming-api'; `$env:APP_HOST='127.0.0.1'; `$env:APP_PORT='$ApiPort'; `$env:ADMIN_APP_HOST='127.0.0.1'; `$env:ADMIN_APP_PORT='$AdminPort'; `$env:STREAMING_BASE_URL='http://127.0.0.1:$EnginePort'; cargo run"
 )
 
-# 3. Start CinePro Web (Fastify + React)
+# 3. Start SuraWeb (Fastify + React)
 Start-Process powershell -ArgumentList @(
     "-NoExit", "-Command",
     "Set-Location '$Root'; `$env:PORT='$WebPort'; `$env:LIGHTWEIGHT_API_URL='http://127.0.0.1:$ApiPort'; npm run start"
