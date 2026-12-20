@@ -36,8 +36,8 @@ export default function Header() {
                     style={hasGlassSize ? { backdropFilter: `url(#${filterId}) saturate(1)` } : undefined}
                 >
                     {/* Logo */}
-                    <Link to="/" className="mr-1 flex items-center px-2">
-                        <Favicon className="h-12 w-auto text-primary" />
+                    <Link to="/" className="mr-1 flex items-center px-1.5" aria-label="SuraWeb Home">
+                        <Favicon className="h-9 w-9 transition-transform duration-200 hover:scale-105" />
                     </Link>
 
                     {/* Nav links (hidden below sm to avoid overflowing the pill on narrow screens) */}

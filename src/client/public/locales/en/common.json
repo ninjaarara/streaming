@@ -1,7 +1,7 @@
 {
-    "projectName": "CinePro/ui",
-    "authors": "CinePro Foundation",
-    "coreName": "CinePro/Core",
+    "projectName": "SuraWeb",
+    "authors": "SuraWeb",
+    "coreName": "SuraWeb",
     "notFound": {
         "title": "404 - Mmmhh... Lost you are",
         "description": "Found, this page is not",

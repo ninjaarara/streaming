@@ -10,7 +10,7 @@ export default function Disclaimer() {
             </div>
             <h1 className="text-3xl font-bold tracking-tight text-foreground">Disclaimer</h1>
             <p className="mt-4 text-sm leading-relaxed text-muted-foreground sm:text-base">
-                CinePro does not host, store, or upload any video files on its servers. All media content, subtitles, and metadata displayed on this platform are indexed and streamed from third-party providers. Users are solely responsible for ensuring their use complies with local laws and regulations.
+                SuraWeb does not host, store, or upload any video files on its servers. All media content, subtitles, and metadata displayed on this platform are indexed and streamed from third-party providers. Users are solely responsible for ensuring their use complies with local laws and regulations.
             </p>
             <Button asChild className="mt-8">
                 <Link to="/">

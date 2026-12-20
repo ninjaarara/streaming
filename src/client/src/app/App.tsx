@@ -15,6 +15,9 @@ const WatchTvPage = lazy(() => import("@/pages/watch/tv/WatchTvPage.tsx"))
 const NotFound = lazy(() => import("@/pages/404/NotFound"))
 const Settings = lazy(() => import("@/pages/settings/Settings"))
 const Disclaimer = lazy(() => import("@/pages/disclaimer/Disclaimer"))
+const FaqPage = lazy(() => import("@/pages/faq/Faq"))
+const LegalPage = lazy(() => import("@/pages/legal/Legal"))
+const PrivacyPage = lazy(() => import("@/pages/privacy/Privacy"))
 const MediaDetailsPage = lazy(() => import("@/components/media/drawer/MediaDrawer").then(({ MediaDetailsPage }) => ({ default: MediaDetailsPage })))
 
 import AppLayout from "@/app/AppLayout.tsx"
@@ -53,6 +56,9 @@ export default function App() {
                     <Route path="/discover" element={<DiscoverPage />} />
                     <Route path="/settings" element={<Settings />} />
                     <Route path="/disclaimer" element={<Disclaimer />} />
+                    <Route path="/faq" element={<FaqPage />} />
+                    <Route path="/legal" element={<LegalPage />} />
+                    <Route path="/privacy" element={<PrivacyPage />} />
                     <Route path="*" element={<NotFound />} />
                 </Route>
 

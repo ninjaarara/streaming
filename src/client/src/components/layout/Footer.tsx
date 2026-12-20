@@ -1,95 +1,121 @@
 import { Link } from "react-router-dom"
-import { Separator } from "@/components/ui/separator"
-import { toast } from "sonner"
-import { Clock, Compass, Film, Info, Settings2, ShieldCheck, Sparkles, Tv } from "lucide-react"
-import { Button } from "@/components/ui/button"
 import Favicon from "./Favicon"
+
+const EXPLORE_LINKS = [
+    { to: "/", label: "Home" },
+    { to: "/movies", label: "Movies" },
+    { to: "/shows", label: "TV Shows" },
+    { to: "/anime", label: "Anime" },
+    { to: "/discover", label: "Discover" },
+] as const
+
+const ACCOUNT_LINKS = [
+    { to: "/settings", label: "General Settings" },
+    { to: "/settings?tab=appearance", label: "Appearance" },
+    { to: "/settings?tab=playback", label: "Playback" },
+    { to: "/settings?tab=history", label: "Watch History" },
+] as const
+
+const RESOURCE_LINKS = [
+    { to: "/faq", label: "FAQ" },
+    { to: "/legal", label: "Legal & DMCA" },
+    { to: "/privacy", label: "Privacy Policy" },
+    { to: "/disclaimer", label: "Disclaimer" },
+] as const
 
 export default function Footer() {
     return (
-        <footer id="footer" className="z-1 mt-12 border-t border-white/10 bg-background py-8 md:py-12">
-            <div className="mx-auto w-[min(92vw,1240px)]">
-                <div className="mb-8 grid grid-cols-2 gap-8 md:grid-cols-3">
-                    {/* Brand */}
-                    <div className="col-span-2 md:col-span-1">
-                        <Link to="/" className="mb-3 inline-flex items-center gap-2.5 md:mb-4">
-                            <Favicon width={36} height={36} />
-                            <span className="text-lg font-bold tracking-tight text-foreground md:text-xl">CinePro</span>
+        <footer
+            id="footer"
+            className="relative z-1 mt-16 overflow-hidden border-t border-white/10 bg-[#060608]"
+        >
+            {/* Subtle top ambient glow */}
+            <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-x-0 top-0 h-40 bg-[radial-gradient(ellipse_60%_100%_at_50%_0%,rgba(239,68,68,0.10),transparent_70%)]"
+            />
+
+            <div className="relative mx-auto w-[min(92vw,1280px)] pt-14 pb-10">
+                <div className="grid grid-cols-2 gap-10 pb-12 sm:grid-cols-3 lg:grid-cols-12 lg:gap-8">
+                    {/* Brand column */}
+                    <div className="col-span-2 sm:col-span-3 lg:col-span-5">
+                        <Link to="/" className="group inline-flex items-center gap-3">
+                            <Favicon className="h-10 w-10 transition-transform duration-200 group-hover:scale-105" />
+                            <div className="flex flex-col">
+                                <span className="text-xl font-bold tracking-tight text-white">SuraWeb</span>
+                                <span className="text-[10px] font-semibold tracking-[0.2em] text-white/40 uppercase">Cinema Streaming</span>
+                            </div>
                         </Link>
-                        <p className="max-w-xs text-xs leading-relaxed text-muted-foreground md:text-sm">
-                            Stream movies, series, and anime in HD — fast, clean, and free from intrusive ads.
+
+                        <p className="mt-4 max-w-sm text-sm leading-relaxed text-white/55">
+                            Watch movies, TV series, and anime in crisp HD with original audio, synchronized subtitles, and zero intrusive ads.
                         </p>
+
+                        <div className="mt-5 flex flex-wrap items-center gap-2 text-[11px] font-medium text-white/60">
+                            <span className="rounded-full border border-white/10 bg-white/4 px-2.5 py-1">HD &amp; Adaptive HLS</span>
+                            <span className="rounded-full border border-white/10 bg-white/4 px-2.5 py-1">Multi-Audio</span>
+                            <span className="rounded-full border border-white/10 bg-white/4 px-2.5 py-1">Sub Indo &amp; EN</span>
+                        </div>
                     </div>
 
-                    {/* Browse */}
-                    <div>
-                        <h3 className="mb-3 text-sm font-semibold text-foreground md:mb-4">Browse</h3>
-                        <ul className="space-y-2">
-                            <li>
-                                <Link to="/movies" className="inline-flex items-center gap-2 text-xs text-muted-foreground transition-colors hover:text-foreground md:text-sm">
-                                    <Film className="h-4 w-4" /> Movies
-                                </Link>
-                            </li>
-                            <li>
-                                <Link to="/shows" className="inline-flex items-center gap-2 text-xs text-muted-foreground transition-colors hover:text-foreground md:text-sm">
-                                    <Tv className="h-4 w-4" /> TV Shows
-                                </Link>
-                            </li>
-                            <li>
-                                <Link to="/anime" className="inline-flex items-center gap-2 text-xs text-muted-foreground transition-colors hover:text-foreground md:text-sm">
-                                    <Sparkles className="h-4 w-4" /> Anime
-                                </Link>
-                            </li>
-                            <li>
-                                <Link to="/discover" className="inline-flex items-center gap-2 text-xs text-muted-foreground transition-colors hover:text-foreground md:text-sm">
-                                    <Compass className="h-4 w-4" /> Discover
-                                </Link>
-                            </li>
+                    {/* Explore */}
+                    <div className="lg:col-span-2">
+                        <h3 className="mb-4 text-[11px] font-semibold tracking-[0.14em] text-white/40 uppercase">Explore</h3>
+                        <ul className="space-y-2.5">
+                            {EXPLORE_LINKS.map((item) => (
+                                <li key={item.to}>
+                                    <Link
+                                        to={item.to}
+                                        className="text-sm text-white/65 transition-colors hover:text-white"
+                                    >
+                                        {item.label}
+                                    </Link>
+                                </li>
+                            ))}
                         </ul>
                     </div>
 
-                    {/* Account & Legal */}
-                    <div>
-                        <h3 className="mb-3 text-sm font-semibold text-foreground md:mb-4">Account &amp; Info</h3>
-                        <ul className="space-y-2">
-                            <li>
-                                <Link to="/settings" className="inline-flex items-center gap-2 text-xs text-muted-foreground transition-colors hover:text-foreground md:text-sm">
-                                    <Settings2 className="h-4 w-4" /> Settings
-                                </Link>
-                            </li>
-                            <li>
-                                <Link to="/settings?tab=history" className="inline-flex items-center gap-2 text-xs text-muted-foreground transition-colors hover:text-foreground md:text-sm">
-                                    <Clock className="h-4 w-4" /> Watch History
-                                </Link>
-                            </li>
-                            <li>
-                                <Link to="/disclaimer" className="inline-flex items-center gap-2 text-xs text-muted-foreground transition-colors hover:text-foreground md:text-sm">
-                                    <Info className="h-4 w-4" /> Disclaimer
-                                </Link>
-                            </li>
+                    {/* Preferences */}
+                    <div className="lg:col-span-2">
+                        <h3 className="mb-4 text-[11px] font-semibold tracking-[0.14em] text-white/40 uppercase">Preferences</h3>
+                        <ul className="space-y-2.5">
+                            {ACCOUNT_LINKS.map((item) => (
+                                <li key={item.to}>
+                                    <Link
+                                        to={item.to}
+                                        className="text-sm text-white/65 transition-colors hover:text-white"
+                                    >
+                                        {item.label}
+                                    </Link>
+                                </li>
+                            ))}
+                        </ul>
+                    </div>
+
+                    {/* Support & Legal */}
+                    <div className="col-span-2 sm:col-span-1 lg:col-span-3">
+                        <h3 className="mb-4 text-[11px] font-semibold tracking-[0.14em] text-white/40 uppercase">Support &amp; Legal</h3>
+                        <ul className="space-y-2.5">
+                            {RESOURCE_LINKS.map((item) => (
+                                <li key={item.to}>
+                                    <Link
+                                        to={item.to}
+                                        className="text-sm text-white/65 transition-colors hover:text-white"
+                                    >
+                                        {item.label}
+                                    </Link>
+                                </li>
+                            ))}
                         </ul>
                     </div>
                 </div>
 
-                <Separator className="mb-6 bg-white/10" />
-
-                <div className="flex flex-col items-center justify-between gap-4 md:flex-row">
-                    <p className="text-center text-xs text-muted-foreground md:text-left md:text-sm">
-                        © {new Date().getFullYear()} CinePro. All rights reserved.
+                {/* Bottom bar */}
+                <div className="flex flex-col items-center justify-between gap-3 border-t border-white/10 pt-6 text-xs text-white/40 md:flex-row">
+                    <p>© {new Date().getFullYear()} SuraWeb. All rights reserved.</p>
+                    <p className="text-center md:text-right">
+                        SuraWeb does not host any media files on its servers. All streams are indexed from third-party providers.
                     </p>
-
-                    <Button
-                        onClick={(e: React.MouseEvent<HTMLButtonElement>) => {
-                            e.preventDefault()
-                            toast.success("CinePro stores only essential playback preferences and watch history locally in your browser. No tracking or third-party ad cookies are used.")
-                        }}
-                        variant="outline"
-                        size="sm"
-                        className="border-white/15 bg-white/4 text-xs text-muted-foreground hover:bg-white/10 hover:text-foreground"
-                    >
-                        <ShieldCheck className="mr-1.5 h-4 w-4" />
-                        Privacy &amp; Cookies
-                    </Button>
                 </div>
             </div>
         </footer>
