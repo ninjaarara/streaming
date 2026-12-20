@@ -152,9 +152,10 @@ export default defineConfig({
 
                     if (id.includes("@tanstack")) return "vendor-query"
 
-                    if (id.includes("@lorenzopant/tmdb") || id.includes("TMDB")) return "vendor-tmdb"
+                    if (id.includes("@lorenzopant/tmdb")) return "vendor-tmdb"
 
-                    return "vendor"
+                    // Everything else keeps Vite's default (lazy, per-route) splitting.
+                    return undefined
                 },
             },
         },
