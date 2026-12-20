@@ -1,8 +1,8 @@
 # Unified local launcher for SuraWeb + Streaming API (Rust) + Movies Engine (Bun)
 param(
     [int]$WebPort = 5183,
-    [int]$ApiPort = 8080,
-    [int]$AdminPort = 8083,
+    [int]$ApiPort = 8081,
+    [int]$AdminPort = 8084,
     [int]$EnginePort = 3001
 )
 
@@ -30,21 +30,21 @@ if (-not $env:TMDB_API_KEY -and $env:VITE_TMDB_API_KEY) {
 }
 
 # 1. Start Movies Engine (Bun)
-Start-Process powershell -ArgumentList @(
-    "-NoExit", "-Command",
+Start-Process powershell -WindowStyle Hidden -RedirectStandardOutput (Join-Path $env:TEMP 'suraweb-engine-out.log') -RedirectStandardError (Join-Path $env:TEMP 'suraweb-engine-err.log') -ArgumentList @(
+    "-Command",
     "Set-Location '$Root\services\movies-engine'; `$env:PORT='$EnginePort'; `$env:HOST='127.0.0.1'; npx --yes bun src/index.js"
 )
 
 # 2. Start Rust Streaming API
-Start-Process powershell -ArgumentList @(
-    "-NoExit", "-Command",
-    "Set-Location '$Root\services\streaming-api'; `$env:APP_HOST='127.0.0.1'; `$env:APP_PORT='$ApiPort'; `$env:ADMIN_APP_HOST='127.0.0.1'; `$env:ADMIN_APP_PORT='$AdminPort'; `$env:STREAMING_BASE_URL='http://127.0.0.1:$EnginePort'; cargo run --bin lightweight-api"
+Start-Process powershell -WindowStyle Hidden -RedirectStandardOutput (Join-Path $env:TEMP 'suraweb-api-out.log') -RedirectStandardError (Join-Path $env:TEMP 'suraweb-api-err.log') -ArgumentList @(
+    "-Command",
+    "Set-Location '$Root'; `$env:APP_HOST='127.0.0.1'; `$env:APP_PORT='$ApiPort'; `$env:ADMIN_APP_HOST='127.0.0.1'; `$env:ADMIN_APP_PORT='$AdminPort'; `$env:STREAMING_BASE_URL='http://127.0.0.1:$EnginePort'; node --env-file=.env scripts/start-streaming-api.mjs"
 )
 
 # 3. Start SuraWeb (Fastify + React)
-Start-Process powershell -ArgumentList @(
-    "-NoExit", "-Command",
-    "Set-Location '$Root'; `$env:PORT='$WebPort'; `$env:LIGHTWEIGHT_API_URL='http://127.0.0.1:$ApiPort'; npm run start"
+Start-Process powershell -WindowStyle Hidden -RedirectStandardOutput (Join-Path $env:TEMP 'suraweb-web-out.log') -RedirectStandardError (Join-Path $env:TEMP 'suraweb-web-err.log') -ArgumentList @(
+    "-Command",
+    "Set-Location '$Root'; `$env:PORT='$WebPort'; `$env:NODE_ENV='production'; `$env:LIGHTWEIGHT_API_URL='http://127.0.0.1:$ApiPort'; node --env-file=.env build/server/index.js"
 )
 
 Write-Host "All services launched! Open http://localhost:$WebPort once ready." -ForegroundColor Green

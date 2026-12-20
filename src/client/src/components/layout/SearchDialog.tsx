@@ -46,26 +46,6 @@ export function SearchDialog() {
         }
     }, [searchParams, setShowSearch])
 
-    // keyboard shortcut
-    useEffect(() => {
-        const handleKeyDown = (e: KeyboardEvent) => {
-            const nav = navigator as Navigator & { userAgentData?: { platform: string } }
-
-            const platform = nav.userAgentData?.platform ?? navigator.userAgent ?? ""
-            const isMac = platform.toLowerCase().includes("mac")
-
-            const modKey = isMac ? e.metaKey : e.ctrlKey
-
-            if (modKey && e.key.toLowerCase() === "f") {
-                e.preventDefault()
-                setShowSearch(!showSearch)
-            }
-        }
-
-        window.addEventListener("keydown", handleKeyDown)
-        return () => window.removeEventListener("keydown", handleKeyDown)
-    }, [showSearch, setShowSearch])
-
     // sync URL params
     useEffect(() => {
         if (!showSearch) return
@@ -84,13 +64,14 @@ export function SearchDialog() {
             params.delete("type")
         }
 
-        setSearchParams(params, { replace: true })
+        if (params.toString() !== searchParams.toString()) setSearchParams(params, { replace: true })
     }, [query, filter, showSearch, setSearchParams, searchParams])
 
     // debounced search
     useEffect(() => {
         if (!debouncedQuery) {
             // eslint-disable-next-line react-hooks/set-state-in-effect
+            setLoading(false)
             setResults([])
             return
         }

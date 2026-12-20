@@ -10,9 +10,17 @@ const isDev = process.argv.includes("--dev")
 export async function registerVitePlugin(app: FastifyInstance) {
     await app.register(fastifyVite, {
         root: resolve(import.meta.dirname, "..", "..", ".."),
-        distDir: resolve(import.meta.dirname, "..", "..", "..", "build", "client"),
+        distDir: resolve(import.meta.dirname, "..", "..", "..", "build", "client", "client"),
         dev: isDev,
         spa: true,
+        fastifyStaticOptions: {
+            preCompressed: true,
+            setHeaders(reply, path) {
+                if (/[\\/]assets[\\/][^\\/]+-[\w-]{8}\.(js|css)(\.(br|gz))?$/.test(path)) {
+                    reply.header("Cache-Control", "public, max-age=31536000, immutable")
+                }
+            },
+        },
     })
 
     await app.vite.ready()

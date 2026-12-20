@@ -166,7 +166,7 @@ export default function Discover() {
 
     useEffect(() => {
         let mounted = true
-        ;(effectiveType === "movie" ? tmdb.watch_providers.movie_providers({ watch_region: "US" }) : tmdb.watch_providers.tv_providers({ watch_region: "US" }))
+        ;(effectiveType === "movie" ? tmdb.watch_providers.movie_providers() : tmdb.watch_providers.tv_providers())
             .then((data) => {
                 if (!mounted) return
                 const curated = data.results

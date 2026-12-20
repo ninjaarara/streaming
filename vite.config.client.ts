@@ -1,11 +1,45 @@
+import { readFileSync, readdirSync, writeFileSync } from "node:fs"
 import { resolve } from "node:path"
+import { brotliCompressSync, constants, gzipSync } from "node:zlib"
 import tailwindcss from "@tailwindcss/vite"
 import react from "@vitejs/plugin-react"
 import { defineConfig } from "vite"
 import viteFastify from "@fastify/vite/plugin"
 import { VitePWA } from "vite-plugin-pwa"
 
+const imageCache = {
+    urlPattern: /^https:\/\/image\.tmdb\.org\/.*/i,
+
+    handler: "CacheFirst" as const,
+
+    options: {
+        cacheName: "tmdb-images-v2",
+
+        cacheableResponse: {
+            statuses: [200],
+        },
+
+        expiration: {
+            maxEntries: 180,
+            maxAgeSeconds: 60 * 60 * 24 * 30,
+        },
+
+    },
+}
+
+function translations(language: string) {
+    const dir = resolve(import.meta.dirname, "src/client/public/locales", language)
+    return Object.fromEntries(readdirSync(dir).filter(name => name.endsWith(".json")).map(name => [
+        name.slice(0, -5), JSON.parse(readFileSync(resolve(dir, name), "utf8")),
+    ]))
+}
+
 export default defineConfig({
+    define: {
+        __HOME_TRANSLATIONS__: JSON.stringify({ en: translations("en"), id: translations("id") }),
+        // In server mode the TMDB credential stays on the server.
+        ...(process.env.VITE_STANDALONE === "true" ? {} : { "import.meta.env.VITE_TMDB_API_KEY": JSON.stringify("") }),
+    },
     root: resolve(import.meta.dirname, "src", "client"),
 
     plugins: [
@@ -15,6 +49,24 @@ export default defineConfig({
         }),
 
         react(),
+
+        {
+            name: "precompress-client-assets",
+            apply: "build",
+            // Vite resolves lazy imports during generateBundle. Compress only the final bytes.
+            writeBundle({ dir }, bundle) {
+                if (!dir || process.env.VITE_STANDALONE === "true") return
+                for (const file of Object.values(bundle)) {
+                    if (!/^assets\/.+\.(js|css)$/.test(file.fileName)) continue
+                    const path = resolve(dir, file.fileName)
+                    const data = readFileSync(path)
+                    if (data.length < 4096) continue
+                    const br = brotliCompressSync(data, { params: { [constants.BROTLI_PARAM_QUALITY]: 9 } })
+                    writeFileSync(path + ".br", br)
+                    writeFileSync(path + ".gz", gzipSync(data, { level: 9 }))
+                }
+            },
+        },
 
         tailwindcss(),
 
@@ -175,28 +227,7 @@ export default defineConfig({
                           skipWaiting: true,
 
                           runtimeCaching: [
-                              {
-                                  urlPattern: /^https:\/\/image\.tmdb\.org\/.*/i,
-
-                                  handler: "StaleWhileRevalidate",
-
-                                  options: {
-                                      cacheName: "tmdb-images",
-
-                                      cacheableResponse: {
-                                          statuses: [0, 200],
-                                      },
-
-                                      expiration: {
-                                          maxEntries: 500,
-                                          maxAgeSeconds: 60 * 60 * 24 * 30,
-                                      },
-
-                                      fetchOptions: {
-                                          mode: "no-cors",
-                                      },
-                                  },
-                              },
+                              imageCache,
                               {
                                   urlPattern: /^https:\/\/api\.themoviedb\.org\/.*/i,
 
@@ -219,7 +250,15 @@ export default defineConfig({
                               },
                           ],
                       }
-                    : {},
+                    : {
+                          // Download route and player code only when it is used.
+                          globPatterns: ["**/*.{css,html,svg,ico,woff2}", "assets/index-*.js"],
+                          runtimeCaching: [imageCache, {
+                              urlPattern: ({ url, sameOrigin }) => sameOrigin && /^\/assets\/.*-[\w-]+\.js$/.test(url.pathname),
+                              handler: "CacheFirst",
+                              options: { cacheName: "sura-route-code-v1", expiration: { maxEntries: 60, maxAgeSeconds: 60 * 60 * 24 * 30 } },
+                          }],
+                      },
 
             devOptions: {
                 enabled: process.env.NODE_ENV !== "production" ? true : false,

@@ -1,3 +1,6 @@
+import { sharedWork } from "./shared-work.js"
+
+const runLookup = sharedWork<Guidance | null>(16)
 type Media = { title?: string; name?: string; release_date?: string; first_air_date?: string }
 type Guidance = { excerpt: string; url: string }
 const cache = new Map<string, { value: Guidance; expires: number }>()
@@ -40,6 +43,10 @@ export async function getParentalGuidance(type: "movie" | "tv", id: string, apiK
     const cacheKey = `${type}:${id}`
     const saved = cache.get(cacheKey)
     if (saved && saved.expires > Date.now()) return saved.value
+    return runLookup(cacheKey, () => loadDetails(type, id, apiKey, cacheKey))
+}
+
+async function loadDetails(type: "movie" | "tv", id: string, apiKey: string, cacheKey: string): Promise<Guidance | null> {
     const metadataUrl = new URL(`https://api.themoviedb.org/3/${type}/${id}`)
     metadataUrl.searchParams.set("api_key", apiKey)
     const metadataResponse = await fetch(metadataUrl, { signal: AbortSignal.timeout(8000) })

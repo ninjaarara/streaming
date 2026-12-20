@@ -1,7 +1,23 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="dark">
     <head>
         <meta charset="UTF-8" />
+        <style>
+            html.dark { background: #0a0a0a; color-scheme: dark }
+            html.light { background: #fff; color-scheme: light }
+            body { margin: 0 }
+        </style>
+        <script>
+            // Resolve the same preference as ThemeProvider before the browser's first paint.
+            try {
+                const theme = localStorage.getItem("app-theme")
+                if (theme === "light" || (theme === "system" && matchMedia("(prefers-color-scheme: light)").matches)) {
+                    document.documentElement.classList.replace("dark", "light")
+                }
+            } catch {
+                // Dark is the application default when storage is unavailable.
+            }
+        </script>
         <meta content="width=device-width, initial-scale=1.0" name="viewport" />
         <meta content="#ea383e" name="theme-color" />
         <meta content="dark light" name="color-scheme" />
@@ -27,7 +43,35 @@
         <link href="/icon512_rounded.png" rel="apple-touch-icon" />
 
         <link href="https://api.themoviedb.org" rel="dns-prefetch" />
-        <link href="https://image.tmdb.org" rel="dns-prefetch" />
+        <link href="https://image.tmdb.org" rel="preconnect" crossorigin />
+        <script>
+            // Start the exact cached hero image before the React bundle executes.
+            if (location.pathname === "/") {
+                try {
+                    const hero = JSON.parse(localStorage.getItem("suraweb.heroHint"))
+                    const locale = JSON.parse(localStorage.getItem("app.locale"))
+                    const region = JSON.parse(localStorage.getItem("app.contentRegion"))
+                    if (!hero && !locale && !region && !JSON.parse(localStorage.getItem("app.customTmdbApiKey") || '""') && "%VITE_STANDALONE%" === "false" && AbortSignal.timeout) {
+                        window.suraInitialCatalog = fetch("/api/v1/home?language=en&region=global&section=main", {
+                            signal: AbortSignal.timeout(8500),
+                        }).catch(() => null)
+                    }
+                    if (hero && hero.scope === locale + ":" + region && Date.now() < hero.expires && /^\/[a-zA-Z0-9_-]+\.(jpg|png|webp)$/.test(hero.path)) {
+                        const preload = document.createElement("link")
+                        preload.rel = "preload"
+                        preload.as = "image"
+                        preload.crossOrigin = "anonymous"
+                        preload.fetchPriority = "high"
+                        preload.id = "home-backdrop"
+                        preload.dataset.title = typeof hero.title === "string" ? hero.title.slice(0, 150) : ""
+                        preload.href = "https://image.tmdb.org/t/p/" + (matchMedia("(max-width: 767px)").matches ? "w780" : "w1280") + hero.path
+                        document.head.appendChild(preload)
+                    }
+                } catch {
+                    // Storage can be disabled.
+                }
+            }
+        </script>
 
         <link href="/manifest.webmanifest" rel="manifest" />
 
@@ -44,6 +88,25 @@
         </noscript>
 
         <div id="root" role="main"></div>
+        <script>
+            // React replaces this preview on its first commit. Never insert stored markup.
+            const backdrop = document.getElementById("home-backdrop")
+            if (backdrop && !location.hash) {
+                const preview = document.createElement("div")
+                preview.setAttribute("aria-hidden", "true")
+                preview.style.cssText = "position:relative;height:100vh;overflow:hidden;background:#0a0a0a"
+                const image = new Image()
+                image.crossOrigin = "anonymous"
+                image.fetchPriority = "high"
+                image.src = backdrop.href
+                image.style.cssText = "width:100%;height:100%;object-fit:cover"
+                const title = document.createElement("div")
+                title.style.cssText = "position:absolute;inset:0;display:flex;align-items:end;padding:0 6vw 18vh;color:white;font:bold clamp(28px,4vw,48px) sans-serif;background:linear-gradient(110deg,#000e,#0006,#000b)"
+                title.textContent = backdrop.dataset.title
+                preview.append(image, title)
+                document.getElementById("root").append(preview)
+            }
+        </script>
 
         <script src="/src/main.tsx" type="module"></script>
     </body>

@@ -13,7 +13,8 @@ export function getCachedEntry<T>(key?: string): CacheEntry<T> | undefined {
     if (!key) return undefined
 
     const inMem = memoryCache.get(key) as CacheEntry<T> | undefined
-    if (inMem) return inMem
+    if (inMem && Date.now() - inMem.updatedAt < MAX_PERSIST_AGE_MS) return inMem
+    if (inMem) memoryCache.delete(key)
 
     try {
         const raw = window.localStorage.getItem(STORAGE_PREFIX + key)
@@ -46,6 +47,15 @@ export function setCachedData<T>(key: string | undefined, data: T): void {
     memoryCache.set(key, entry)
 
     try {
+        if (key.startsWith("rail:home:cinema-")) {
+            // Drop yesterday's snapshots without touching settings or watch history.
+            for (const name of Object.keys(window.localStorage)) {
+                if (name.startsWith(STORAGE_PREFIX + "rail:home:cinema-") && !name.endsWith(key.slice(-10))) {
+                    window.localStorage.removeItem(name)
+                    memoryCache.delete(name.slice(STORAGE_PREFIX.length))
+                }
+            }
+        }
         window.localStorage.setItem(STORAGE_PREFIX + key, JSON.stringify(entry))
     } catch {
         // Ignore storage quota or private browsing errors

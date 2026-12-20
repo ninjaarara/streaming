@@ -12,6 +12,18 @@ export function useHeroSlides(tmdb: TMDB, fetcher: HeroFetcherResult, cacheKey?:
     const [loading, setLoading] = useState(() => (getCachedData<HeroSlide[]>(cacheKey)?.length ?? 0) === 0)
 
     useEffect(() => {
+        if (!cacheKey?.startsWith("hero:home:") || !slides.length) return
+        const path = slides[0].image?.match(/^https:\/\/image\.tmdb\.org\/t\/p\/[^/]+(\/[^/]+)$/)?.[1]
+        if (!path) return
+        try {
+            const scope = cacheKey.split(":").slice(2, 4).join(":")
+            localStorage.setItem("suraweb.heroHint", JSON.stringify({ path, scope, title: slides[0].title, expires: Date.now() + 86400000 }))
+        } catch {
+            // Optional hint for the next navigation.
+        }
+    }, [slides, cacheKey])
+
+    useEffect(() => {
         const cached = getCachedData<HeroSlide[]>(cacheKey)
         if (cached && cached.length > 0) {
             // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -35,6 +47,7 @@ export function useHeroSlides(tmdb: TMDB, fetcher: HeroFetcherResult, cacheKey?:
                     const quickSlides = toQuickHeroSlides(mixed)
                     if (quickSlides.length > 0) {
                         setSlides(quickSlides)
+                        setCachedData(cacheKey, quickSlides)
                         setLoading(false)
                     }
                 }
@@ -42,8 +55,12 @@ export function useHeroSlides(tmdb: TMDB, fetcher: HeroFetcherResult, cacheKey?:
                 const detailed = await fetchDetailedMedia(mixed, tmdb)
                 if (!mounted) return
 
-                const withLogo = detailed.filter((m) => m.images?.logos?.length > 0 && (m.images?.backdrops?.length > 0 || m.backdrop_path !== undefined))
-                const nextSlides = toHeroSlides(withLogo.length > 0 ? withLogo : detailed)
+                // Enrich in place so a slower details response never swaps the visible backdrop.
+                const details = toHeroSlides(detailed)
+                const nextSlides = toQuickHeroSlides(mixed).map(slide => {
+                    const match = details.find(item => item.type === slide.type && item.id === slide.id)
+                    return match ? { ...match, image: slide.image } : slide
+                })
 
                 if (nextSlides.length > 0) {
                     setSlides(nextSlides)

@@ -13,7 +13,8 @@
         "source": "Sumber",
         "back": "Mundur 10 detik",
         "forward": "Maju 10 detik",
-        "volume": "Volume"
+        "volume": "Volume",
+        "skipIntro": "Lewati Intro"
     },
     "states": {
         "loading": "Memuat video...",

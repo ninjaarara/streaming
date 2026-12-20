@@ -87,7 +87,7 @@ mod shared_quota_tests {
         let Ok(url) = std::env::var("TEST_DATABASE_URL") else { return };
         let a = PgPool::connect(&url).await.unwrap();
         let b = PgPool::connect(&url).await.unwrap();
-        sqlx::migrate!("../database/migrations").run(&a).await.unwrap();
+        sqlx::migrate!("./database/migrations").run(&a).await.unwrap();
         let id = Uuid::new_v4();
         sqlx::query("INSERT INTO identity.users (id,email,username,password_hash,role,status) VALUES ($1,$2,$3,'test','free','active')")
             .bind(id).bind(format!("quota-{id}@example.test")).bind(format!("quota-{id}"))

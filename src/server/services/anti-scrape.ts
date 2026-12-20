@@ -3,7 +3,11 @@ import type { FastifyReply, FastifyRequest } from "fastify"
 
 const COOKIE_NAME = "cp_sid"
 const SESSION_TTL_MS = 12 * 60 * 60 * 1000
-const SESSION_SECRET = process.env.SESSION_SECRET || randomBytes(32).toString("hex")
+const configuredSecret = process.env.SESSION_SECRET
+if (process.env.NODE_ENV === "production" && (!configuredSecret || configuredSecret.length < 32)) {
+    throw new Error("SESSION_SECRET must contain at least 32 characters in production")
+}
+const SESSION_SECRET = configuredSecret || randomBytes(32).toString("hex")
 
 const BLOCKED_UA_RE = /\b(curl|wget|python-requests|python-urllib|httpx|aiohttp|scrapy|go-http-client|java\/|libwww-perl|node-fetch|undici|axios|postmanruntime|insomnia)\b/i
 

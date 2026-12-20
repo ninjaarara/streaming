@@ -5,10 +5,10 @@ import { useIsMobile } from "@/hooks/use-mobile.ts"
 import Lenis from "lenis"
 
 import HomePage from "@/pages/home/Home"
-import MoviesPage from "@/pages/movies/Movies"
-import ShowsPage from "@/pages/shows/Shows"
-import AnimePage from "@/pages/anime/Anime"
-import DiscoverPage from "@/pages/discover/Discover"
+const MoviesPage = lazy(() => import("@/pages/movies/Movies"))
+const ShowsPage = lazy(() => import("@/pages/shows/Shows"))
+const AnimePage = lazy(() => import("@/pages/anime/Anime"))
+const DiscoverPage = lazy(() => import("@/pages/discover/Discover"))
 
 const WatchMoviePage = lazy(() => import("@/pages/watch/movie/WatchMoviePage.tsx"))
 const WatchTvPage = lazy(() => import("@/pages/watch/tv/WatchTvPage.tsx"))

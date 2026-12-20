@@ -1,6 +1,6 @@
 import * as React from "react"
 import { Link } from "react-router-dom"
-import { Star } from "lucide-react"
+import { Film, Star } from "lucide-react"
 import { useTranslation } from "react-i18next"
 import { cn } from "@/lib/utils.ts"
 import { resizeTmdbImage, tmdbImageSrcSet } from "@/lib/tmdb-image"
@@ -8,6 +8,7 @@ import { resizeTmdbImage, tmdbImageSrcSet } from "@/lib/tmdb-image"
 export interface MediaCardProps {
     title: string
     imagePath?: string | null
+    fallbackImagePath?: string | null
     imageAlt?: string
     aspectRatio?: "portrait" | "landscape"
     className?: string
@@ -19,12 +20,39 @@ export interface MediaCardProps {
     releaseDate?: string
 }
 
+function CardArtwork({ imagePath, fallbackImagePath, title, portrait }: {
+    imagePath?: string | null
+    fallbackImagePath?: string | null
+    title: string
+    portrait: boolean
+}) {
+    const [attempt, setAttempt] = React.useState(0)
+    const candidates = [
+        ...(imagePath ? [{ src: resizeTmdbImage(imagePath, portrait ? "w342" : "w780"), responsive: true }, { src: imagePath, responsive: false }] : []),
+        ...(fallbackImagePath ? [{ src: resizeTmdbImage(fallbackImagePath, "w780"), responsive: false }] : []),
+    ].filter((candidate, index, all) => all.findIndex(other => other.src === candidate.src) === index)
+    const candidate = candidates[attempt]
+    if (!candidate) return <div role="img" aria-label={title} className="flex h-full w-full items-center justify-center text-muted-foreground"><Film aria-hidden="true" className="h-8 w-8" /></div>
+    return (
+        <img
+            crossOrigin="anonymous"
+            src={candidate.src}
+            srcSet={candidate.responsive && imagePath ? tmdbImageSrcSet(imagePath, portrait ? [185, 342, 500] : [300, 780]) : undefined}
+            sizes="(min-width: 1280px) 14vw, (min-width: 1024px) 20vw, (min-width: 768px) 25vw, (min-width: 640px) 33vw, 50vw"
+            alt={title}
+            className="h-full w-full object-cover transition-transform duration-300 ease-out group-hover:scale-105"
+            loading="lazy"
+            decoding="async"
+            onError={() => setAttempt(current => current + 1)}
+        />
+    )
+}
+
 // Performance reason: rails render 6-20+ of these per page; without memo, every rail
 // re-render (e.g. a sibling rail loading) re-rendered every card in every other rail too.
 export const MediaCard = React.memo(
-    React.forwardRef<HTMLDivElement, MediaCardProps>(({ title, imagePath, imageAlt, aspectRatio = "portrait", className, rating, year, id, type, rank, releaseDate }, ref) => {
+    React.forwardRef<HTMLDivElement, MediaCardProps>(({ title, imagePath, fallbackImagePath, imageAlt, aspectRatio = "portrait", className, rating, year, id, type, rank, releaseDate }, ref) => {
         const { i18n } = useTranslation()
-        const image = imagePath ?? "/favicon.svg"
         const isPortrait = aspectRatio === "portrait"
         const hasValidYear = Number.isFinite(year) && year > 1900
         const hasRating = Number.isFinite(rating) && rating > 0
@@ -38,15 +66,7 @@ export const MediaCard = React.memo(
             <div ref={ref} className={cn("group", className)}>
                 <Link to={`/${type}/${id}`} aria-label={title} className="block space-y-2">
                     <div className={cn("relative overflow-hidden rounded-xl bg-muted", isPortrait ? "aspect-2/3" : "aspect-video")}>
-                        <img
-                            src={resizeTmdbImage(image, isPortrait ? "w342" : "w780")}
-                            srcSet={tmdbImageSrcSet(image, isPortrait ? [185, 342, 500] : [300, 780])}
-                            sizes="(min-width: 1280px) 14vw, (min-width: 1024px) 20vw, (min-width: 768px) 25vw, (min-width: 640px) 33vw, 50vw"
-                            alt={imageAlt || title}
-                            className="h-full w-full object-cover transition-transform duration-300 ease-out group-hover:scale-105"
-                            loading="lazy"
-                            decoding="async"
-                        />
+                        <CardArtwork key={JSON.stringify([imagePath, fallbackImagePath, isPortrait])} imagePath={imagePath} fallbackImagePath={fallbackImagePath} title={imageAlt || title} portrait={isPortrait} />
 
                         {rank !== undefined && (
                             <>

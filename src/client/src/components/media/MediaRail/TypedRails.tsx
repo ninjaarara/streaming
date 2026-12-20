@@ -17,6 +17,7 @@ export function MovieRail({ ranked, showReleaseDate, ...props }: MovieRailProps)
                 <MediaCard
                     title={movie.title}
                     imagePath={movie.poster_path}
+                    fallbackImagePath={movie.backdrop_path}
                     imageAlt={movie.title}
                     id={movie.id}
                     type={"movie"}
@@ -41,6 +42,7 @@ export function TvRail({ ranked, ...props }: TvRailProps) {
                 <MediaCard
                     title={tv.name}
                     imagePath={tv.poster_path}
+                    fallbackImagePath={tv.backdrop_path}
                     imageAlt={tv.name}
                     id={tv.id}
                     type={"tv"}

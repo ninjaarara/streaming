@@ -1,4 +1,5 @@
-import { useCallback, useMemo, useState } from "react"
+import { createCatalog } from "./catalog"
+import { type ReactNode, useRef, useEffect, useCallback, useMemo, useState } from "react"
 import { Link } from "react-router-dom"
 import { useTranslation } from "react-i18next"
 import { ChevronRight } from "lucide-react"
@@ -48,32 +49,85 @@ function RailHeader({
     )
 }
 
+// Defer only cinema requests. Render poster placeholders even on a fast scroll.
+function CinemaSection({ children }: { children: ReactNode }) {
+    const slot = useRef<HTMLDivElement>(null)
+    const [ready, setReady] = useState(() => !("IntersectionObserver" in window))
+    useEffect(() => {
+        if (ready || !slot.current) return
+        const observer = new IntersectionObserver(entries => {
+            if (entries.some(entry => entry.isIntersecting)) {
+                setReady(true)
+                observer.disconnect()
+            }
+        }, { rootMargin: "1500px 0px" })
+        observer.observe(slot.current)
+        return () => observer.disconnect()
+    }, [ready])
+    return (
+        <div ref={slot} className="flex flex-col gap-10">
+            {ready ? children : [0, 1].map(row => (
+                <div key={row} aria-hidden="true" className="space-y-4">
+                    <div className="h-6 w-40 rounded bg-muted" />
+                    <div className="h-4 w-28 rounded bg-muted" />
+                    <div className="flex gap-4 overflow-hidden">
+                        {Array.from({ length: 7 }, (_, index) => (
+                            <div key={index} className="shrink-0 basis-1/2 sm:basis-1/3 md:basis-1/4 lg:basis-1/5 xl:basis-1/7 aspect-2/3 rounded-xl bg-muted" />
+                        ))}
+                    </div>
+                </div>
+            ))}
+        </div>
+    )
+}
+
+function localDay() {
+    return new Intl.DateTimeFormat("en-CA", { year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date())
+}
+
 export function HomePage() {
+    const { locale, region, standalone, tmdbApiKey } = useAppSettings()
+    const shared = !standalone && tmdbApiKey === import.meta.env.VITE_TMDB_API_KEY
+    const scope = [locale, region ?? "global", shared ? "server" : "direct"].join(":")
+    return <HomeContent key={scope} scope={scope} shared={shared} />
+}
+
+function HomeContent({ scope, shared }: { scope: string; shared: boolean }) {
     const { t } = useTranslation("common")
     const tmdb = useTmdb()
-    const { region } = useAppSettings()
+    const { region, locale } = useAppSettings()
     const cinemaRegion = region ?? "global"
+    const catalog = useMemo(() => createCatalog(locale, cinemaRegion, shared), [locale, cinemaRegion, shared])
+    const [today, setToday] = useState(localDay)
+    useEffect(() => {
+        const refreshDay = () => setToday(localDay())
+        const timer = window.setInterval(refreshDay, 60000)
+        window.addEventListener("focus", refreshDay)
+        return () => {
+            window.clearInterval(timer)
+            window.removeEventListener("focus", refreshDay)
+        }
+    }, [])
     const [topRatedTab, setTopRatedTab] = useState<"movie" | "tv" | "anime">("movie")
     const [trendingTab, setTrendingTab] = useState<"movie" | "tv" | "anime">("movie")
     const seasonalPick = useMemo(() => getActiveSeasonalPick(), [])
 
-    const fetchHero = useCallback(() => Promise.all([tmdb.movie_lists.now_playing(), tmdb.tv_lists.popular()]), [tmdb])
+    const fetchHero = useCallback(() => catalog.read(data => [data.movies, data.tv], () => Promise.all([tmdb.movie_lists.now_playing(), tmdb.tv_lists.popular()])), [catalog, tmdb])
     const fetchSeasonalPicks = useCallback(
         () => (seasonalPick ? tmdb.discover.movie(seasonalPick.params) : Promise.resolve({ results: [] })),
         [tmdb, seasonalPick]
     )
-    const fetchTop10Movies = useCallback(() => tmdb.trending.movies({ time_window: "day" }), [tmdb])
-    const fetchTrendingSeries = useCallback(() => tmdb.trending.tv({ time_window: "day" }), [tmdb])
-    const fetchTopRatedMovies = useCallback(() => tmdb.movie_lists.top_rated(), [tmdb])
+    const fetchTop10Movies = useCallback(() => catalog.read(data => data.trendingMovies, () => tmdb.trending.movies({ time_window: "day" })), [catalog, tmdb])
+    const fetchTrendingSeries = useCallback(() => catalog.read(data => data.trendingTv, () => tmdb.trending.tv({ time_window: "day" })), [catalog, tmdb])
+    const fetchTopRatedMovies = useCallback(() => catalog.read(data => data.rated, () => tmdb.movie_lists.top_rated()), [catalog, tmdb])
     const fetchTopRatedTv = useCallback(() => tmdb.tv_lists.top_rated(), [tmdb])
     const fetchTopRatedAnime = useCallback(() => tmdb.discover.tv({ with_genres: 16, with_origin_country: "JP" as CountryISO3166_1, "vote_count.gte": 200, sort_by: "vote_average.desc" }), [tmdb])
-    const fetchPopularAnime = useCallback(() => tmdb.discover.tv({ with_genres: 16, with_origin_country: "JP" as CountryISO3166_1, sort_by: "popularity.desc" }), [tmdb])
+    const fetchPopularAnime = useCallback(() => catalog.read(data => data.anime, () => tmdb.discover.tv({ with_genres: 16, with_origin_country: "JP" as CountryISO3166_1, sort_by: "popularity.desc" })), [catalog, tmdb])
     const fetchTrendingAnime = useCallback(async () => {
         const pages = await Promise.all([1, 2, 3, 4, 5].map((page) => tmdb.trending.tv({ time_window: "day", page })))
         return { results: pages.flatMap((page) => page.results).filter((show) => show.genre_ids?.includes(16) && show.original_language === "ja") }
     }, [tmdb])
-    const fetchCinemaMovies = useCallback(async (kind: "now" | "upcoming") => {
-        const today = new Intl.DateTimeFormat("en-CA", { year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date())
+    const fetchCinemaMovies = useCallback(async (kind: "now" | "upcoming") => catalog.cinema(kind, today, async () => {
         const results: MovieResultItem[] = []
         const checkMovie = async (movie: MovieResultItem) => {
             const releases = await tmdb.movies.release_dates({ movie_id: movie.id })
@@ -118,7 +172,7 @@ export function HomePage() {
             results.sort((a, b) => positions.get(a.id)! - positions.get(b.id)!)
         }
         return { results }
-    }, [tmdb, cinemaRegion])
+    }), [catalog, today, tmdb, cinemaRegion])
     const fetchNowPlaying = useCallback(() => fetchCinemaMovies("now"), [fetchCinemaMovies])
     const fetchUpcoming = useCallback(() => fetchCinemaMovies("upcoming"), [fetchCinemaMovies])
 
@@ -179,7 +233,7 @@ export function HomePage() {
 
     return (
         <div className="min-h-screen overflow-hidden">
-            <HeroCarousel tmdb={tmdb} fetcher={fetchHero} cacheKey="hero:home" />
+            <HeroCarousel tmdb={tmdb} fetcher={fetchHero} cacheKey={`hero:home:${scope}`} />
 
             <HeroFade />
 
@@ -190,7 +244,7 @@ export function HomePage() {
                     <MovieRail
                         title={<RailHeader title={seasonalPick.title} subtitle={seasonalPick.subtitle} allTo="/discover" />}
                         fetcher={fetchSeasonalPicks}
-                        cacheKey={`rail:home:seasonal:${seasonalPick.id}`}
+                        cacheKey={`rail:home:seasonal:${seasonalPick.id}:${scope}`}
                     />
                 )}
 
@@ -199,7 +253,7 @@ export function HomePage() {
                 <MovieRail
                     title={<RailHeader title={t("homeSections.topMovies", "Top 10 Movies Today")} subtitle={t("homeSections.popularMovies", "Popular movies right now")} allTo="/movies" />}
                     fetcher={fetchTop10Movies}
-                    cacheKey="rail:home:top10-movies"
+                    cacheKey={`rail:home:top10-movies:${scope}`}
                     ranked
                     limit={10}
                 />
@@ -207,7 +261,7 @@ export function HomePage() {
                 <TvRail
                     title={<RailHeader title={t("homeSections.topSeries", "Top 10 Series Today")} subtitle={t("homeSections.popularSeries", "Popular series right now")} allTo="/shows" />}
                     fetcher={fetchTrendingSeries}
-                    cacheKey="rail:home:trending-series"
+                    cacheKey={`rail:home:trending-series:${scope}`}
                     ranked
                     limit={10}
                 />
@@ -215,29 +269,32 @@ export function HomePage() {
                 <TvRail
                     title={<RailHeader title={t("homeSections.topAnime", "Top 10 Anime Today")} subtitle={t("homeSections.popularAnime", "Popular anime right now")} allTo="/anime" />}
                     fetcher={fetchPopularAnime}
-                    cacheKey="rail:home:top10-anime"
+                    cacheKey={`rail:home:top10-anime:${scope}`}
                     ranked
                     limit={10}
                 />
 
                 {trendingTab === "movie" ? (
-                    <MovieRail title={trendingHeader} fetcher={fetchTop10Movies} cacheKey="rail:home:trending-movies" />
+                    <MovieRail title={trendingHeader} fetcher={fetchTop10Movies} cacheKey={`rail:home:top10-movies:${scope}`} />
                 ) : trendingTab === "tv" ? (
-                    <TvRail title={trendingHeader} fetcher={fetchTrendingSeries} cacheKey="rail:home:trending-tv" />
+                    <TvRail title={trendingHeader} fetcher={fetchTrendingSeries} cacheKey={`rail:home:trending-series:${scope}`} />
                 ) : (
-                    <TvRail title={trendingHeader} fetcher={fetchTrendingAnime} cacheKey="rail:home:trending-anime" />
+                    <TvRail title={trendingHeader} fetcher={fetchTrendingAnime} cacheKey={`rail:home:trending-anime:${scope}`} />
                 )}
 
                 {topRatedTab === "movie" ? (
-                    <MovieRail title={topRatedHeader} fetcher={fetchTopRatedMovies} cacheKey="rail:home:top-rated-movies" />
+                    <MovieRail title={topRatedHeader} fetcher={fetchTopRatedMovies} cacheKey={`rail:home:top-rated-movies:${scope}`} />
                 ) : topRatedTab === "tv" ? (
-                    <TvRail title={topRatedHeader} fetcher={fetchTopRatedTv} cacheKey="rail:home:top-rated-tv" />
+                    <TvRail title={topRatedHeader} fetcher={fetchTopRatedTv} cacheKey={`rail:home:top-rated-tv:${scope}`} />
                 ) : (
-                    <TvRail title={topRatedHeader} fetcher={fetchTopRatedAnime} cacheKey="rail:home:top-rated-anime" />
+                    <TvRail title={topRatedHeader} fetcher={fetchTopRatedAnime} cacheKey={`rail:home:top-rated-anime:${scope}`} />
                 )}
 
-                <MovieRail title={<RailHeader title={t("homeSections.nowPlaying", "Now Playing")} subtitle={`${t("homeSections.inTheaters", "In theaters now")}${cinemaRegion === "global" ? "" : ` · ${cinemaRegion}`}`} />} fetcher={fetchNowPlaying} cacheKey={`rail:home:cinema-now:${cinemaRegion}`} emptyMessage={t("homeSections.noneNow", "No verified theatrical releases found for this region.")} />
-                <MovieRail title={<RailHeader title={t("homeSections.upcoming", "Upcoming Movies")} subtitle={`${t("homeSections.comingSoon", "Coming soon to theaters")}${cinemaRegion === "global" ? "" : ` · ${cinemaRegion}`}`} />} fetcher={fetchUpcoming} cacheKey={`rail:home:cinema-upcoming-v3:${cinemaRegion}`} emptyMessage={t("homeSections.noneUpcoming", "No upcoming theatrical releases found for this region.")} showReleaseDate />
+                <CinemaSection>
+                    <MovieRail title={<RailHeader title={t("homeSections.nowPlaying", "Now Playing")} subtitle={`${t("homeSections.inTheaters", "In theaters now")}${cinemaRegion === "global" ? "" : ` · ${cinemaRegion}`}`} />} fetcher={fetchNowPlaying} cacheKey={`rail:home:cinema-now:${scope}:${today}`} emptyMessage={t("homeSections.noneNow", "No verified theatrical releases found for this region.")} />
+                    <MovieRail title={<RailHeader title={t("homeSections.upcoming", "Upcoming Movies")} subtitle={`${t("homeSections.comingSoon", "Coming soon to theaters")}${cinemaRegion === "global" ? "" : ` · ${cinemaRegion}`}`} />} fetcher={fetchUpcoming} cacheKey={`rail:home:cinema-upcoming-v3:${scope}:${today}`} emptyMessage={t("homeSections.noneUpcoming", "No upcoming theatrical releases found for this region.")} showReleaseDate />
+                </CinemaSection>
+
             </section>
         </div>
     )

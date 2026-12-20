@@ -6,8 +6,9 @@ import { ErrorState } from "./ErrorState"
 import type { MediaType } from "./types/media.types"
 import { Button } from "@/components/ui/button"
 import { ChevronLeft } from "lucide-react"
+import { useState } from "react"
 
-function MediaWatchPageContent({ type }: { type: MediaType }) {
+function MediaWatchPageContent({ type, onRetry }: { type: MediaType; onRetry: () => void }) {
     const { id } = useParams<{ id: string }>()
     const [searchParams] = useSearchParams()
     const navigate = useNavigate()
@@ -21,7 +22,7 @@ function MediaWatchPageContent({ type }: { type: MediaType }) {
     const { error } = media
 
     if (error) {
-        return <ErrorState error={error} />
+        return <ErrorState error={error} onRetry={onRetry} />
     }
 
     return (
@@ -40,9 +41,10 @@ function MediaWatchPageContent({ type }: { type: MediaType }) {
 }
 
 export default function MediaWatchPage({ type }: { type: MediaType }) {
+    const [attempt, setAttempt] = useState(0)
     return (
-        <MediaWatchProvider>
-            <MediaWatchPageContent type={type} />
+        <MediaWatchProvider key={attempt}>
+            <MediaWatchPageContent type={type} onRetry={() => setAttempt(value => value + 1)} />
         </MediaWatchProvider>
     )
 }

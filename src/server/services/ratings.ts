@@ -1,3 +1,6 @@
+import { sharedWork } from "./shared-work.js"
+
+const runLookup = sharedWork<Rating[]>(16)
 type Rating = { source: "imdb" | "tomatoes" | "popcorn"; value: number }
 type Metadata = { title?: string; original_title?: string; name?: string; original_name?: string; release_date?: string; first_air_date?: string; imdb_id?: string; external_ids?: { imdb_id?: string } }
 
@@ -65,6 +68,10 @@ export async function getRatings(type: "movie" | "tv", id: string, apiKey: strin
     const key = `${type}:${id}`
     const saved = cache.get(key)
     if (saved && saved.expires > Date.now()) return saved.ratings
+    return runLookup(key, () => loadDetails(type, id, apiKey, key))
+}
+
+async function loadDetails(type: "movie" | "tv", id: string, apiKey: string, key: string): Promise<Rating[]> {
     const tmdb = new URL(`https://api.themoviedb.org/3/${type}/${id}`)
     tmdb.searchParams.set("api_key", apiKey)
     tmdb.searchParams.set("append_to_response", "external_ids")

@@ -4,6 +4,7 @@ declare module "fastify" {
     interface FastifyInstance {
         config: {
             VITE_TMDB_API_KEY: string
+            TMDB_API_KEY: string
             MDBLIST_API_KEY: string
             VITE_LIGHTWEIGHT_API_URL?: string
             VITE_STANDALONE: boolean
