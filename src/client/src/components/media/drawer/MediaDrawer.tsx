@@ -50,7 +50,7 @@ export function MediaDetailsPage({ type }: { type: MediaDrawerPayload["type"] })
     }
 
     return (
-        <article className="relative min-h-screen bg-black">
+        <article className="relative min-h-screen bg-[var(--night,#000)]">
             <MediaDetailsContent key={`${type}-${id}`} payload={{ type, id }} />
         </article>
     )
@@ -193,11 +193,11 @@ function EstimatedEnd({ runtime }: { runtime: number }) {
 
 function MediaDrawerSkeleton() {
     return (
-        <div className="relative h-full overflow-y-auto bg-black">
+        <div className="relative h-full overflow-y-auto bg-[var(--night,#000)]">
             {/* STICKY HERO */}
             <div className="sticky top-0 h-screen w-full">
                 <div className="absolute inset-0 animate-pulse bg-muted" />
-                <div className="absolute inset-0 bg-linear-to-t from-black via-black/40 to-transparent" />
+                <div className="absolute inset-0 bg-linear-to-t from-[var(--night,#000)] via-black/40 to-transparent" />
             </div>
 
             {/* CONTENT */}

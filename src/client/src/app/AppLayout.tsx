@@ -1,6 +1,7 @@
 import { Suspense } from "react"
 import { ArrowLeft } from "lucide-react"
 import { Outlet, useLocation, useNavigate } from "react-router-dom"
+import { useSeason, SeasonalDecor, Weather } from "@/components/layout/SeasonalDecor"
 import Header from "@/components/layout/Header"
 import Footer from "@/components/layout/Footer"
 import StartupOverlay from "@/components/animations/StartupOverlay.tsx"
@@ -17,11 +18,19 @@ export default function AppLayout() {
     const { isVisible } = useMediaDrawer()
     const { pathname } = useLocation()
     const navigate = useNavigate()
-    const showBack = /^\/(?:discover|(?:movie|tv)\/[^/]+)\/?$/i.test(pathname)
+    const season = useSeason()
+    const isDiscover = /^\/discover\/?$/i.test(pathname)
+    const showBack = isDiscover || /^\/(?:movie|tv)\/[^/]+\/?$/i.test(pathname)
 
     return (
-        <div className="relative min-h-screen w-full bg-background text-foreground">
+        <div data-holiday={season?.id} className="relative min-h-screen w-full bg-background text-foreground">
             <MediaDrawerRoot />
+            {season && <Weather season={season} />}
+            {isDiscover && season && (
+                <div className="holiday-detail" aria-hidden="true">
+                    <SeasonalDecor season={season} />
+                </div>
+            )}
 
             {showBack ? (
                 <button
@@ -36,7 +45,7 @@ export default function AppLayout() {
                     <ArrowLeft className="size-6" aria-hidden="true" />
                 </button>
             ) : (
-                <Header />
+                <Header season={season} />
             )}
 
             <div id="app-root" className={`relative flex min-h-screen flex-col transition-all duration-500 ease-out ${isVisible ? "scale-[0.97] opacity-90" : "opacity-100"}`}>
@@ -58,7 +67,7 @@ export default function AppLayout() {
                     </Suspense>
                 </main>
 
-                <Footer />
+                <Footer season={season} />
             </div>
 
             <StartupOverlay />

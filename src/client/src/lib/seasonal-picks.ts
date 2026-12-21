@@ -1,7 +1,10 @@
 import type { CountryISO3166_1, DiscoverMovieParams } from "@lorenzopant/tmdb"
 
 export interface SeasonalPickConfig {
-    id: string
+    id: "christmas" | "new-year" | "ramadan" | "eid" | "valentines" | "lunar-new-year" | "independence-day" | "halloween"
+    year?: number
+    anniversary?: number
+    zodiacYear?: number
     title: string
     subtitle: string
     params: DiscoverMovieParams
@@ -50,6 +53,7 @@ export function getActiveSeasonalPick(now = new Date()): SeasonalPickConfig | nu
     if ((month === 12 && day >= 27) || (month === 1 && day <= 5)) {
         return {
             id: "new-year",
+            year: now.getFullYear() + (month === 12 ? 1 : 0),
             title: "New Year Picks",
             subtitle: "Celebrate the new year with feel-good movies",
             params: {
@@ -61,9 +65,14 @@ export function getActiveSeasonalPick(now = new Date()): SeasonalPickConfig | nu
         }
     }
 
+    // Give Lunar New Year's Day priority over overlapping seasonal windows.
+    const lunarDay = month <= 2 && isLunarNewYear(now)
+    if (lunarDay || ((month === 1 && day >= 20) || (month === 2 && day <= 6)) &&
+        !isRamadanOrEid(getHijriMonthDay(now))) return lunarPick(now)
+
     // 3. Ramadan & Eid al-Fitr (Islamic calendar: Ramadan month 9, or Shawwal days 1–10)
     const hijri = getHijriMonthDay(now)
-    if (hijri && (hijri.month === 9 || (hijri.month === 10 && hijri.day <= 10))) {
+    if (hijri && isRamadanOrEid(hijri)) {
         const isEid = hijri.month === 10 || hijri.day >= 25
         return {
             id: isEid ? "eid" : "ramadan",
@@ -93,24 +102,11 @@ export function getActiveSeasonalPick(now = new Date()): SeasonalPickConfig | nu
         }
     }
 
-    // 5. Lunar New Year (Jan 20 – Feb 6)
-    if ((month === 1 && day >= 20) || (month === 2 && day <= 6)) {
-        return {
-            id: "lunar-new-year",
-            title: "Lunar New Year Picks",
-            subtitle: "Festive Asian cinema & action favorites",
-            params: {
-                with_genres: "28|14",
-                with_origin_country: "CN" as CountryISO3166_1,
-                sort_by: "popularity.desc",
-            },
-        }
-    }
-
     // 6. Indonesian Independence Day (Aug 10 – Aug 20)
     if (month === 8 && day >= 10 && day <= 20) {
         return {
             id: "independence-day",
+            anniversary: now.getFullYear() - 1945,
             title: "Indonesian Cinema Picks",
             subtitle: "Celebrating Indonesian stories for Independence Day",
             params: {
@@ -135,4 +131,32 @@ export function getActiveSeasonalPick(now = new Date()): SeasonalPickConfig | nu
     }
 
     return null
+}
+
+function isRamadanOrEid(hijri: { month: number; day: number } | null) {
+    return hijri && (hijri.month === 9 || (hijri.month === 10 && hijri.day <= 10))
+}
+
+function isLunarNewYear(now: Date) {
+    try {
+        const format = new Intl.DateTimeFormat("en-u-ca-chinese", {month:"numeric", day:"numeric"})
+        return format.resolvedOptions().calendar === "chinese" &&
+            ["month","day"].every(key => format.formatToParts(now).find(part => part.type === key)?.value === "1")
+    } catch {
+        return false
+    }
+}
+
+function lunarPick(now: Date): SeasonalPickConfig {
+    return {
+        id: "lunar-new-year",
+        zodiacYear: now.getFullYear(),
+        title: "Lunar New Year Picks",
+        subtitle: "Festive Asian cinema & action favorites",
+        params: {
+            with_genres: "28|14",
+            with_origin_country: "CN" as CountryISO3166_1,
+            sort_by: "popularity.desc",
+        },
+    }
 }

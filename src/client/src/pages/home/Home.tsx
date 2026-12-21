@@ -93,7 +93,7 @@ export function HomePage() {
 }
 
 function HomeContent({ scope, shared }: { scope: string; shared: boolean }) {
-    const { t } = useTranslation("common")
+    const { t, i18n } = useTranslation("common")
     const tmdb = useTmdb()
     const { region, locale } = useAppSettings()
     const cinemaRegion = region ?? "global"
@@ -110,7 +110,22 @@ function HomeContent({ scope, shared }: { scope: string; shared: boolean }) {
     }, [])
     const [topRatedTab, setTopRatedTab] = useState<"movie" | "tv" | "anime">("movie")
     const [trendingTab, setTrendingTab] = useState<"movie" | "tv" | "anime">("movie")
-    const seasonalPick = useMemo(() => getActiveSeasonalPick(), [])
+    const seasonalPick = useMemo(() => {
+        const pick = getActiveSeasonalPick()
+        if (!pick || !i18n.language.startsWith("id")) return pick
+        const labels = {
+            christmas: ["Pilihan Natal", "Film untuk menemani suasana Natal"],
+            "new-year": ["Pilihan Tahun Baru", `Sambut ${pick.year} dengan film penuh keceriaan`],
+            ramadan: ["Pilihan Ramadan", "Kisah inspiratif untuk seluruh keluarga"],
+            eid: ["Pilihan Lebaran", "Film hangat untuk merayakan Idulfitri"],
+            valentines: ["Pilihan Valentine", "Kisah cinta untuk hari kasih sayang"],
+            "lunar-new-year": ["Pilihan Imlek", "Film Asia untuk menyambut tahun baru"],
+            "independence-day": ["Pilihan Hari Kemerdekaan", "Rayakan kemerdekaan dengan sinema Indonesia"],
+            halloween: ["Pilihan Halloween", "Horor dan thriller untuk malam Halloween"],
+        }
+        const [title, subtitle] = labels[pick.id]
+        return { ...pick, title, subtitle }
+    }, [today, i18n.language])
 
     const fetchHero = useCallback(() => catalog.read(data => [data.movies, data.tv], () => Promise.all([tmdb.movie_lists.now_playing(), tmdb.tv_lists.popular()])), [catalog, tmdb])
     const fetchSeasonalPicks = useCallback(

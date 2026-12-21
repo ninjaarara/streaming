@@ -1,3 +1,5 @@
+import { Crown } from "./Crown"
+import type { SeasonalPickConfig } from "@/lib/seasonal-picks"
 import { lazy, Suspense, useEffect, useId, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { useElementSize } from "@/hooks/use-element-size"
@@ -6,6 +8,7 @@ import { Link, useLocation } from "react-router-dom"
 import { useTranslation } from "react-i18next"
 import { useAppSettings } from "@/hooks/use-appsettings.ts"
 import { GlassFilter } from "@/components/ui/glass-filter"
+import { SeasonalDecor } from "./SeasonalDecor"
 import Favicon from "./Favicon"
 
 const SearchDialog = lazy(() => import("./SearchDialog").then(module => ({ default: module.SearchDialog })))
@@ -20,7 +23,7 @@ const NAV_LINKS = [
 
 const iconButtonClass = "text-white/70 hover:bg-white/10 hover:text-white"
 
-export default function Header() {
+export default function Header({ season }: { season: SeasonalPickConfig | null }) {
     const { t } = useTranslation(["header", "common", "settings"])
     const { setShowSearch, showSearch } = useAppSettings()
     const location = useLocation()
@@ -60,9 +63,11 @@ export default function Header() {
             <header className="fixed top-0 left-0 z-19 flex w-full justify-center py-4">
                 <div
                     ref={glassRef}
+                    data-season={season?.id}
                     className="relative inline-flex items-center gap-1 overflow-hidden rounded-full bg-black/20 px-1.5 py-1.5 shadow-[inset_0_0_0_0.5px_rgba(255,255,255,0.1),0_4px_16px_rgba(0,0,0,0.1),0_8px_24px_rgba(0,0,0,0.08)] transition-opacity duration-[260ms] ease-out"
                     style={hasGlassSize ? { backdropFilter: `url(#${filterId}) saturate(1)` } : undefined}
                 >
+                    {season && <><Crown season={season} /><SeasonalDecor season={season} /></>}
                     {/* Logo */}
                     <Link to="/" className="mr-1 flex items-center px-1.5" aria-label="SuraWeb Home">
                         <Favicon className="h-9 w-9 transition-transform duration-200 hover:scale-105" />
