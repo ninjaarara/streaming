@@ -1,5 +1,6 @@
 import { Play, X } from "lucide-react"
 import { useNavigate } from "react-router-dom"
+import { useTranslation } from "react-i18next"
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from "@/components/ui/carousel"
 import { useHistory } from "@/hooks/use-history"
 import type { HistoryItem } from "@/app/providers/history-provider"
@@ -40,6 +41,7 @@ function getCardData(entry: HistoryItem) {
 }
 
 export function WatchHistoryRail() {
+    const { t } = useTranslation()
     const { history, remove } = useHistory()
     const navigate = useNavigate()
 
@@ -47,7 +49,7 @@ export function WatchHistoryRail() {
 
     return (
         <div className="space-y-4">
-            <h2 className="text-2xl font-semibold">Continue Watching</h2>
+            <h2 className="text-2xl font-semibold">{t("common:continueWatching")}</h2>
             <Carousel
                 opts={{
                     align: "start",
@@ -95,7 +97,7 @@ export function WatchHistoryRail() {
 
                                         <button
                                             type="button"
-                                            aria-label={`Remove ${card.title} from Continue Watching`}
+                                            aria-label={t("common:continueWatching") + ": " + card.title}
                                             onClick={(e) => {
                                                 e.stopPropagation()
                                                 remove(entry)

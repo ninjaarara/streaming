@@ -64,7 +64,7 @@ export default function Header({ season }: { season: SeasonalPickConfig | null }
                 <div
                     ref={glassRef}
                     data-season={season?.id}
-                    className="relative inline-flex items-center gap-1 overflow-hidden rounded-full bg-black/20 px-1.5 py-1.5 shadow-[inset_0_0_0_0.5px_rgba(255,255,255,0.1),0_4px_16px_rgba(0,0,0,0.1),0_8px_24px_rgba(0,0,0,0.08)] transition-opacity duration-[260ms] ease-out"
+                    className="relative inline-flex w-[calc(100%-1.5rem)] items-center justify-between gap-1 overflow-hidden rounded-full bg-black/20 px-1.5 py-1.5 shadow-[inset_0_0_0_0.5px_rgba(255,255,255,0.1),0_4px_16px_rgba(0,0,0,0.1),0_8px_24px_rgba(0,0,0,0.08)] transition-opacity duration-[260ms] ease-out sm:w-auto sm:justify-start sm:px-2"
                     style={hasGlassSize ? { backdropFilter: `url(#${filterId}) saturate(1)` } : undefined}
                 >
                     {season && <><Crown season={season} /><SeasonalDecor season={season} /></>}
@@ -73,18 +73,18 @@ export default function Header({ season }: { season: SeasonalPickConfig | null }
                         <Favicon className="h-9 w-9 transition-transform duration-200 hover:scale-105" />
                     </Link>
 
-                    {/* Nav links (hidden below sm to avoid overflowing the pill on narrow screens) */}
-                    <div className="hidden items-center sm:flex">
+                    {/* Nav links (scrollable row on mobile, static on desktop) */}
+                    <nav className="flex min-w-0 flex-1 items-center overflow-x-auto sm:overflow-visible [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                         {NAV_LINKS.map((link) => {
                             const active = location.pathname === link.to
                             return (
-                                <Link key={link.to} to={link.to} className="relative px-4 py-2">
-                                    <span className={`relative z-10 text-sm font-medium transition-colors ${active ? "text-white" : "text-white/70 hover:text-white"}`}>{t(link.labelKey)}</span>
+                                <Link key={link.to} to={link.to} className="relative shrink-0 px-1.5 py-2 sm:px-4">
+                                    <span className={`relative z-10 whitespace-nowrap text-xs font-medium sm:text-sm transition-colors ${active ? "text-white" : "text-white/70 hover:text-white"}`}>{t(link.labelKey)}</span>
                                     <div className={`absolute inset-0 rounded-full bg-white/15 transition-opacity ${active ? "opacity-100" : "opacity-0"}`} />
                                 </Link>
                             )
                         })}
-                    </div>
+                    </nav>
 
                     {/* Actions */}
                     <div className="flex items-center gap-1 px-1">

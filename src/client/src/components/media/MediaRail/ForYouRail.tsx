@@ -1,9 +1,11 @@
 import { useCallback, useMemo } from "react"
 import { useHistory } from "@/hooks/use-history"
 import { useTmdb } from "@/hooks/use-tmdb"
+import { useTranslation } from "react-i18next"
 import { MovieRail, TvRail } from "./TypedRails"
 
 export function ForYouRail() {
+    const { t } = useTranslation()
     const { history } = useHistory()
     const tmdb = useTmdb()
 
@@ -42,8 +44,8 @@ export function ForYouRail() {
 
     const header = (
         <div>
-            <h2 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">For You</h2>
-            <p className="mt-0.5 text-xs text-muted-foreground sm:text-sm">Inspired by {seed.title}</p>
+            <h2 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">{t("common:forYou")}</h2>
+            <p className="mt-0.5 text-xs text-muted-foreground sm:text-sm">{t("common:inspiredBy")} {seed.title}</p>
         </div>
     )
 

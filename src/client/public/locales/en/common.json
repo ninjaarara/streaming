@@ -1,40 +1,43 @@
 {
-    "projectName": "SuraWeb",
-    "authors": "SuraWeb",
-    "coreName": "SuraWeb",
-    "notFound": {
-        "title": "404 - Mmmhh... Lost you are",
-        "description": "Found, this page is not",
-        "quoteAuthor": "- Yoda",
-        "backLink": "Back Home"
-    },
-    "all": "All",
-    "results": "Results",
-    "pages": "Pages",
-    "slogan": "Your Open Cinema",
-    "loading": "Loading",
-    "welcome": "Welcome to {{projectName}}!",
-    "opensource": {
-        "git-url": "https://github.com/ninjaarara/streaming",
-        "git-platform": "GitHub"
-    },
-    "movie": {
-        "singular": "Movie",
-        "plural": "Movies"
-    },
-    "tvShow": {
-        "singular": "TV Show",
-        "plural": "TV Shows"
-    },
-    "home": "Home",
-    "anime": "Anime",
-    "discover": "Discover",
-    "settings": "Settings",
-    "disclaimer": {
-        "label": "Disclaimer",
-        "value": "{{projectName}} is a free and open-source project that provides a user interface for streaming movies and TV shows. It does not host any content itself, but rather requires a Streaming API implementation (like {{coreName}}) to provide the actual streaming services. {{projectName}} is intended for educational and personal use only, and should not be used for commercial purposes. Users are responsible for ensuring that they comply with all applicable laws and regulations regarding the use of streaming content.",
-        "button": "Back to Home"
-    },
-    "play": "Play",
-    "notYetReleased": "Not Yet Released"
+  "projectName": "SuraWeb",
+  "authors": "SuraWeb",
+  "coreName": "SuraWeb",
+  "notFound": {
+    "title": "404 - Mmmhh... Lost you are",
+    "description": "Found, this page is not",
+    "quoteAuthor": "- Yoda",
+    "backLink": "Back Home"
+  },
+  "all": "All",
+  "results": "Results",
+  "pages": "Pages",
+  "slogan": "Your Open Cinema",
+  "loading": "Loading",
+  "welcome": "Welcome to {{projectName}}!",
+  "opensource": {
+    "git-url": "https://github.com/ninjaarara/streaming",
+    "git-platform": "GitHub"
+  },
+  "movie": {
+    "singular": "Movie",
+    "plural": "Movies"
+  },
+  "tvShow": {
+    "singular": "TV Show",
+    "plural": "TV Shows"
+  },
+  "home": "Home",
+  "anime": "Anime",
+  "discover": "Discover",
+  "settings": "Settings",
+  "disclaimer": {
+    "label": "Disclaimer",
+    "value": "{{projectName}} is a free and open-source project that provides a user interface for streaming movies and TV shows. It does not host any content itself, but rather requires a Streaming API implementation (like {{coreName}}) to provide the actual streaming services. {{projectName}} is intended for educational and personal use only, and should not be used for commercial purposes. Users are responsible for ensuring that they comply with all applicable laws and regulations regarding the use of streaming content.",
+    "button": "Back to Home"
+  },
+  "play": "Play",
+  "notYetReleased": "Not Yet Released",
+  "forYou": "For You",
+  "continueWatching": "Continue Watching",
+  "inspiredBy": "Inspired by"
 }
