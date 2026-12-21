@@ -16,6 +16,11 @@
         "volume": "Volume"
     },
     "states": {
+        "goBack": "Back",
+        "retry": "Try again",
+        "playbackError": "Playback Error",
+        "unavailable": "Video unavailable",
+        "noSource": "There are no video sources for this title yet. Please check back later.",
         "loading": "Loading media...",
         "buffering": "Buffering...",
         "resolving": "Resolving sources...",

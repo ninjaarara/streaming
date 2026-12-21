@@ -137,7 +137,8 @@ async function fetchStreamWithPolling(path: string, signal?: AbortSignal): Promi
             throw new Error(payload?.error || `Streaming API error (${response.status})`)
         }
 
-        const mapped = mapPayloadToSourceResponse(payload ?? {})
+        if (!payload?.data || payload.error) throw new Error(payload?.error || "Invalid streaming response")
+        const mapped = mapPayloadToSourceResponse(payload)
         lastMapped = mapped
 
         const isCollecting = payload?.data?.sources_status === "collecting"
@@ -148,10 +149,6 @@ async function fetchStreamWithPolling(path: string, signal?: AbortSignal): Promi
         }
 
         if (attempt + 1 < maxAttempts) await new Promise((resolve) => setTimeout(resolve, 1500))
-    }
-
-    if (lastMapped.sources.length === 0) {
-        throw new Error("No streaming sources found for this title.")
     }
 
     return lastMapped

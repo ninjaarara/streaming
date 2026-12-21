@@ -46,7 +46,7 @@ export function useMediaWatch(id: string, type: MediaType, season?: number, epis
             return
         }
 
-        if (!detailsLoading && !sourcesLoading && sources) {
+        if (!detailsLoading && !sourcesLoading && sources && sources.sources.length > 0) {
             let cancelled = false
 
             const prepare = async () => {
@@ -92,6 +92,7 @@ export function useMediaWatch(id: string, type: MediaType, season?: number, epis
 
     return {
         isLoading: detailsLoading || sourcesLoading,
+        unavailable: !sourcesLoading && !sourcesError && sources?.sources.length === 0,
         error: detailsError || sourcesError,
     }
 }

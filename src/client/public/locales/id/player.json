@@ -17,6 +17,11 @@
         "skipIntro": "Lewati Intro"
     },
     "states": {
+        "goBack": "Kembali",
+        "retry": "Coba lagi",
+        "playbackError": "Kesalahan pemutaran",
+        "unavailable": "Video belum tersedia",
+        "noSource": "Belum ada sumber video untuk judul ini. Silakan coba lagi nanti.",
         "loading": "Memuat video...",
         "buffering": "Menyangga...",
         "resolving": "Mencari sumber...",

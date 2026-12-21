@@ -32,3 +32,14 @@ test("series playback requests the selected season and episode", async (t) => {
     assert.equal(fetchMock.mock.calls[0].arguments[0], "/api/v1/streaming/tv/456/season/2/episode/3/stream")
     assert.equal(result.sources[0].type, "mp4")
 })
+
+test("a completed empty search is an unavailable title, not a playback failure", async t => {
+    t.mock.method(globalThis, "fetch", async () => Response.json({ data: { streams: [] } }))
+    const result = await lightweightStreamingService.getMovieSources("123")
+    assert.deepEqual(result.sources, [])
+})
+
+test("server failures remain distinct from an empty search", async t => {
+    t.mock.method(globalThis, "fetch", async () => Response.json({ error: "Offline" }, { status: 502 }))
+    await assert.rejects(lightweightStreamingService.getMovieSources("123"), /Offline/)
+})

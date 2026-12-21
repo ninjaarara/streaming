@@ -1,4 +1,5 @@
-import { useEffect, useState, type ReactNode } from "react"
+import { useLocation } from "react-router-dom"
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react"
 import { toast } from "sonner"
 import { ChevronDownIcon, ShuffleIcon } from "lucide-react"
 import type {
@@ -118,22 +119,42 @@ function DiscoverFilter({ name, label, children, disabled }: { name: string; lab
     )
 }
 
+// Keep only the latest Discover visit. A new history entry starts with defaults.
+let lastVisit: {
+    key: string
+    mediaKind: MediaKind
+    genreIds: number[]
+    providerIds: number[]
+    tvNetworkIds: number[]
+    sortKey: SortKey
+    fromYear: number | null
+    toYear: number | null
+    country: CountryISO3166_1 | null
+    minimumRating: number | null
+    searchText: string
+    page: number
+    scrollY: number
+} | undefined
+
 export default function Discover() {
+    const { key } = useLocation()
+    const [saved] = useState(() => lastVisit?.key === key ? lastVisit : undefined)
+    const restoreScroll = useRef(saved?.scrollY)
     const tmdb = useTmdb()
     const { region } = useAppSettings()
     const { open } = useMediaDrawer()
 
-    const [mediaKind, setMediaKind] = useState<MediaKind>("movie")
-    const [genreIds, setGenreIds] = useState<number[]>([])
-    const [providerIds, setProviderIds] = useState<number[]>([])
-    const [tvNetworkIds, setTvNetworkIds] = useState<number[]>([])
-    const [sortKey, setSortKey] = useState<SortKey>("popularity")
-    const [fromYear, setFromYear] = useState<number | null>(null)
-    const [toYear, setToYear] = useState<number | null>(null)
-    const [country, setCountry] = useState<CountryISO3166_1 | null>(null)
-    const [minimumRating, setMinimumRating] = useState<number | null>(null)
-    const [searchText, setSearchText] = useState("")
-    const [page, setPage] = useState(1)
+    const [mediaKind, setMediaKind] = useState<MediaKind>(saved?.mediaKind ?? "movie")
+    const [genreIds, setGenreIds] = useState<number[]>(saved?.genreIds ?? [])
+    const [providerIds, setProviderIds] = useState<number[]>(saved?.providerIds ?? [])
+    const [tvNetworkIds, setTvNetworkIds] = useState<number[]>(saved?.tvNetworkIds ?? [])
+    const [sortKey, setSortKey] = useState<SortKey>(saved?.sortKey ?? "popularity")
+    const [fromYear, setFromYear] = useState<number | null>(saved?.fromYear ?? null)
+    const [toYear, setToYear] = useState<number | null>(saved?.toYear ?? null)
+    const [country, setCountry] = useState<CountryISO3166_1 | null>(saved?.country ?? null)
+    const [minimumRating, setMinimumRating] = useState<number | null>(saved?.minimumRating ?? null)
+    const [searchText, setSearchText] = useState(saved?.searchText ?? "")
+    const [page, setPage] = useState(saved?.page ?? 1)
 
     const effectiveType: "movie" | "tv" = mediaKind === "movie" ? "movie" : "tv"
     const query = useDebouncedValue(searchText.trim(), 350)
@@ -142,15 +163,22 @@ export default function Discover() {
     const [genres, setGenres] = useState<Genre[]>([])
     const [providers, setProviders] = useState<WatchProviderListItem[]>([])
 
-    // Genre/provider id spaces differ between movie and TV, so selections reset whenever
-    // the effective TMDB type changes (Anime still maps to "tv" under the hood).
-    useEffect(() => {
-        // eslint-disable-next-line react-hooks/set-state-in-effect
-        setGenreIds([])
-        setProviderIds([])
-        if (effectiveType === "movie") setTvNetworkIds([])
+    useLayoutEffect(() => {
+        return () => {
+            lastVisit = { key, mediaKind, genreIds, providerIds, tvNetworkIds, sortKey, fromYear,
+                toYear, country, minimumRating, searchText, page, scrollY: window.scrollY }
+        }
+    }, [key, mediaKind, genreIds, providerIds, tvNetworkIds, sortKey, fromYear, toYear, country, minimumRating, searchText, page])
+
+    function changeKind(next: MediaKind) {
+        if (effectiveType !== (next === "movie" ? "movie" : "tv")) {
+            setGenreIds([])
+            setProviderIds([])
+            setTvNetworkIds([])
+        }
+        setMediaKind(next)
         setPage(1)
-    }, [effectiveType])
+    }
 
     useEffect(() => {
         let mounted = true
@@ -247,6 +275,12 @@ export default function Discover() {
     const [totalPages, setTotalPages] = useState(1)
     const [isLoading, setIsLoading] = useState(true)
 
+    useLayoutEffect(() => {
+        if (isLoading || restoreScroll.current === undefined) return
+        window.scrollTo({ top: restoreScroll.current, behavior: "instant" })
+        restoreScroll.current = undefined
+    }, [isLoading])
+
     useEffect(() => {
         if (searchPending) return
         let mounted = true
@@ -314,7 +348,7 @@ export default function Discover() {
 
     function toggleTvNetwork(id: number) {
         if (effectiveType === "movie") {
-            setMediaKind("tv")
+            changeKind("tv")
             setTvNetworkIds([id])
             setPage(1)
             return
@@ -357,8 +391,7 @@ export default function Discover() {
             <div className="discover-filters" role="group" aria-label="Discover filters">
                 <DiscoverFilter name="Content type" label={selectedMediaKindOption.label}>
                     <DropdownMenuRadioGroup value={mediaKind} onValueChange={(value) => {
-                        setMediaKind(value as MediaKind)
-                        setPage(1)
+                        changeKind(value as MediaKind)
                     }}>
                         {MEDIA_KIND_OPTIONS.map(({ value, label }) => <DropdownMenuRadioItem key={value} value={value}>{label}</DropdownMenuRadioItem>)}
                     </DropdownMenuRadioGroup>
