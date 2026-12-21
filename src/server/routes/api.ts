@@ -9,6 +9,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify"
 import { getRatings } from "../services/ratings.js"
 import { registerHome } from "./home.js"
 import { registerTmdb } from "./tmdb.js"
+import { registerSubtitleJobs } from "./subtitle-jobs.js"
 import { getParentalGuidance } from "../services/parental-guidance.js"
 import { verifyBrowserRequest } from "../services/anti-scrape.js"
 
@@ -94,6 +95,7 @@ export async function registerApiRoutes(app: FastifyInstance) {
     const cache = process.env.VOD_CACHE_DISABLED === "true" ? undefined : new VodCache()
     registerHome(app)
     registerTmdb(app)
+    registerSubtitleJobs(app)
     app.all("/api/v1/streaming/*", { config: { rateLimit: { max: 20, timeWindow: "1 minute" } } }, async (request, reply) => {
         return proxyToLightweightApi(request, reply)
     })

@@ -215,6 +215,20 @@ async fn fetch(
         data = json!({"sources": (1..=count).map(|i| json!({"name":format!("Source {i}")})).collect::<Vec<_>>()});
     }
     if path.starts_with("/api/stream/") {
+        // The engine merges provider tracks into the shared list. Remember which
+        // streams own each track before replacing its URL with an opaque token.
+        let mut owners = HashMap::<String, Vec<usize>>::new();
+        if let Some(streams) = data.get_mut("streams").and_then(Value::as_array_mut) {
+            streams.retain(|stream| stream.get("url").and_then(Value::as_str).is_some());
+            for (index, stream) in streams.iter().enumerate() {
+                for track in stream.get("subtitles").and_then(Value::as_array).into_iter().flatten() {
+                    if let Some(url) = track.get("url").and_then(Value::as_str) {
+                        owners.entry(url.to_owned()).or_default().push(index);
+                    }
+                }
+            }
+        }
+        let mut track_owners = Vec::new();
         if let Some(subtitles) = data.get_mut("subtitles").and_then(Value::as_array_mut) {
             let mut output = Vec::with_capacity(subtitles.len());
             for item in subtitles.iter() {
@@ -239,6 +253,7 @@ async fn fetch(
                         "media token capacity exhausted",
                     )
                 })?;
+                track_owners.push(owners.get(url));
                 output.push(
                     json!({"language": language, "label": label, "format": "vtt", "url": token, "releases": item.get("releases").cloned().unwrap_or_else(|| json!([])), "fps": item.get("fps").cloned().unwrap_or(Value::Null)}),
                 );
@@ -251,7 +266,6 @@ async fn fetch(
             .cloned()
             .unwrap_or_else(|| json!("unavailable"));
         if let Some(streams) = data.get_mut("streams").and_then(Value::as_array_mut) {
-            streams.retain(|stream| stream.get("url").and_then(Value::as_str).is_some());
             for (index, stream) in streams.iter_mut().enumerate() {
                 let Some(obj) = stream.as_object() else {
                     continue;
@@ -273,12 +287,15 @@ async fn fetch(
                 let mut result = serde_json::Map::new();
                 result.insert("provider".into(), json!(format!("Source {}", index + 1)));
                 result.insert("url".into(), json!(relative));
-                let mut ranked = shared_subtitles.as_array().cloned().unwrap_or_default();
+                let mut ranked: Vec<_> = shared_subtitles.as_array().into_iter().flatten()
+                    .zip(&track_owners)
+                    .filter(|(_, group)| group.is_none_or(|ids| ids.contains(&index)))
+                    .map(|(track, _)| track.clone()).collect();
                 let source_release: String = obj.get("release_name").or_else(|| obj.get("releaseName")).and_then(Value::as_str).unwrap_or("").chars().filter(|c| c.is_ascii_alphanumeric()).flat_map(char::to_lowercase).collect();
                 let source_fps = obj.get("fps").and_then(Value::as_f64).filter(|fps| *fps > 0.0);
                 for subtitle in &mut ranked {
                     let release_match = !source_release.is_empty() && subtitle.get("releases").and_then(Value::as_array).map(|names| names.iter().filter_map(Value::as_str).any(|name| name.chars().filter(|c| c.is_ascii_alphanumeric()).flat_map(char::to_lowercase).collect::<String>() == source_release)).unwrap_or(false);
-                    let fps = subtitle.get("fps").and_then(Value::as_f64);
+                    let fps = subtitle.get("fps").and_then(Value::as_f64).filter(|fps| *fps > 0.0);
                     let fps_match = source_fps.zip(fps).map(|(a,b)| (a-b).abs() < 0.03);
                     let status = if fps_match == Some(false) { "fps_mismatch" } else if release_match { "release_match" } else if fps_match == Some(true) { "fps_match" } else { "unknown" };
                     if let Some(entry) = subtitle.as_object_mut() { entry.insert("match".into(), json!(status)); }
@@ -439,7 +456,17 @@ mod tests {
         let app = Router::new().route("/{*path}", get(|AxumState(calls): AxumState<Arc<AtomicUsize>>, uri: axum::http::Uri| async move {
             calls.fetch_add(1, Ordering::SeqCst);
             if uri.path() == "/api/sources" { Json(json!({"custom":[{"id":"secret-provider", "name":"Secret Provider"}],"sources":[{"id":"other"}]})) }
-            else { Json(json!({"streams":[{"url":"https://example.com/master.m3u8","headers":{"Referer":"https://example.com/"}}],"subtitles":[{"url":"https://subs5.strem.io/secret.srt","language":"en","label":"English","encoding":"CP1252"}],"subtitles_status":"ok"})) }
+            else { Json(json!({
+                "streams":[
+                    {"url":"https://example.com/master.m3u8","headers":{"Referer":"https://example.com/"},"fps":24.0},
+                    {"url":"https://example.com/other.m3u8","fps":25.0,"subtitles":[{"url":"https://subs5.strem.io/other.vtt"}]}
+                ],
+                "subtitles":[
+                    {"url":"https://subs5.strem.io/secret.srt","language":"en","label":"English","encoding":"CP1252"},
+                    {"url":"https://subs5.strem.io/other.vtt","language":"id"},
+                    {"url":"https://subs5.strem.io/25.vtt","language":"en","fps":25.0}
+                ],"subtitles_status":"ok"
+            })) }
         })).with_state(calls.clone());
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
         let addr = listener.local_addr().unwrap();
@@ -458,6 +485,8 @@ mod tests {
         let _ = fetch(&state, "/api/movie/550", &[]).await.unwrap();
         assert_eq!(calls.load(Ordering::SeqCst), 1);
         let result = fetch(&state, "/api/stream/movie/550", &[]).await.unwrap().0;
+        assert_eq!(result["data"]["streams"][0]["subtitles"].as_array().unwrap().len(), 1);
+        assert_eq!(result["data"]["streams"][1]["subtitles"].as_array().unwrap().len(), 3);
         assert_eq!(
             result["data"]["streams"][0]["subtitles"][0]["language"],
             "en"

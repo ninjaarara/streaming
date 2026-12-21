@@ -1,72 +1,141 @@
 import { useEffect, useMemo, useState } from "react"
-import type { NormalizedSource, NormalizedSubtitle } from "../types/source.types"
+import type { UnifiedMedia } from "../types/media.types"
+import { isLk21SubIndoSource } from "../utils/playback"
 import { parseVTT } from "../utils/subtitle"
-import { chooseByDuration, isTrailerSubtitle, subtitlesForSource } from "../utils/subtitle-selection"
+import { eligibleSubtitle, orderOriginals, probeOrder, subtitleLanguage, subtitlesForSource } from "../utils/subtitle-selection"
 
-const endTimeCache = new Map<string, number>()
-const MAX_CANDIDATES = 20
-const MAX_CONCURRENT = 5
+import { matchTracks, type Track } from "../utils/subtitle-alignment"
+const MAX_BYTES = 2 * 1024 * 1024
 
-export function useSubtitleDurations(
-    source: NormalizedSource | undefined,
-    fallback: NormalizedSubtitle[],
-    selected: NormalizedSubtitle | undefined,
-    duration: number,
-    suggest: (sourceUrl: string, duration: number, previousUrl: string, subtitle: NormalizedSubtitle) => void,
-) {
-    const [endTimes, setEndTimes] = useState<ReadonlyMap<string, number>>(new Map())
-    const subtitles = useMemo(() => subtitlesForSource(source, fallback), [source, fallback])
-    const language = (selected?.language || (/\bindonesian\b/i.test(selected?.label || "") ? "id" : "")).toLowerCase().split("-")[0]
+async function readTrack(url: string, signal: AbortSignal): Promise<Track | undefined> {
+    const response = await fetch(url, { signal: AbortSignal.any([signal, AbortSignal.timeout(12000)]) })
+    if (response.status === 429) {
+        await response.body?.cancel()
+        throw new Error("rate limited")
+    }
+    if (!response.ok && response.status !== 404 && response.status !== 410) {
+        await response.body?.cancel()
+        throw new Error("Subtitle temporarily unavailable")
+    }
+    if (!response.ok || !response.body || Number(response.headers.get("content-length")) > MAX_BYTES) {
+        await response.body?.cancel()
+        return
+    }
+    const reader = response.body.getReader()
+    const decoder = new TextDecoder()
+    let size = 0
+    let text = ""
+    for (;;) {
+        const { value, done } = await reader.read()
+        if (done) break
+        size += value.byteLength
+        if (size > MAX_BYTES) {
+            await reader.cancel()
+            return
+        }
+        text += decoder.decode(value, { stream: true })
+    }
+    const cues = parseVTT(text + decoder.decode()).sort((a, b) => a.start - b.start)
+    if (!cues.length) return
+    return { cues, end: cues.reduce((last, cue) => Math.max(last, cue.end), 0) }
+}
 
+export function useSubtitleDurations(media: UnifiedMedia | null, duration: number, manual: boolean) {
+    const source = media?.playback.selectedSource
+    const fallback = media?.playback.subtitles
+    const preferred = media?.playback.selectedSubtitle
+    const season = media?.seasonNumber
+    const episode = media?.episodeNumber
+    const ready = Number.isFinite(duration) && duration > 0
+    const burnedIn = !!source && isLk21SubIndoSource(source)
+    const seconds = ready ? Math.round(duration) : 0
+    const candidates = useMemo(() => {
+        if (!source) return []
+        const tracks = subtitlesForSource(source, fallback ?? []).filter(sub => eligibleSubtitle(sub, season, episode, true))
+        return probeOrder(tracks, seconds)
+    }, [source, fallback, ready, season, episode, seconds])
+
+    // Keep a small reference set and at most one extra file for manual selection.
+    const probes = useMemo(() => candidates.filter(item => item.match !== "fps_mismatch").slice(0, 12), [candidates])
+    const requested = manual && preferred
+        ? candidates.find(item => item.url === preferred.url && !probes.some(p => p.url === item.url)) : undefined
+    const [broken, setBroken] = useState<{ candidates: typeof candidates; urls: Set<string> }>()
+    const [extra, setExtra] = useState<{ item: typeof requested; track?: Track }>()
     useEffect(() => {
-        if (!source || !selected || !language || !Number.isFinite(duration) || duration <= 0) return
-        const candidates = subtitles.filter((sub) => sub.language?.toLowerCase().split("-")[0] === language && !isTrailerSubtitle(sub) && sub.match !== "fps_mismatch")
-            .filter((sub, index, all) => all.findIndex((other) => other.url === sub.url) === index)
-            .slice(0, MAX_CANDIDATES)
-        if (!candidates.length) return
-
+        setExtra(undefined)
+        if (!requested) return
         const controller = new AbortController()
-        const found = new Map<string, number>()
+        readTrack(requested.url, controller.signal).then(track => {
+            if (controller.signal.aborted) return
+            if (!track) setBroken(prev => ({ candidates, urls: new Set(prev?.candidates === candidates ? prev.urls : []).add(requested.url) }))
+            setExtra({ item: requested, track })
+        }).catch(() => {
+            if (!controller.signal.aborted) setExtra({ item: requested })
+        })
+        return () => controller.abort()
+    }, [requested, candidates])
+
+    const [batch, setBatch] = useState<{ candidates: typeof candidates; tracks: Map<string, Track>; done: boolean }>()
+    useEffect(() => {
+        if (!ready || !probes.length) {
+            setBatch(undefined)
+            return
+        }
+        const controller = new AbortController()
+        const tracks = new Map<string, Track>()
+        const queue = [...probes]
+        const retry = new Set<string>()
+        let pauseUntil = 0
         let cursor = 0
-        const run = async () => {
-            await Promise.all(Array.from({ length: Math.min(MAX_CONCURRENT, candidates.length) }, async () => {
-                while (!controller.signal.aborted && cursor < candidates.length) {
-                    const item = candidates[cursor++]
-                    const cached = endTimeCache.get(item.url)
-                    if (cached !== undefined) { found.set(item.url, cached); continue }
-                    const request = new AbortController()
-                    const abort = () => request.abort()
-                    controller.signal.addEventListener("abort", abort, { once: true })
-                    const timer = window.setTimeout(abort, 12000)
-                    try {
-                        const response = await fetch(item.url, { signal: request.signal })
-                        if (!response.ok || Number(response.headers.get("content-length")) > 2 * 1024 * 1024) continue
-                        const text = await response.text()
-                        if (text.length > 2 * 1024 * 1024) continue
-                        const cues = parseVTT(text)
-                        const end = cues.reduce((latest, cue) => Number.isFinite(cue.end) ? Math.max(latest, cue.end) : latest, 0)
-                        if (end > 0) {
-                            if (endTimeCache.size >= 200) endTimeCache.delete(endTimeCache.keys().next().value!)
-                            endTimeCache.set(item.url, end)
-                            found.set(item.url, end)
-                        }
-                    } catch {
-                        // A failed subtitle should not prevent checking other candidates.
-                    } finally {
-                        window.clearTimeout(timer)
-                        controller.signal.removeEventListener("abort", abort)
+        async function probe() {
+            while (!controller.signal.aborted && cursor < queue.length) {
+                const item = queue[cursor++]
+                const delay = pauseUntil - Date.now()
+                if (delay > 0) await new Promise(resolve => window.setTimeout(resolve, delay))
+                if (controller.signal.aborted) return
+                try {
+                    const track = await readTrack(item.url, controller.signal)
+                    if (controller.signal.aborted) return
+                    if (!track) {
+                        setBroken(prev => ({ candidates, urls: new Set(prev?.candidates === candidates ? prev.urls : []).add(item.url) }))
+                        continue
+                    }
+                    tracks.set(item.url, track)
+                    setBatch({ candidates, tracks: new Map(tracks), done: false })
+                } catch (err) {
+                    if (err instanceof Error && err.message === "rate limited" && !retry.has(item.url)) {
+                        retry.add(item.url)
+                        queue.push(item)
+                        pauseUntil = Date.now() + 5000
                     }
                 }
-            }))
-            if (controller.signal.aborted) return
-            setEndTimes(found)
-            const best = chooseByDuration(candidates, found, duration, language)
-            const matchRank = (item: NormalizedSubtitle) => item.match === "release_match" ? 0 : item.match === "fps_match" ? 1 : 2
-            if (best && best.url !== selected.url && matchRank(best) <= matchRank(selected)) suggest(source.url, duration, selected.url, best)
+            }
         }
-        void run()
+        void Promise.all(Array.from({ length: Math.min(probes.length, 2) }, probe)).then(() => {
+            if (!controller.signal.aborted) setBatch({ candidates, tracks, done: true })
+        })
         return () => controller.abort()
-    }, [source, selected, subtitles, duration, language, suggest])
+    }, [candidates, probes, ready])
 
-    return endTimes
+    return useMemo(() => {
+        const tracks = new Map(batch?.candidates === candidates ? batch.tracks : undefined)
+        const loaded = extra?.item === requested ? extra : undefined
+        if (requested && loaded?.track) tracks.set(requested.url, loaded.track)
+        const { ends: subtitleEndTimes, corrections, aligned } = matchTracks(candidates, tracks, duration, manual ? preferred?.url : undefined)
+        const originals = broken?.candidates === candidates ? candidates.filter(item => !broken.urls.has(item.url)) : candidates
+        const subtitles = orderOriginals(originals, subtitleEndTimes, aligned, duration)
+        const selectedSubtitle = !preferred || (burnedIn && !manual) ? undefined : manual
+            ? subtitles.find(item => item.url === preferred.url)
+            : subtitles.find(item => subtitleEndTimes.has(item.url) && subtitleLanguage(item) === subtitleLanguage(preferred))
+                ?? subtitles.find(item => subtitleEndTimes.has(item.url))
+        const original = selectedSubtitle ? tracks?.get(selectedSubtitle.url)?.cues : undefined
+        const timing = selectedSubtitle && corrections.get(selectedSubtitle.url)
+        const cues = timing ? original?.map(cue => ({
+            ...cue,
+            start: Math.max(0, cue.start * timing.scale + timing.offset),
+            end: cue.end * timing.scale + timing.offset,
+        })) : original
+        const checking = (!!requested && !loaded) || (probes.length > 0 && ready && (batch?.candidates !== candidates || !batch.done))
+        return { subtitles, selectedSubtitle, subtitleEndTimes, cues, burnedIn, checking, ready, corrections, aligned }
+    }, [batch, broken, extra, requested, probes, candidates, duration, preferred, manual, burnedIn, ready])
 }

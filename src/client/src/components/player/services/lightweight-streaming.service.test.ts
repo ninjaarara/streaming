@@ -2,6 +2,15 @@ import { strict as assert } from "node:assert"
 import { test } from "node:test"
 import { lightweightStreamingService } from "./lightweight-streaming.service"
 
+test("a source without its own subtitles never inherits another provider's tracks", async t => {
+    t.mock.method(globalThis, "fetch", async () => Response.json({ data: {
+        streams: [{ url: "/a", subtitles: [{ url: "/only-a.vtt" }] }, { url: "/b" }, { url: "/c", subtitles: [] }],
+        subtitles: [{ url: "/shared.vtt" }],
+    } }))
+    const result = await lightweightStreamingService.getMovieSources("555")
+    assert.deepEqual(result.sources.map(s => s.subtitles?.map(track => track.url)), [["/only-a.vtt"], ["/shared.vtt"], []])
+})
+
 test("movie playback requests Streaming API and maps sources and subtitles", async (t) => {
     const fetchMock = t.mock.method(globalThis, "fetch", async () => new Response(JSON.stringify({
         data: { streams: [{ url: "/video.m3u8", type: "hls", language: "ja", subtitles: [{ url: "/id.vtt", language: "id", match: "release_match" }] }] },

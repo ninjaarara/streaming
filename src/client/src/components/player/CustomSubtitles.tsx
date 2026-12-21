@@ -1,36 +1,15 @@
-import { useEffect, useState, useMemo } from "react"
+import { useMemo } from "react"
 import DOMPurify from "dompurify"
-import { parseVTT } from "./utils/subtitle"
+import type { parseVTT } from "./utils/subtitle"
 import { useMediaWatchContext } from "./providers/MediaWatchProvider"
 
 interface CustomSubtitlesProps {
-    url: string
+    cues: ReturnType<typeof parseVTT>
     currentTime: number
 }
 
-export function CustomSubtitles({ url, currentTime }: CustomSubtitlesProps) {
+export function CustomSubtitles({ cues, currentTime }: CustomSubtitlesProps) {
     const { subtitleOffset } = useMediaWatchContext()
-    const [cues, setCues] = useState<{ start: number; end: number; text: string }[]>([])
-
-    useEffect(() => {
-        if (!url) {
-            // eslint-disable-next-line react-hooks/set-state-in-effect
-            setCues([])
-            return
-        }
-
-        fetch(url)
-            .then((res) => res.text())
-            .then((text) => {
-                const parsed = parseVTT(text)
-                setCues(parsed)
-            })
-            .catch((err) => {
-                console.error("Failed to load subtitles:", err)
-                setCues([])
-            })
-    }, [url])
-
     const activeCue = useMemo(() => {
         const adjusted = currentTime - subtitleOffset
         return cues.find((cue) => adjusted >= cue.start && adjusted <= cue.end)

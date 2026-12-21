@@ -47,4 +47,8 @@ Start-Process powershell -WindowStyle Hidden -RedirectStandardOutput (Join-Path 
     "Set-Location '$Root'; `$env:PORT='$WebPort'; `$env:NODE_ENV='production'; `$env:LIGHTWEIGHT_API_URL='http://127.0.0.1:$ApiPort'; node --env-file=.env build/server/index.js"
 )
 
+$subtitleHome = if ($env:SUBTITLE_HOME) { $env:SUBTITLE_HOME } else { Join-Path $env:LOCALAPPDATA "SuraWeb\subtitles" }
+if (Test-Path -LiteralPath (Join-Path $subtitleHome "venv\Scripts\python.exe")) {
+    Start-Process node -WorkingDirectory $Root -WindowStyle Hidden -ArgumentList '--env-file=.env','scripts/start-subtitle-worker.mjs' -RedirectStandardOutput (Join-Path $env:TEMP 'suraweb-subtitles-out.log') -RedirectStandardError (Join-Path $env:TEMP 'suraweb-subtitles-err.log')
+}
 Write-Host "All services launched! Open http://localhost:$WebPort once ready." -ForegroundColor Green

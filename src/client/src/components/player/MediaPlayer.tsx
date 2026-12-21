@@ -22,7 +22,7 @@ export function MediaPlayer() {
     const { t } = useTranslation("player")
 
     const { handleEpisodeEnded } = useEpisodeAutoplay()
-    const { selectedSubtitle } = useSubtitles()
+    const { cues, audioShift, selectedSubtitle, setEmbedded } = useSubtitles()
     const { getProgress, updateProgress } = useHistory()
     const [intro, setIntro] = useState<{ start: number; end: number }[]>([])
     const episodeKey = media?.type === "tv" ? [media.id, media.seasonNumber, media.episodeNumber, Math.round(duration), media.playback.selectedSource?.url].join(":") : ""
@@ -95,6 +95,19 @@ export function MediaPlayer() {
     const controlsTimeoutRef = useRef<number | null>(null)
 
     const selectedSource = media?.playback.selectedSource
+    const embeddedIndex = selectedSubtitle?.url.startsWith("embedded:") ? Number(selectedSubtitle.url.slice(9)) : -1
+    useEffect(() => {
+        const hls = hlsRef.current
+        if (hls) {
+            hls.subtitleTrack = embeddedIndex
+            hls.subtitleDisplay = embeddedIndex >= 0
+        } else if (videoRef.current) {
+            Array.from(videoRef.current.textTracks).forEach((track, i) => {
+                if (track.kind === "subtitles" || track.kind === "captions")
+                    track.mode = i === embeddedIndex ? "showing" : "disabled"
+            })
+        }
+    }, [embeddedIndex, selectedSource])
 
     // Initialize HLS or Native Video
     useEffect(() => {
@@ -112,6 +125,16 @@ export function MediaPlayer() {
         userPickedAudioRef.current = false
 
         let cancelled = false
+        setEmbedded([])
+        const nativeTracks = () => {
+            if (cancelled || hlsRef.current) return
+            setEmbedded(Array.from(video.textTracks).flatMap((track, i) => {
+                if (!["subtitles", "captions"].includes(track.kind)) return []
+                track.mode = "disabled"
+                return [{url: "embedded:" + i, language: track.language, label: track.label || track.language, format: "vtt" as const}]
+            }))
+        }
+        video.textTracks.addEventListener("addtrack", nativeTracks)
         async function initializeSource(video: HTMLVideoElement, source: NormalizedSource) {
             if (source.type === "hls") {
                 const { default: Hls } = await import("hls.js")
@@ -124,6 +147,14 @@ export function MediaPlayer() {
                     hls.loadSource(source.url)
                     hls.attachMedia(video)
                     hlsRef.current = hls
+                    hls.subtitleDisplay = false
+                    hls.on(Hls.Events.SUBTITLE_TRACKS_UPDATED, () => {
+                        if (cancelled) return
+                        setEmbedded(hls.subtitleTracks.map((track, index) => ({
+                            url: "embedded:" + index, label: track.name || track.lang || "Subtitle",
+                            language: track.lang, format: "vtt",
+                        })))
+                    })
 
                     const syncAudioTracks = () => {
                         const tracks = hls.audioTracks.map((track, index) => ({
@@ -195,12 +226,13 @@ export function MediaPlayer() {
 
         return () => {
             cancelled = true
+            video.textTracks.removeEventListener("addtrack", nativeTracks)
             if (hlsRef.current) {
                 hlsRef.current.destroy()
                 hlsRef.current = null
             }
         }
-    }, [selectedSource, setError, setIsLoading, setIsPlaying])
+    }, [selectedSource, setError, setIsLoading, setIsPlaying, setEmbedded])
 
     useEffect(() => {
         if (videoRef.current) {
@@ -362,6 +394,7 @@ export function MediaPlayer() {
                 className="absolute inset-0 h-full w-full object-cover"
                 onTimeUpdate={handleTimeUpdate}
                 onLoadedMetadata={handleLoadedMetadata}
+                onDurationChange={event => setDuration(event.currentTarget.duration)}
                 onEnded={handleEnded}
                 onWaiting={() => setIsLoading(true)}
                 onPlaying={() => setIsLoading(false)}
@@ -372,7 +405,7 @@ export function MediaPlayer() {
                 playsInline
             />
 
-            {selectedSubtitle && <CustomSubtitles url={selectedSubtitle.url} currentTime={currentTime} />}
+            {cues && <CustomSubtitles cues={cues} currentTime={currentTime - audioShift} />}
             {activeIntro && (
                 <button type="button" onClick={() => handleSeek([activeIntro.end])} className="absolute right-6 bottom-28 z-30 rounded-md border border-white/70 bg-black/75 px-5 py-3 text-sm font-semibold text-white hover:bg-white hover:text-black focus-visible:outline-2 focus-visible:outline-white">
                     {t("controls.skipIntro", { defaultValue: "Skip Intro" })}

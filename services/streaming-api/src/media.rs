@@ -483,24 +483,9 @@ fn rewrite_playlist(
         joined
     };
     let mut out = String::with_capacity(text.len() * 2);
-    static SUBTITLE_GROUP: std::sync::OnceLock<regex::Regex> = std::sync::OnceLock::new();
-    static SUBTITLE_ATTR: std::sync::OnceLock<regex::Regex> = std::sync::OnceLock::new();
-    let subtitle_group = SUBTITLE_GROUP.get_or_init(|| {
-        regex::Regex::new(r"(?i)^#EXT-X-MEDIA:(?:[^\r\n]*,)?TYPE=SUBTITLES(?:,|$)").unwrap()
-    });
-    let subtitle_attr =
-        SUBTITLE_ATTR.get_or_init(|| regex::Regex::new(r#"(?i),SUBTITLES="[^"]*""#).unwrap());
+    // Keep embedded subtitle renditions and rewrite their URIs just like audio.
     for line in text.lines() {
         let t = line.trim();
-        if expires.is_some() && subtitle_group.is_match(t) {
-            continue;
-        }
-        let stripped = if expires.is_some() && t.starts_with("#EXT-X-STREAM-INF:") {
-            subtitle_attr.replace_all(t, "").into_owned()
-        } else {
-            t.to_owned()
-        };
-        let t = stripped.as_str();
         if t.is_empty() || t.starts_with('#') {
             let mut fixed = String::new();
             let mut rest = t;
@@ -1029,14 +1014,15 @@ mod streaming_proxy_tests {
         assert!(!out.contains("segment.ts"));
     }
     #[test]
-    fn opaque_playlist_uses_only_external_subtitles() {
+    fn opaque_playlist_preserves_proxied_subtitle_renditions() {
         let base = url::Url::parse("https://example.com/master.m3u8").unwrap();
         let manifest = "#EXTM3U\n#EXT-X-MEDIA:TYPE=SUBTITLES,GROUP-ID=\"s\",URI=\"sub.m3u8\"\n#EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID=\"a\",URI=\"audio.m3u8\"\n#EXT-X-STREAM-INF:BANDWIDTH=1000,SUBTITLES=\"s\",AUDIO=\"a\"\nvideo.m3u8\n";
         let expires = std::time::Instant::now() + std::time::Duration::from_secs(60);
         let out = rewrite_playlist(manifest, &base, Some("{}"), Some(expires)).unwrap();
-        assert!(!out.contains("SUBTITLES"));
+        assert!(out.contains("TYPE=SUBTITLES"));
+        assert!(!out.contains("sub.m3u8"));
         assert!(out.contains("TYPE=AUDIO"));
-        assert_eq!(out.matches("/media?token=").count(), 2);
+        assert_eq!(out.matches("/media?token=").count(), 3);
     }
     #[test]
     fn subtitles_are_converted_to_vtt_with_declared_encoding() {

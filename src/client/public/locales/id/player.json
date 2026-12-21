@@ -24,6 +24,16 @@
         "error": "Terjadi kesalahan saat memutar video"
     },
     "selectors": {
+        "transcription": "Transkripsi audio",
+        "transcriptionError": "Transkripsi tidak tersedia",
+        "burnedInHint": "Subtitle Indonesia menyatu dengan video dan tidak bisa dimatikan. Memilih subtitle tambahan akan menampilkan keduanya.",
+        "burnedInOnly": "Hanya subtitle bawaan (Indonesia)",
+        "waitDuration": "Menunggu durasi video…",
+        "checking": "Memeriksa subtitle untuk sumber ini…",
+        "noMatch": "Belum ada subtitle tambahan yang cocok untuk sumber ini.",
+        "availableLanguages": "Bahasa tersedia ({{count}})",
+        "inSync": "Sinkron",
+        "autoSynced": "Sinkron otomatis",
         "subtitlesOff": "Mati",
         "selectSource": "Pilih sumber",
         "sourceNumber": "Sumber {{number}}",

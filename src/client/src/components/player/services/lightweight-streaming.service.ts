@@ -76,7 +76,7 @@ function mapPayloadToSourceResponse(payload: LightweightStreamPayload): SourceRe
                 name: "Streaming Servers",
             },
             audioTracks: stream.language ? [{ language: stream.language, label: stream.language }] : [],
-            subtitles: stream.subtitles?.filter((sub) => Boolean(sub?.url)).map(mapSubtitle),
+            subtitles: (stream.subtitles ?? payload.data?.subtitles ?? []).filter((sub) => Boolean(sub?.url)).map(mapSubtitle),
         }))
 
     const seenSubUrls = new Set<string>()

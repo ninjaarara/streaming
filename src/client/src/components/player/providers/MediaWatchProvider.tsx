@@ -1,3 +1,5 @@
+import { useSubtitleDurations } from "../hooks/useSubtitleDurations"
+import { useSubtitleTools } from "../hooks/useSubtitleTools"
 import React, { createContext, useContext, useState, useCallback, useMemo, useRef } from "react"
 import type { PlayerState } from "../types/player.types"
 import type { UnifiedMedia } from "../types/media.types"
@@ -19,7 +21,7 @@ interface MediaWatchContextType {
 
     selectSource: (source: NormalizedSource) => void
     selectSubtitle: (subtitle?: NormalizedSubtitle) => void
-    suggestSubtitle: (sourceUrl: string, duration: number, previousUrl: string, subtitle: NormalizedSubtitle) => void
+    verified: ReturnType<typeof useSubtitleTools>
     selectAudioTrack: (track: NormalizedAudioTrack) => void
     subtitleOffset: number
     setSubtitleOffset: (offset: number) => void
@@ -41,8 +43,11 @@ export function MediaWatchProvider({ children }: { children: React.ReactNode }) 
 
     const [subtitleOffset, setSubtitleOffsetState] = useState(0)
     const subtitleOffsets = useRef(new Map<string, number>())
-    const subtitleManuallySelected = useRef(false)
+    const [manual, setManual] = useState(false)
+    const explicitlyOff = useRef(false)
     const activeSourceUrl = state.media?.playback.selectedSource?.url
+    const tracks = useSubtitleDurations(state.media, state.duration, manual)
+    const verified = useSubtitleTools(activeSourceUrl, state.duration, state.media?.playback.selectedSubtitle, tracks)
     const setSubtitleOffset = useCallback((offset: number) => {
         if (activeSourceUrl) subtitleOffsets.current.set(activeSourceUrl, offset)
         setSubtitleOffsetState(offset)
@@ -50,9 +55,10 @@ export function MediaWatchProvider({ children }: { children: React.ReactNode }) 
 
     const setMedia = useCallback((media: UnifiedMedia | null) => {
         subtitleOffsets.current.clear()
-        subtitleManuallySelected.current = false
+        explicitlyOff.current = false
+        setManual(false)
         setSubtitleOffsetState(0)
-        setState((prev) => ({ ...prev, media, isLoading: !!media }))
+        setState((prev) => ({ ...prev, media, duration: 0, isLoading: !!media }))
     }, [])
 
     const setIsPlaying = useCallback((isPlaying: boolean) => {
@@ -88,17 +94,19 @@ export function MediaWatchProvider({ children }: { children: React.ReactNode }) 
     }, [])
 
     const selectSource = useCallback((source: NormalizedSource) => {
+        if (source === state.media?.playback.selectedSource) return
+        const disabled = explicitlyOff.current
+        setManual(false)
         setSubtitleOffsetState(subtitleOffsets.current.get(source.url) ?? 0)
         setState((prev) => {
             if (!prev.media) return prev
             if (prev.media.playback.selectedSource === source) return prev
-            const wasHardsub = prev.media.playback.selectedSource ? isLk21SubIndoSource(prev.media.playback.selectedSource) : false
             const isHardsub = isLk21SubIndoSource(source)
             let nextSubtitle = prev.media.playback.selectedSubtitle
-            if (isHardsub) {
+            if (isHardsub || disabled) {
                 // LK21 already has burned-in Indonesian subtitles; turn off external overlay to avoid double subtitles
                 nextSubtitle = undefined
-            } else if (wasHardsub || nextSubtitle) {
+            } else {
                 nextSubtitle = chooseSubtitle(source, prev.media.playback.subtitles, nextSubtitle?.language)
             }
             return {
@@ -114,10 +122,11 @@ export function MediaWatchProvider({ children }: { children: React.ReactNode }) 
                 },
             }
         })
-    }, [])
+    }, [state.media?.playback.selectedSource])
 
     const selectSubtitle = useCallback((subtitle?: NormalizedSubtitle) => {
-        subtitleManuallySelected.current = true
+        explicitlyOff.current = !subtitle
+        setManual(true)
         setState((prev) => {
             if (!prev.media) return prev
             return {
@@ -130,13 +139,6 @@ export function MediaWatchProvider({ children }: { children: React.ReactNode }) 
                     },
                 },
             }
-        })
-    }, [])
-
-    const suggestSubtitle = useCallback((sourceUrl: string, duration: number, previousUrl: string, subtitle: NormalizedSubtitle) => {
-        setState((prev) => {
-            if (subtitleManuallySelected.current || !prev.media || prev.duration !== duration || prev.media.playback.selectedSource?.url !== sourceUrl || prev.media.playback.selectedSubtitle?.url !== previousUrl) return prev
-            return { ...prev, media: { ...prev.media, playback: { ...prev.media.playback, selectedSubtitle: subtitle } } }
         })
     }, [])
 
@@ -170,12 +172,12 @@ export function MediaWatchProvider({ children }: { children: React.ReactNode }) 
             setAutoplayEnabled,
             selectSource,
             selectSubtitle,
-            suggestSubtitle,
+            verified,
             selectAudioTrack,
             subtitleOffset,
             setSubtitleOffset,
         }),
-        [state, setMedia, setIsPlaying, setIsLoading, setError, setCurrentTime, setDuration, setVolume, setIsMuted, setAutoplayEnabled, selectSource, selectSubtitle, suggestSubtitle, selectAudioTrack, subtitleOffset, setSubtitleOffset]
+        [state, setMedia, setIsPlaying, setIsLoading, setError, setCurrentTime, setDuration, setVolume, setIsMuted, setAutoplayEnabled, selectSource, selectSubtitle, verified, selectAudioTrack, subtitleOffset, setSubtitleOffset]
     )
 
     return <MediaWatchContext.Provider value={value}>{children}</MediaWatchContext.Provider>
