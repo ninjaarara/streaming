@@ -1,3 +1,6 @@
+import { useEffect, useRef, useState } from "react"
+import { SeasonalDecor } from "./SeasonalDecor"
+import type { SeasonalPickConfig } from "@/lib/seasonal-picks"
 import { Link } from "react-router-dom"
 import Favicon from "./Favicon"
 
@@ -23,12 +26,32 @@ const RESOURCE_LINKS = [
     { to: "/disclaimer", label: "Disclaimer" },
 ] as const
 
-export default function Footer() {
+// Keep the trim out of the render tree until the footer approaches the viewport.
+function FooterTrim({ season }: { season: SeasonalPickConfig }) {
+    const ref = useRef<HTMLDivElement>(null)
+    const [near, setNear] = useState(false)
+    useEffect(() => {
+        const node = ref.current
+        if (!node || !window.IntersectionObserver) {
+            setNear(true)
+            return
+        }
+        const observer = new IntersectionObserver(([entry]) => setNear(entry.isIntersecting), {
+            rootMargin: "160px 0px",
+        })
+        observer.observe(node)
+        return () => observer.disconnect()
+    }, [])
+    return <div ref={ref} className="holiday-trim">{near && <SeasonalDecor season={season} />}</div>
+}
+
+export default function Footer({ season }: { season: SeasonalPickConfig | null }) {
     return (
         <footer
             id="footer"
             className="relative z-1 mt-16 overflow-hidden border-t border-white/10 bg-[#060608]"
         >
+            {season && <FooterTrim season={season} />}
             {/* Subtle top ambient glow */}
             <div
                 aria-hidden="true"

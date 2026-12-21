@@ -1,0 +1,158 @@
+header [data-season] {
+    --festive: #ffdc83;
+    overflow: visible;
+    background-color: color-mix(in srgb, #111a31 82%, transparent);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb,var(--festive) 38%, transparent), 0 6px 24px #06081338;
+}
+header [data-season="christmas"] { --festive: #b7d9ff; background-color: #203654db; }
+header [data-season="valentines"] { --festive: #ff92b2; background-color: #471b32e8; }
+header [data-season="ramadan"], header [data-season="eid"] { --festive: #ffe29f; background-color: #093c39e8; }
+header [data-season="lunar-new-year"] { background-color: #701721e8; }
+header [data-season="independence-day"] { --festive: #fff; background-color: #a01123ed; }
+header [data-season="halloween"] { --festive: #ffad52; background-color: #281637eb; }
+.festive, .festive-snow { pointer-events: none; user-select: none; position: absolute; inset: 0; }
+.festive-snowcap, .festive-cord { position: absolute; overflow: visible; }
+.festive-snowcap { top: -7px; left: 1%; width: 98%; height: 18px; }
+.festive-cord { width: 90%; top: calc(100% - 1px); left: 5%; height: 39px; }
+.festive-bulb { animation: festive-glow 3.8s ease-in-out infinite alternate; }
+.festive-snow { position: fixed; overflow: hidden; z-index: 18; }
+.festive-snow i { position: absolute; top: -8px; aspect-ratio: 1; border-radius: 50%; background: #f3faff; animation: festive-fall linear infinite; }
+@keyframes festive-glow { from { opacity: .42 } to { opacity: 1 } }
+@keyframes festive-fall {
+    0% { transform: translate3d(-8px, 0, 0) }
+    50% { transform: translate3d(22px, 52vh, 0) }
+    100% { transform: translate3d(-8px, 104vh, 0) }
+}
+@media (max-width: 639px) {
+
+    .festive-cord { height: 22px; width: 80%; left: 10%; }
+    .festive-cord .wide-bulb { display: none; }
+    .festive-cord ellipse:first-of-type { rx: 10px; }
+    .festive-cord ellipse:last-child { rx: 2px; }
+    .festive-snowcap { top: -4px; height: 12px; left: 4%; width: 92%; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .festive-snow { display: none; }
+    .festive-bulb { animation: none; }
+}
+[data-holiday] {
+    --night: #101b33;
+    --sky: #254672;
+    --festive: #ffdc83;
+}
+[data-holiday=christmas] { --festive: #b7e4ff; }
+[data-holiday=new-year] { --night: #130f26; --sky: #442461; }
+[data-holiday=ramadan], [data-holiday=eid] { --night: #061f26; --sky: #135549; }
+[data-holiday=valentines] { --night: #250f22; --sky: #6c2449; --festive: #ffa8ca; }
+[data-holiday=lunar-new-year], [data-holiday=independence-day] { --night: #240e18; --sky: #791925; }
+[data-holiday=halloween] { --night: #170f21; --sky: #47245b; --festive: #ffad52; }
+.dark [data-holiday] { --background: var(--night); background: var(--night); }
+.dark [data-holiday] #app-root > div.pointer-events-none { background: linear-gradient(var(--sky),transparent 65vh); }
+[data-holiday] #app-root > div.pointer-events-none > div { display: none; }
+[data-holiday] #footer {
+    background: radial-gradient(ellipse at 50% 0, var(--sky), transparent 75%), var(--night);
+    border-color: color-mix(in srgb,var(--festive) 50%,transparent);
+}
+[data-holiday] #footer > div[aria-hidden] { display: none; }
+[data-holiday] #footer :is(h3,h4,.uppercase) { color: var(--festive); }
+[data-holiday] #footer a:hover { color: var(--festive); }
+.holiday-trim, .holiday-detail {
+    position: absolute; left: 50%; transform: translateX(-50%); width: min(96%, 880px);
+    top: 1px; pointer-events: none;
+}
+.holiday-detail { z-index: 17; width: min(72%, 610px); top: 8px; }
+[data-holiday] button[aria-label="Back"] {
+    background: color-mix(in srgb,var(--night) 82%,transparent);
+    color: var(--festive); border: 1px solid currentColor; border-radius: 50%;
+}
+[data-holiday] button[aria-label="Back"]:hover { background: var(--sky); }
+[data-holiday=new-year] header [data-season] {
+    background: linear-gradient(110deg,#392056ee,#191630f5 45%,#492453ee);
+    box-shadow: inset 0 0 0 1px #ffd976ba,0 0 22px #b272ff55;
+}
+.party { position:absolute; top:100%; width:100%; height:44px; }
+.party-streamers { position:absolute; inset:0; }
+.party-streamers i { position:absolute; width:4px; height:8px; border-radius:1px; }
+.party-streamers span { position:absolute; inset:0; animation: glitter 1.8s ease-in-out infinite alternate; }
+.party-streamers i:nth-child(3n) { border-radius:50%; height:4px; box-shadow:0 0 6px #ffd86a; }
+.party-burst { position:absolute; width:72px; left:-65px; top:-40px; animation: burst 3s ease-out infinite; }
+.party-burst:nth-child(2) { left:auto; right:-65px; animation-delay:-1.45s; }
+.party-cake {
+    position:absolute; left:50%; transform:translateX(-50%); top:0;
+    display:flex; justify-content:center; gap:3px; padding:13px 16px 5px;
+    background:linear-gradient(#211831,#311745); border-radius:0 0 18px 18px;
+    border:1px solid #ffdb87; border-top:0; box-shadow:0 4px 16px #10082280;
+}
+.party-cake b {
+    position:relative; font:1000 27px/.95 system-ui; -webkit-text-stroke: .65px #fff5d8;
+    text-shadow:0 2px 0 #a34256,0 0 10px currentColor;
+}
+.party-cake b::before {
+    content:""; position:absolute; top:-10px; left:calc(50% - 3px); width:6px; height:9px;
+    border-radius:100% 0 80% 50%; background:linear-gradient(45deg,#fffed5 25%,#ffb22e 68%,#ff624b);
+    box-shadow:0 0 7px #ffb433; animation:flicker .65s ease-in-out infinite alternate;
+}
+.party-cake b:nth-child(even)::before { animation-delay:-.45s; }
+.party-rain i { aspect-ratio:.48; border-radius:1px; animation-name:party-drop; }
+.holiday-trim .party-burst, .holiday-detail .party-burst { top:-10px; width:52px; left:8%; }
+.holiday-trim .party-burst:nth-child(2), .holiday-detail .party-burst:nth-child(2) { left:auto; right:8%; }
+@keyframes party-drop { from { transform:translateY(0) } to { translate:0 105vh; transform:rotate(620deg) } }
+@keyframes flicker { from { transform:rotate(15deg) scale(.84) } to { transform:rotate(35deg) scale(1.08); opacity:.86 } }
+@keyframes glitter { from { opacity:.25; transform:translateY(-3px) } to { opacity:1; transform:translate3d(2px,3px,0) } }
+@keyframes burst { 0%,100% { opacity:0 } 0% { transform:scale(.25) } 25%,65% { opacity:1 } 90%,100% { transform:scale(1) } }
+@media (min-width:640px) and (max-width:760px) {
+    header .party-burst { display:none }
+}
+@media (max-width:639px) {
+    .party-burst { width:52px; left:-49px; top:-30px; }
+    .party-burst:nth-child(2) { right:-49px; }
+    header .party-streamers { inset-inline:-40px; }
+    .party-cake b { font-size:22px; }
+    .holiday-detail { width:60%; }
+    .holiday-detail .party-burst { left:0; }
+    .holiday-detail .party-burst:nth-child(2) { right:0; }
+}
+@media (prefers-reduced-motion:reduce) {
+    .party-burst, .party-streamers span, .party-cake b::before { animation:none; }
+}
+
+header [data-season=eid] { background-color:#11563ded; --festive:#ffe492; }
+[data-holiday=eid] { --night:#08271e; --sky:#296443; }
+.holiday-charms {
+    position:absolute; top:calc(100% - 1px); left:50%; transform:translateX(-50%);
+    width:min(96%,500px); color:var(--festive); overflow:visible;
+
+}
+.charm-centre { filter:drop-shadow(0 0 5px currentColor); }
+.charm-star { animation:festive-glow 2s ease-in-out infinite alternate; }
+.charm-swing { transform-origin:0 -16px; animation:sway 3s ease-in-out infinite alternate; }
+.charm-float { animation:hover-charm 2.5s ease-in-out infinite alternate; }
+[data-holiday=valentines] .charm-swing { animation-name:hover-charm; }
+[data-holiday=ramadan] .charm-swing, [data-holiday=halloween] .charm-swing {
+    filter:drop-shadow(0 0 4px #ffb22988);
+}
+.event-accents { position:fixed; inset:0; overflow:hidden; pointer-events:none; z-index:18; }
+.event-accents svg { position:absolute; opacity:.58; animation:drift-accent linear infinite; }
+.event-accents:is([data-accent=ramadan],[data-accent=eid]) svg { animation:twinkle ease-in-out infinite alternate; }
+.event-accents[data-accent=halloween] svg { animation-name:fly-bat; }
+@keyframes sway { from { transform:rotate(-7deg) } to { transform:rotate(7deg) } }
+@keyframes hover-charm { from { translate:0 -3px } to { translate:0 4px } }
+@keyframes twinkle { from { opacity:.12 } to { opacity:.9 } }
+@keyframes drift-accent {
+    0% { transform:translate(0,0) rotate(0) }
+    50% { transform:translate(28px,53vh) rotate(170deg) }
+    100% { transform:translate(-8px,calc(100vh + 50px)) rotate(340deg) }
+}
+@keyframes fly-bat {
+    0% { transform:translate(-12vw,105vh) rotate(12deg) }
+    40% { transform:translate(8vw,50vh) rotate(-18deg) }
+    100% { transform:translate(-3vw,0) rotate(10deg) }
+}
+@media (max-width:639px) {
+    header .holiday-charms { width:min(83vw,320px); }
+
+}
+@media (prefers-reduced-motion:reduce) {
+    .event-accents { display:none; }
+    .charm-star, .charm-swing, .charm-float { animation:none; }
+}
