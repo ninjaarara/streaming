@@ -1,25 +1,76 @@
 import type { NormalizedSource, NormalizedSubtitle } from "../types/source.types"
 
-const TRAILER = /\b(trailer|teaser|tv[ ._-]*spot|special[ ._-]*look)\b/i
+const TRAILER = /(?:^|[^a-z0-9])(trailer|teaser|tv[ ._-]*spot|special[ ._-]*look)(?=$|[^a-z0-9])/i
 
 export function isTrailerSubtitle(subtitle: NormalizedSubtitle): boolean {
     return TRAILER.test(subtitle.label)
 }
 
-/** The final cue is only an estimate; credits and extra scenes may have no dialogue. */
+export function eligibleSubtitle(sub: NormalizedSubtitle, season?: number, episode?: number, manual = false) {
+    if (!sub.url || isTrailerSubtitle(sub) || (!manual && sub.match === "fps_mismatch")) return false
+    const tag = sub.label.match(/(?:^|[^a-z0-9])(?:s(\d{1,3})[ ._-]*e|(\d{1,2})x)(\d{1,3})(?!\d)/i)
+    if (!tag) return true
+    return Number(tag[1] ?? tag[2]) === season && Number(tag[3]) === episode
+}
+
+export function subtitleLanguage(sub: NormalizedSubtitle) {
+    const language = sub.language?.toLowerCase().split(/[-_]/)[0]
+    if (language && language !== "und") return language
+    return /\b(indonesian|bahasa indonesia)\b/i.test(sub.label) ? "id" : "und"
+}
+
+export function languageKey(sub: NormalizedSubtitle) {
+    const tag = sub.language?.toLowerCase().replaceAll("_", "-")
+    return tag && tag !== "und" ? tag : sub.label.split(" - ")[0].trim().toLowerCase()
+}
+
+export function declaredDuration(sub: NormalizedSubtitle) {
+    const time = sub.label.normalize("NFKC").match(/\b(?:duration|runtime|running[ ._-]*time)\s*[:=-]?\s*(\d{1,2}):([0-5]\d):([0-5]\d)\b/i)
+    return time ? Number(time[1]) * 3600 + Number(time[2]) * 60 + Number(time[3]) : undefined
+}
+
+export function probeOrder(items: NormalizedSubtitle[], duration: number) {
+    const seen = new Set<string>()
+    const languages = new Set<string>()
+    const exact: NormalizedSubtitle[] = []
+    const first: NormalizedSubtitle[] = []
+    const rest: NormalizedSubtitle[] = []
+    for (const track of rankSubtitles(items, new Map(), 0)) {
+        if (seen.has(track.url)) continue
+        seen.add(track.url)
+        const lang = languageKey(track)
+        const declared = declaredDuration(track)
+        if (declared !== undefined && Math.abs(declared - duration) <= 2) exact.push(track)
+        else if (!languages.has(lang)) first.push(track)
+        else rest.push(track)
+        languages.add(lang)
+    }
+    return [...exact, ...first, ...rest]
+}
+
+// Last dialogue can precede credits. Tighten the window on short episodes.
+export function durationMatches(end: number | undefined, duration: number, match?: NormalizedSubtitle["match"]) {
+    const tolerance = match === "release_match" ? 90 : match === "fps_match" ? 60 : 30
+    return Number.isFinite(duration) && duration > 0 && end !== undefined && end > 0 &&
+        end >= duration - Math.min(tolerance, duration * 0.05) && end <= duration + Math.min(10, duration * 0.01)
+}
+
+export function rankSubtitles(items: NormalizedSubtitle[], ends: ReadonlyMap<string, number>, duration: number, preferred = "id") {
+    const lang = (s: NormalizedSubtitle) => subtitleLanguage(s) === preferred ? 0 : subtitleLanguage(s) === "id" ? 1 : subtitleLanguage(s) === "en" ? 2 : 3
+    const match = (s: NormalizedSubtitle) => s.match === "release_match" ? 0 : s.match === "fps_match" ? 1 : 2
+    const diff = (s: NormalizedSubtitle) => Math.abs(duration - (ends.get(s.url) ?? 0))
+    return [...items].sort((a, b) => lang(a) - lang(b) || match(a) - match(b) || diff(a) - diff(b))
+}
+
+export function orderOriginals(items: NormalizedSubtitle[], ends: ReadonlyMap<string, number>, aligned: ReadonlySet<string>, duration: number) {
+    const tier = (item: NormalizedSubtitle) => aligned.has(item.url) ? 0 : ends.has(item.url) ? 1 : 2
+    return rankSubtitles(items, ends, duration).sort((a, b) => tier(a) - tier(b))
+}
+
 export function chooseByDuration(subtitles: NormalizedSubtitle[], endTimes: ReadonlyMap<string, number>, duration: number, language: string): NormalizedSubtitle | undefined {
-    if (!Number.isFinite(duration) || duration <= 0) return undefined
-    const candidates = subtitles.filter((sub) => {
-        const end = endTimes.get(sub.url)
-        const sameLanguage = (sub.language || "").toLowerCase().split("-")[0] === language.toLowerCase().split("-")[0]
-        return sameLanguage && !isTrailerSubtitle(sub) && sub.match !== "fps_mismatch" && end !== undefined && end >= duration - 90 && end <= duration + 10
-    })
-    const matchScore = (sub: NormalizedSubtitle) => sub.match === "release_match" ? 0 : sub.match === "fps_match" ? 1 : 2
-    return candidates.reduce<NormalizedSubtitle | undefined>((best, sub) => {
-        if (!best || matchScore(sub) < matchScore(best)) return sub
-        if (matchScore(sub) > matchScore(best)) return best
-        return Math.abs(duration - endTimes.get(sub.url)!) < Math.abs(duration - endTimes.get(best.url)!) ? sub : best
-    }, undefined)
+    const lang = language.toLowerCase().split("-")[0]
+    return rankSubtitles(subtitles.filter(sub => subtitleLanguage(sub) === lang && !isTrailerSubtitle(sub) &&
+        sub.match !== "fps_mismatch" && durationMatches(endTimes.get(sub.url), duration, sub.match)), endTimes, duration, lang)[0]
 }
 
 export function subtitlesForSource(source: NormalizedSource | undefined, fallback: NormalizedSubtitle[]): NormalizedSubtitle[] {
@@ -28,11 +79,5 @@ export function subtitlesForSource(source: NormalizedSource | undefined, fallbac
 
 export function chooseSubtitle(source: NormalizedSource | undefined, fallback: NormalizedSubtitle[], preferredLanguage = "id"): NormalizedSubtitle | undefined {
     const candidates = subtitlesForSource(source, fallback).filter((sub) => !isTrailerSubtitle(sub) && sub.match !== "fps_mismatch")
-    const score = (sub: NormalizedSubtitle) => {
-        const language = (sub.language || "").toLowerCase().split("-")[0]
-        const preferred = language === preferredLanguage || (!language && preferredLanguage === "id" && /\bindonesian\b/i.test(sub.label))
-        const match = sub.match === "release_match" ? 0 : sub.match === "fps_match" ? 1 : 2
-        return (preferred ? 0 : 10) + match
-    }
-    return candidates.reduce<NormalizedSubtitle | undefined>((best, sub) => !best || score(sub) < score(best) ? sub : best, undefined)
+    return rankSubtitles(candidates, new Map(), 0, preferredLanguage.toLowerCase().split("-")[0])[0]
 }

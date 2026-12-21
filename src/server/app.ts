@@ -28,6 +28,7 @@ export async function buildApp() {
 
     // Catch-all route for SPA (issues signed HttpOnly session cookie for browser viewers)
     app.get("*", (request, reply) => {
+        reply.header("Cache-Control", "private, no-store")
         ensureSessionCookie(request, reply)
         return reply.html()
     })

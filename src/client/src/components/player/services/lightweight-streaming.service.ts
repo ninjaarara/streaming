@@ -76,7 +76,7 @@ function mapPayloadToSourceResponse(payload: LightweightStreamPayload): SourceRe
                 name: "Streaming Servers",
             },
             audioTracks: stream.language ? [{ language: stream.language, label: stream.language }] : [],
-            subtitles: stream.subtitles?.filter((sub) => Boolean(sub?.url)).map(mapSubtitle),
+            subtitles: (stream.subtitles ?? payload.data?.subtitles ?? []).filter((sub) => Boolean(sub?.url)).map(mapSubtitle),
         }))
 
     const seenSubUrls = new Set<string>()
@@ -104,7 +104,8 @@ function mapPayloadToSourceResponse(payload: LightweightStreamPayload): SourceRe
 }
 
 async function fetchStreamWithPolling(path: string, signal?: AbortSignal): Promise<SourceResponse> {
-    const maxAttempts = 6
+    // The engine can collect providers for up to 60 seconds.
+    const maxAttempts = 45
     let lastMapped: SourceResponse = { sources: [], subtitles: [] } as SourceResponse
 
     for (let attempt = 0; attempt < maxAttempts; attempt++) {
@@ -113,6 +114,17 @@ async function fetchStreamWithPolling(path: string, signal?: AbortSignal): Promi
             headers: { Accept: "application/json" },
             signal,
         })
+
+        if (response.status === 503 && attempt < 4) {
+            const seconds = Math.min(10, Math.max(2, Number(response.headers.get("Retry-After")) || 5))
+            await new Promise<void>((resolve, reject) => {
+                if (signal?.aborted) { reject(signal.reason); return }
+                const onAbort = () => { clearTimeout(timer); reject(signal?.reason) }
+                const timer = setTimeout(() => { signal?.removeEventListener("abort", onAbort); resolve() }, seconds * 1000 + Math.random() * 500)
+                signal?.addEventListener("abort", onAbort, { once: true })
+            })
+            continue
+        }
 
         let payload: LightweightStreamPayload | null = null
         try {
@@ -125,7 +137,8 @@ async function fetchStreamWithPolling(path: string, signal?: AbortSignal): Promi
             throw new Error(payload?.error || `Streaming API error (${response.status})`)
         }
 
-        const mapped = mapPayloadToSourceResponse(payload ?? {})
+        if (!payload?.data || payload.error) throw new Error(payload?.error || "Invalid streaming response")
+        const mapped = mapPayloadToSourceResponse(payload)
         lastMapped = mapped
 
         const isCollecting = payload?.data?.sources_status === "collecting"
@@ -135,11 +148,7 @@ async function fetchStreamWithPolling(path: string, signal?: AbortSignal): Promi
             break
         }
 
-        await new Promise((resolve) => setTimeout(resolve, 1500))
-    }
-
-    if (lastMapped.sources.length === 0) {
-        throw new Error("No streaming sources found for this title.")
+        if (attempt + 1 < maxAttempts) await new Promise((resolve) => setTimeout(resolve, 1500))
     }
 
     return lastMapped

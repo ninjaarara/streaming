@@ -13,9 +13,15 @@
         "source": "Sumber",
         "back": "Mundur 10 detik",
         "forward": "Maju 10 detik",
-        "volume": "Volume"
+        "volume": "Volume",
+        "skipIntro": "Lewati Intro"
     },
     "states": {
+        "goBack": "Kembali",
+        "retry": "Coba lagi",
+        "playbackError": "Kesalahan pemutaran",
+        "unavailable": "Video belum tersedia",
+        "noSource": "Belum ada sumber video untuk judul ini. Silakan coba lagi nanti.",
         "loading": "Memuat video...",
         "buffering": "Menyangga...",
         "resolving": "Mencari sumber...",
@@ -23,6 +29,16 @@
         "error": "Terjadi kesalahan saat memutar video"
     },
     "selectors": {
+        "transcription": "Transkripsi audio",
+        "transcriptionError": "Transkripsi tidak tersedia",
+        "burnedInHint": "Subtitle Indonesia menyatu dengan video dan tidak bisa dimatikan. Memilih subtitle tambahan akan menampilkan keduanya.",
+        "burnedInOnly": "Hanya subtitle bawaan (Indonesia)",
+        "waitDuration": "Menunggu durasi video…",
+        "checking": "Memeriksa subtitle untuk sumber ini…",
+        "noMatch": "Belum ada subtitle tambahan yang cocok untuk sumber ini.",
+        "availableLanguages": "Bahasa tersedia ({{count}})",
+        "inSync": "Sinkron",
+        "autoSynced": "Sinkron otomatis",
         "subtitlesOff": "Mati",
         "selectSource": "Pilih sumber",
         "sourceNumber": "Sumber {{number}}",

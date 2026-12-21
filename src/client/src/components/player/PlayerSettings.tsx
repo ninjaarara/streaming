@@ -8,7 +8,6 @@ import { ScrollArea } from "@/components/ui/scroll-area"
 import { useMediaWatchContext } from "./providers/MediaWatchProvider"
 import { useSubtitles } from "./hooks/useSubtitles"
 import { useAudioTracks } from "./hooks/useAudioTracks"
-import { useSubtitleDurations } from "./hooks/useSubtitleDurations"
 import { Badge } from "@/components/ui/badge"
 import { normalizeQuality } from "@/lib/strings.utils.ts"
 import { getPreferredSource, isDubbedSource, isOriginalSource } from "./utils/playback"
@@ -50,30 +49,40 @@ export function PlayerSettings({
     onAudioTrackChange,
 }: PlayerSettingsProps) {
     const { t } = useTranslation("player")
-    const { state, selectSource, subtitleOffset, setSubtitleOffset, suggestSubtitle } = useMediaWatchContext()
-    const { subtitles, selectedSubtitle, selectSubtitle } = useSubtitles()
+    const { state, selectSource, subtitleOffset, setSubtitleOffset } = useMediaWatchContext()
+    const { subtitles, selectedSubtitle, selectSubtitle, subtitleEndTimes, burnedIn, checking, ready, corrections, aligned, languageCount, requestLanguages, generating, failed } = useSubtitles()
     const { audioTracks, selectedAudioTrack, selectAudioTrack } = useAudioTracks()
+
+    const subtitleRows = useMemo(() => subtitles.map(sub => (
+            <button
+                key={sub.url}
+                onClick={() => selectSubtitle(sub)}
+                className={`flex w-full items-center justify-between rounded-md px-2 py-2 transition-colors ${
+                    selectedSubtitle?.url === sub.url ? "bg-primary/20 text-primary" : "text-zinc-300 hover:bg-zinc-800"
+                }`}
+            >
+                <span className="min-w-0 text-left text-sm font-medium [overflow-wrap:anywhere]">
+                    {sub.label}
+                    {sub.url === "generate:transcribe" && <span className="ml-2 text-xs text-zinc-400">
+                        {selectedSubtitle?.url === sub.url && generating ? t("states.loading") :
+                            selectedSubtitle?.url === sub.url && failed ? t("selectors.transcriptionError") :
+                            "AI"}
+                    </span>}
+                    {aligned.has(sub.url) && !corrections.has(sub.url) && <span className="ml-2 text-xs text-green-400">{t("selectors.inSync")}</span>}
+                    {corrections.has(sub.url) && <span className="ml-2 text-xs text-green-400">{t("selectors.autoSynced")}</span>}
+                    {sub.match === "release_match" && <span className="ml-2 text-xs text-green-400">{t("selectors.releaseMatch", "Matching release")}</span>}
+                    {sub.match === "fps_match" && <span className="ml-2 text-xs text-zinc-400">{t("selectors.fpsMatch", "Matching FPS")}</span>}
+                    {subtitleEndTimes.has(sub.url) && <span className="ml-2 text-xs text-zinc-400">{t("selectors.lastCue", "Last line")} {formatTime(subtitleEndTimes.get(sub.url)!)}</span>}
+                </span>
+                {selectedSubtitle?.url === sub.url && <Check className="" />}
+            </button>
+    )), [subtitles, selectedSubtitle, selectSubtitle, subtitleEndTimes, aligned, corrections, generating, failed, t])
 
     const sources = useMemo(() => {
         return state.media?.playback.sources ? [...state.media.playback.sources] : []
     }, [state.media?.playback.sources])
 
     const selectedSource = state.media?.playback.selectedSource
-    const subtitleEndTimes = useSubtitleDurations(selectedSource, state.media?.playback.subtitles ?? [], selectedSubtitle, state.duration, suggestSubtitle)
-    const orderedSubtitles = useMemo(() => {
-        const matchRank = (match: (typeof subtitles)[number]["match"]) => match === "release_match" ? 0 : match === "fps_match" ? 1 : match === "fps_mismatch" ? 3 : 2
-        const langRank = (lang?: string) => lang === "id" ? 0 : lang === "en" ? 1 : 2
-        return [...subtitles].sort((a, b) => {
-            const rank = langRank(a.language) - langRank(b.language) || matchRank(a.match) - matchRank(b.match)
-            if (rank) return rank
-            const aEnd = subtitleEndTimes.get(a.url)
-            const bEnd = subtitleEndTimes.get(b.url)
-            const aDiff = aEnd === undefined ? Infinity : Math.abs(state.duration - aEnd)
-            const bDiff = bEnd === undefined ? Infinity : Math.abs(state.duration - bEnd)
-            return aDiff === bDiff ? 0 : aDiff - bDiff
-        })
-    }, [subtitles, subtitleEndTimes, state.duration])
-
     const preferredOriginalSource = useMemo(() => {
         const originals = sources.filter(isOriginalSource)
         return originals.length > 0 ? getPreferredSource(originals) : undefined
@@ -118,9 +127,9 @@ export function PlayerSettings({
                     <Settings className="h-5 w-5" />
                 </Button>
             </PopoverTrigger>
-            <PopoverContent ref={ref} align="end" className="w-full bg-black/50 backdrop-blur-md">
-                <Tabs defaultValue="source" className="w-full">
-                    <TabsList className="w-full justify-start p-0">
+            <PopoverContent ref={ref} align="end" className="w-full max-w-[calc(100vw-1rem)] bg-black/50 backdrop-blur-md">
+                <Tabs defaultValue="source" className="w-full" onValueChange={tab => { if (tab === "subtitles") requestLanguages() }}>
+                    <TabsList className="w-full justify-start overflow-x-auto p-0">
                         <TabsTrigger value="source">
                             <HardDrive className="mr-2" />
                             {t("settings.tabs.source")}
@@ -184,7 +193,8 @@ export function PlayerSettings({
                         </TabsContent>
 
                         <TabsContent value="subtitles" className="m-0 space-y-2 p-2">
-                            {selectedSubtitle && (
+                            {burnedIn && <p className="px-2 text-xs text-zinc-300">{t("selectors.burnedInHint")}</p>}
+                            {selectedSubtitle && !selectedSubtitle.url.startsWith("embedded:") && (
                                 <div className="flex items-center justify-between gap-2 rounded-lg border border-white/10 bg-white/5 px-2.5 py-1.5">
                                     <span className="text-xs font-medium text-zinc-400">Sync</span>
                                     <div className="flex items-center gap-1">
@@ -219,27 +229,16 @@ export function PlayerSettings({
                                     !selectedSubtitle ? "bg-primary/20 text-primary" : "text-zinc-300 hover:bg-zinc-800"
                                 }`}
                             >
-                                <span className="text-sm font-medium">{t("selectors.subtitlesOff")}</span>
+                                <span className="text-sm font-medium">{t(burnedIn ? "selectors.burnedInOnly" : "selectors.subtitlesOff")}</span>
                                 {!selectedSubtitle && <Check className="" />}
                             </button>
-                            {orderedSubtitles.map((sub, idx) => (
-                                <button
-                                    key={`${sub.url}-${idx}`}
-                                    onClick={() => selectSubtitle(sub)}
-                                    className={`flex w-full items-center justify-between rounded-md px-2 py-2 transition-colors ${
-                                        selectedSubtitle?.url === sub.url ? "bg-primary/20 text-primary" : "text-zinc-300 hover:bg-zinc-800"
-                                    }`}
-                                >
-                                    <span className="min-w-0 text-left text-sm font-medium">
-                                        {sub.label}
-                                        {sub.match === "release_match" && <span className="ml-2 text-xs text-green-400">{t("selectors.releaseMatch", "Matching release")}</span>}
-                                        {sub.match === "fps_match" && <span className="ml-2 text-xs text-zinc-400">{t("selectors.fpsMatch", "Matching FPS")}</span>}
-                                        {sub.match === "fps_mismatch" && <span className="ml-2 text-xs text-amber-400">{t("selectors.fpsMismatch", "Different FPS")}</span>}
-                                        {subtitleEndTimes.has(sub.url) && <span className="ml-2 text-xs text-zinc-400">{t("selectors.lastCue", "Last line")} {formatTime(subtitleEndTimes.get(sub.url)!)}</span>}
-                                    </span>
-                                    {selectedSubtitle?.url === sub.url && <Check className="" />}
-                                </button>
-                            ))}
+                            {languageCount > 0 && <p className="px-2 text-xs font-medium text-zinc-200">{t("selectors.availableLanguages", { count: languageCount })}</p>}
+                            {(!ready || checking || !subtitles.length) && (
+                                <p role="status" className="px-2 py-1 text-xs text-zinc-300">
+                                    {t(!ready ? "selectors.waitDuration" : checking ? "selectors.checking" : "selectors.noMatch")}
+                                </p>
+                            )}
+                            {subtitleRows}
                         </TabsContent>
 
                         <TabsContent value="audio" className="m-0 space-y-3 p-2">

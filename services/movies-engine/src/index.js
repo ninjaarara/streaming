@@ -8,8 +8,10 @@ import streamRoutes from "./routes/stream.js";
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
 const app = express();
-app.use(cors());
-app.use(express.json());
+app.disable("x-powered-by");
+const origins = (process.env.ENGINE_ALLOWED_ORIGINS || "").split(",").map(s => s.trim()).filter(Boolean);
+if (origins.length) app.use(cors({ origin: origins }));
+app.use(express.json({ limit: "64kb" }));
 app.use(express.static(join(__dirname, "..", "public")));
 
 const PORT = process.env.PORT || 3000;

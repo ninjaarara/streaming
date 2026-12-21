@@ -1,19 +1,10 @@
 import { createHash } from "node:crypto";
 import { cinesrcExtract } from "./cinesrc.js";
-import { vidsparkExtract } from "./vidspark.js";
 import { vixsrcExtract } from "./vixsrc.js";
 import { vidzeeExtract } from "./vidzee.js";
 import { vidrockExtract } from "./vidrock.js";
-import { twoembedExtract } from "./twoembed.js";
-import { vidfastExtract } from "./vidfast.js";
-import { vidcoreExtract } from "./vidcore.js";
-import { vidupExtract } from "./vidup.js";
-import { vidnestExtract } from "./vidnest.js";
-import { vidlinkExtract } from "./vidlink.js";
 import { vidprimeExtract } from "./vidprime.js";
-import { hexaExtract } from "./hexa.js";
 import { xpassExtract } from "./xpass.js";
-import { autoembedExtract } from "./autoembed.js";
 import { castletvExtract } from "./ext/castletv.js";
 import { onetouchtvExtract } from "./ext/onetouchtv.js";
 import { netmirrorExtract } from "./ext/netmirror.js";
@@ -69,173 +60,28 @@ async function decryptStreamUrls(encB64, vs) {
   return text.split("\n").filter(Boolean);
 }
 
-async function vidsrcFetch(url, referer) {
-  return fetch(url, {
-    headers: { "User-Agent": UA, Referer: referer },
-  });
-}
-
-async function vidsrcExtract(type, tmdbId, season, episode) {
-  try {
-    const isTV = type !== "movie";
-    const srcPath = isTV
-      ? `${tmdbId}/${season}/${episode}`
-      : String(tmdbId);
-
-    const apiResp = await vidsrcFetch(
-      `https://vidsrc.sh/vs_src.php?type=${isTV ? "tv" : "movie"}&id=${srcPath}`,
-      "https://vidsrc.sh/",
-    );
-    const srcText = await apiResp.text();
-    let src;
-    try {
-      ({ src } = JSON.parse(srcText));
-    } catch {
-      throw new Error(`vs_src ${apiResp.status} returned non-JSON`);
-    }
-    if (!src) return [];
-
-    const landResp = await vidsrcFetch(src, "https://vidsrc.sh/");
-    const landHtml = await landResp.text();
-    const cfgMatch = landHtml.match(/window\.CFG\s*=\s*(\{[^}]+\})/);
-    if (!cfgMatch) return [];
-    const cfg = JSON.parse(cfgMatch[1]);
-    const origin = new URL(src).origin;
-
-    const playerResp = await vidsrcFetch(origin + cfg.playerUrl, origin + "/");
-    const playerHtml = await playerResp.text();
-    const configMatch = playerHtml.match(/window\.CONFIG\s*=\s*(\{.*?\});/s);
-    if (!configMatch) return [];
-    const config = JSON.parse(configMatch[1]);
-    if (config.rateLimited) throw new Error("rate limited");
-    if (!config.apiToken) return [];
-
-    let streamApiUrl;
-    if (isTV) {
-      streamApiUrl = `https://data.vidsrc.sh/api.php?type=tv&tmdb=${tmdbId}&season=${season}&episode=${episode}&stream_urls&api_token=${encodeURIComponent(config.apiToken)}`;
-    } else {
-      streamApiUrl = `https://data.vidsrc.sh/api.php?type=movie&tmdb=${tmdbId}&stream_urls&api_token=${encodeURIComponent(config.apiToken)}`;
-    }
-
-    const streamResp = await vidsrcFetch(streamApiUrl, origin + "/");
-    const json = await streamResp.json();
-    if (String(json.status_code) !== "200" || !json.data) return [];
-
-    let urls;
-    if (typeof json.data.stream_urls === "string" && json.vs) {
-      urls = await decryptStreamUrls(json.data.stream_urls, json.vs);
-      if (!urls) return [];
-    } else if (Array.isArray(json.data.stream_urls)) {
-      urls = json.data.stream_urls;
-    } else {
-      return [];
-    }
-
-    // each stream host mints an IP-bound segment token; it only does so for the
-    // requester that was granted stream_urls, proven by forwarding the api_token
-    const hostTokens = new Map();
-    for (const u of urls) {
-      const host = new URL(u).origin;
-      if (!hostTokens.has(host)) {
-        hostTokens.set(
-          host,
-          fetch(`${host}/generate.php?api_token=${encodeURIComponent(config.apiToken)}`, {
-            headers: { "User-Agent": UA, Accept: "application/json", Origin: origin, Referer: origin + "/" },
-          })
-            .then((r) => (r.ok ? r.text() : ""))
-            .then((t) => {
-              try {
-                const j = JSON.parse(t);
-                return typeof j === "string"
-                  ? j
-                  : j.token || j.data || j.string || j.result || "";
-              } catch {
-                return t.trim();
-              }
-            })
-            .catch(() => ""),
-        );
-      }
-    }
-
-    const results = [];
-    for (const rawUrl of urls) {
-      const host = new URL(rawUrl).origin;
-      const token = await hostTokens.get(host);
-      let url = rawUrl;
-      if (token && url.includes("__TOKEN__")) url = url.split("__TOKEN__").join(token);
-      else if (token) url += (url.includes("?") ? "&" : "?") + "token=" + token;
-      results.push({
-        url,
-        // static playlists live at suffix-less /pl/<id> paths
-        type: /\.(mp4|mkv)(\?|$)/i.test(rawUrl) ? "file" : "hls",
-        provider: "vidsrc",
-        providerName: "VidSrc",
-        headers: { Referer: origin + "/", Origin: origin },
-      });
-    }
-    return results;
-  } catch (e) {
-    console.log("[vidsrc] error:", e.message);
-    return [];
-  }
-}
-
 // Wait for every provider within a bounded timeout.
 const PROVIDER_TIMEOUT = 40000;
-const HARD_DEADLINE = 60000;
 const CHECK_TIMEOUT = 6000;
 // smaller than any real media segment; dead hosts often swap segments for 1x1 PNGs
 const MIN_SEGMENT_BYTES = 1024;
-
-function collectAll(...extractors) {
-  return async (...args) => {
-    const found = [];
-    for (const extract of extractors) {
-      try { found.push(...await withTimeout(Promise.resolve().then(() => extract(...args)), 18000)); } catch { /* Continue to the next provider. */ }
-    }
-    return found;
-  };
-}
 
 const PROVIDERS = [
   // Tier 1: Priority Original + Sub Indo & fast direct HLS/MP4 providers
   { id: "lk21", name: "LK21", tier: 1, timeout: 15000, extract: lk21Extract },
   { id: "otakudesu", name: "Otakudesu", tier: 1, timeout: 15000, extract: otakudesuExtract },
-  { id: "vidsrc", name: "VidSrc", tier: 1, extract: collectAll(vidsrcExtract, autoembedExtract) },
   { id: "cinesrc", name: "CineSrc", tier: 1, extract: cinesrcExtract },
-  { id: "vidspark", name: "VidSpark", tier: 1, extract: vidsparkExtract },
   { id: "vixsrc", name: "VixSrc", tier: 1, extract: vixsrcExtract },
   { id: "vidzee", name: "VidZee", tier: 1, extract: vidzeeExtract },
   { id: "vidrock", name: "VidRock", tier: 1, extract: vidrockExtract },
-  { id: "twoembed", name: "2Embed", tier: 1, extract: twoembedExtract },
-  { id: "vidnest", name: "VidNest", tier: 1, extract: vidnestExtract },
-  { id: "hexa", name: "Hexa", tier: 1, extract: hexaExtract },
   { id: "vidprime", name: "VidPrime", tier: 1, extract: vidprimeExtract },
   { id: "xpass", name: "XPass", tier: 1, extract: xpassExtract },
   { id: "onetouchtv", name: "OneTouchTV", tier: 1, timeout: 15000, extract: onetouchtvExtract },
   // Tier 2: Heavier / regional Indian fallback providers (bounded concurrency)
-  {
-    id: "vidfast",
-    name: "VidFast",
-    tier: 2,
-    extract: collectAll(vidfastExtract, vidcoreExtract, vidupExtract),
-    timeout: HARD_DEADLINE,
-  },
-  // MovieBox mp4s, mostly HEVC (labelled), so they sit late in the fallback order
-  { id: "vidlink", name: "VidLink", tier: 2, extract: vidlinkExtract },
   { id: "castletv", name: "CastleTV", tier: 2, timeout: 15000, extract: castletvExtract },
   { id: "netmirror", name: "NetMirror", tier: 2, timeout: 15000, extract: netmirrorExtract },
 ];
 
-
-function withTimeout(promise, ms) {
-  let timer;
-  return Promise.race([
-    promise,
-    new Promise((r) => (timer = setTimeout(() => r([]), ms))),
-  ]).finally(() => clearTimeout(timer));
-}
 
 // Absolute URL for a playlist entry. Some hosts put a `token` only on the master URL and
 // expect it on every child request, so it's carried over (the proxy does the same).
@@ -344,10 +190,9 @@ async function runProviderTask(p, type, tmdbId, season, episode, expectedSeconds
         }),
       );
       const ready = checked.filter(Boolean);
-      if (p.id) {
-        if (ready.length > 0) recordProviderSuccess(p.id);
-        else recordProviderFailure(p.id);
-      }
+      // A title may simply be absent. Do not disable the entire provider for
+      // other titles when extraction returns no playable streams.
+      if (p.id && ready.length > 0) recordProviderSuccess(p.id);
       if (ready.length && onProgress) onProgress(ready.map(({ _validation, ...stream }) => stream));
       return ready;
     })

@@ -20,6 +20,10 @@ const schema = {
             type: "string",
             default: "",
         },
+        TMDB_API_KEY: {
+            type: "string",
+            default: "",
+        },
         MDBLIST_API_KEY: {
             type: "string",
             default: "",

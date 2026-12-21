@@ -3,8 +3,6 @@ export function parseVTT(text: string) {
     const cues: { start: number; end: number; text: string }[] = []
     let currentCue: { start: number; end: number; text: string } | null = null
 
-    const timeRegex = /(\d{2}:)?\d{2}:\d{2}\.\d{3}/
-
     for (let i = 0; i < lines.length; i++) {
         const line = lines[i].trim()
 
@@ -31,11 +29,12 @@ export function parseVTT(text: string) {
         cues.push(currentCue)
     }
 
-    return cues
+    return cues.filter(cue => Number.isFinite(cue.start) && Number.isFinite(cue.end) && cue.start >= 0 && cue.end > cue.start && cue.text.trim())
 }
 
 function parseVTTTime(timeStr: string) {
-    const parts = timeStr.split(":")
+    if (!/^(?:\d+:)?[0-5]?\d:[0-5]\d(?:[.,]\d{1,3})?$/.test(timeStr)) return NaN
+    const parts = timeStr.replace(",", ".").split(":")
     let hours = 0
     let minutes = 0
     let seconds = 0

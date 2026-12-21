@@ -1,0 +1,8 @@
+ctranslate2==4.9.4
+faster-whisper==1.2.1
+ffsubsync==0.5.1
+imageio-ffmpeg==0.8.2
+numpy==2.2.6
+psycopg[binary]==3.3.10
+redis==8.1.0
+webrtcvad-wheels==2.0.14.post1

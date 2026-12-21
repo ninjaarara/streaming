@@ -16,6 +16,11 @@
         "volume": "Volume"
     },
     "states": {
+        "goBack": "Back",
+        "retry": "Try again",
+        "playbackError": "Playback Error",
+        "unavailable": "Video unavailable",
+        "noSource": "There are no video sources for this title yet. Please check back later.",
         "loading": "Loading media...",
         "buffering": "Buffering...",
         "resolving": "Resolving sources...",
@@ -23,6 +28,16 @@
         "error": "An error occurred while playing the media"
     },
     "selectors": {
+        "transcription": "Audio transcription",
+        "transcriptionError": "Transcription unavailable",
+        "burnedInHint": "Indonesian subtitles are part of the video and cannot be turned off. Selecting another track displays both.",
+        "burnedInOnly": "Built-in Indonesian only",
+        "waitDuration": "Waiting for video duration…",
+        "checking": "Checking subtitles for this source…",
+        "noMatch": "No matching external subtitles for this source.",
+        "availableLanguages": "Available languages ({{count}})",
+        "inSync": "In sync",
+        "autoSynced": "Auto-synced",
         "subtitlesOff": "Off",
         "selectSource": "Select source",
         "sourceNumber": "Source {{number}}",

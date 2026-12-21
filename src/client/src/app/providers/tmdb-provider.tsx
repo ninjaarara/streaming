@@ -1,10 +1,10 @@
 import React, { useMemo } from "react"
-import { TMDB } from "@lorenzopant/tmdb"
+import { createBrowserTmdb } from "@/lib/browser-tmdb"
 import { TmdbContext } from "@/hooks/use-tmdb"
 import { useAppSettings } from "@/hooks/use-appsettings"
 
 export function TMDBProvider({ children }: { children: React.ReactNode }) {
-    const { tmdbApiKey, tmdbOptions } = useAppSettings()
+    const { tmdbApiKey, tmdbOptions, standalone } = useAppSettings()
 
     const language = tmdbOptions.language
     const region = tmdbOptions.region
@@ -13,9 +13,9 @@ export function TMDBProvider({ children }: { children: React.ReactNode }) {
     const images = tmdbOptions.images
 
     const tmdb = useMemo(
-        () => new TMDB(tmdbApiKey, { language, region, timezone, cache, images }),
+        () => createBrowserTmdb(tmdbApiKey, { language, region, timezone, cache, images }, !standalone && !tmdbApiKey ? window.location.origin : undefined),
         // eslint-disable-next-line react-hooks/exhaustive-deps
-        [tmdbApiKey, language, region, timezone, cache]
+        [tmdbApiKey, standalone, language, region, timezone, cache, images]
     )
 
     return <TmdbContext.Provider value={{ tmdb }}>{children}</TmdbContext.Provider>

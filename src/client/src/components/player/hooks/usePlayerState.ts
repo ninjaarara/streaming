@@ -1,7 +1,7 @@
 import { useMediaWatchContext } from "../providers/MediaWatchProvider"
 
 export function usePlayerState() {
-    const { state, setIsPlaying, setIsLoading, setError, setCurrentTime, setDuration, setVolume, setIsMuted, setAutoplayEnabled } = useMediaWatchContext()
+    const { state, setIsPlaying, setIsLoading, setError, setCurrentTime, setDuration, setVolume, setIsMuted, setAutoplayEnabled, selectSource } = useMediaWatchContext()
 
     return {
         ...state,
@@ -13,5 +13,6 @@ export function usePlayerState() {
         setVolume,
         setIsMuted,
         setAutoplayEnabled,
+        selectSource,
     }
 }

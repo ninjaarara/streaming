@@ -19,7 +19,8 @@ function getStatusColor(statusCode: number): string {
 }
 
 export function requestLogger(request: FastifyRequest, reply: FastifyReply, done: HookHandlerDoneFunction) {
-    if (request.url.startsWith("/@") || request.url.startsWith("/src") || request.url.includes(".")) {
+    const route = request.routeOptions.url ?? "unknown"
+    if (route.startsWith("/assets/") || request.url.startsWith("/@") || request.url.startsWith("/src")) {
         return done()
     }
 
@@ -27,13 +28,13 @@ export function requestLogger(request: FastifyRequest, reply: FastifyReply, done
 
     reply.raw.on("finish", () => {
         const duration = Date.now() - startTime
+        if (process.env.NODE_ENV === "production" && reply.statusCode < 400 && duration < 1000) return
         const timestamp = new Date().toISOString()
         const statusColor = getStatusColor(reply.statusCode)
-        const ip = request.ip || "unknown"
 
         console.log(
-            `${colors.gray}[${timestamp} - ${ip}]${colors.reset} ` +
-                `${request.method} ${request.url} ` +
+            `${colors.gray}[${timestamp}]${colors.reset} ` +
+                `${request.method} ${route} ` +
                 `${statusColor}${reply.statusCode}${colors.reset} ` +
                 `${colors.gray}- ${duration}ms${colors.reset}`
         )

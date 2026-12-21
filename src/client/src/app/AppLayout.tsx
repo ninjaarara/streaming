@@ -1,6 +1,6 @@
 import { Suspense } from "react"
 import { ArrowLeft } from "lucide-react"
-import { Link, Outlet, useLocation } from "react-router-dom"
+import { Outlet, useLocation, useNavigate } from "react-router-dom"
 import Header from "@/components/layout/Header"
 import Footer from "@/components/layout/Footer"
 import StartupOverlay from "@/components/animations/StartupOverlay.tsx"
@@ -16,21 +16,25 @@ const PAGE_FALLBACK = (
 export default function AppLayout() {
     const { isVisible } = useMediaDrawer()
     const { pathname } = useLocation()
-    const showBackToHome = /^\/(?:discover|(?:movie|tv)\/[^/]+)\/?$/i.test(pathname)
+    const navigate = useNavigate()
+    const showBack = /^\/(?:discover|(?:movie|tv)\/[^/]+)\/?$/i.test(pathname)
 
     return (
         <div className="relative min-h-screen w-full bg-background text-foreground">
             <MediaDrawerRoot />
 
-            {showBackToHome ? (
-                <Link
-                    to="/"
-                    replace
-                    aria-label="Back to Home"
+            {showBack ? (
+                <button
+                    type="button"
+                    aria-label="Back"
+                    onClick={() => {
+                        if (window.history.state?.idx > 0) navigate(-1)
+                        else navigate("/", { replace: true })
+                    }}
                     className="absolute top-4 left-4 z-50 inline-flex size-10 cursor-pointer items-center justify-center rounded-lg bg-transparent text-white transition-colors hover:bg-white/10 focus-visible:ring-3 focus-visible:ring-ring/50"
                 >
                     <ArrowLeft className="size-6" aria-hidden="true" />
-                </Link>
+                </button>
             ) : (
                 <Header />
             )}

@@ -7,6 +7,7 @@ import { fetchSubdl } from "../subdl.js";
 import { addQualities } from "../qualities.js";
 import { PROVIDERS, scrapeAll } from "../providers.js";
 import { listPstream, pstreamTasks } from "../pstream.js";
+import { createWorkLimit } from "../work-limit.js";
 
 const router = Router();
 
@@ -110,6 +111,7 @@ const CACHE_TTL = 20 * 60 * 1000;
 const CACHE_MAX = 200;
 const cache = new Map();
 const inFlight = new Map();
+const runScrape = createWorkLimit(4, 12);
 
 async function scrape(type, tmdbId, season, episode) {
   const key = [type, tmdbId, season, episode].join(":");
@@ -119,7 +121,7 @@ async function scrape(type, tmdbId, season, episode) {
   if (!state) {
     state = { partial: [], job: null };
     const current = state;
-    current.job = (async () => {
+    current.job = runScrape(async () => {
       const tasks = [...PROVIDERS, ...pstreamTasks(type)];
       let expectedSeconds = null;
       try {
@@ -135,12 +137,20 @@ async function scrape(type, tmdbId, season, episode) {
       cache.set(key, { at: Date.now(), streams: enriched, ttl: enriched.length ? CACHE_TTL : 30000 });
       if (cache.size > CACHE_MAX) cache.delete(cache.keys().next().value);
       return enriched;
-    })();
+    });
     inFlight.set(key, current);
     current.job.finally(() => { if (inFlight.get(key) === current) inFlight.delete(key); }).catch(() => {});
   }
-  const done = await Promise.race([state.job.then((streams) => ({ streams, status: "complete" })), new Promise((resolve) => setTimeout(() => resolve(null), 12000))]);
-  if (done) return done;
+  let timer;
+  try {
+    const done = await Promise.race([
+      state.job.then((streams) => ({ streams, status: "complete" })),
+      new Promise((resolve) => { timer = setTimeout(() => resolve(null), 12000); }),
+    ]);
+    if (done) return done;
+  } finally {
+    clearTimeout(timer);
+  }
   return { streams: state.partial.slice().map((stream) => ({ ...stream, qualities: [], quality: stream.quality || null })), status: "collecting" };
 }
 
@@ -164,7 +174,7 @@ async function subsourceProvider(type, id, season, episode) {
   });
 }
 
-async function streamsWithSubtitles(type, id, season, episode) {
+async function collectStreamsWithSubtitles(type, id, season, episode) {
   const [streams, subtitles] = await Promise.allSettled([
     scrape(type, id, season, episode),
     Promise.allSettled([
@@ -203,20 +213,47 @@ async function streamsWithSubtitles(type, id, season, episode) {
   return { streams: streams.value.streams, sources_status: streams.value.status, subtitles: mergedSubs, subtitles_status: subStatus };
 }
 
+// Share the entire expensive lookup, including subtitles, across callers.
+const runLookup = createWorkLimit(4, 12);
+const lookups = new Map();
+const lookupCache = new Map();
+async function streamsWithSubtitles(type, id, season, episode) {
+  const key = [type, id, season, episode].join(":");
+  const cached = lookupCache.get(key);
+  if (cached && cached.expires > Date.now()) return cached.value;
+  if (lookups.has(key)) return lookups.get(key);
+  const job = runLookup(() => collectStreamsWithSubtitles(type, id, season, episode)).then(value => {
+    lookupCache.delete(key);
+    if (lookupCache.size >= 200) lookupCache.delete(lookupCache.keys().next().value);
+    lookupCache.set(key, { value, expires: Date.now() + (value.sources_status === "collecting" ? 3000 : 60000) });
+    return value;
+  }).finally(() => lookups.delete(key));
+  lookups.set(key, job);
+  return job;
+}
+
+function validId(value) { return /^[1-9]\d{0,9}$/.test(String(value)); }
+function lookupError(res, error) {
+  if (error.code === "WORK_BUSY") return res.set("Retry-After", "5").status(503).json({ error: error.message });
+  return res.status(500).json({ error: "Source lookup failed" });
+}
+
 router.get("/stream/movie/:tmdbId", async (req, res) => {
+  if (!validId(req.params.tmdbId)) return res.status(400).json({ error: "Invalid title" });
   try {
     res.json(await streamsWithSubtitles("movie", req.params.tmdbId));
   } catch (e) {
-    res.status(500).json({ error: e.message });
+    lookupError(res, e);
   }
 });
 
 router.get("/stream/tv/:tmdbId/:season/:episode", async (req, res) => {
   const { tmdbId, season, episode } = req.params;
+  if (![tmdbId, season, episode].every(validId)) return res.status(400).json({ error: "Invalid episode" });
   try {
     res.json(await streamsWithSubtitles("tv", tmdbId, season, episode));
   } catch (e) {
-    res.status(500).json({ error: e.message });
+    lookupError(res, e);
   }
 });
 

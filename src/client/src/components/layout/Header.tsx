@@ -1,13 +1,14 @@
-import { useId } from "react"
+import { lazy, Suspense, useEffect, useId, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { useElementSize } from "@/hooks/use-element-size"
-import { SearchDialog } from "@/components/layout/SearchDialog.tsx"
 import { LucideSearch, Settings2 } from "lucide-react"
 import { Link, useLocation } from "react-router-dom"
 import { useTranslation } from "react-i18next"
 import { useAppSettings } from "@/hooks/use-appsettings.ts"
 import { GlassFilter } from "@/components/ui/glass-filter"
 import Favicon from "./Favicon"
+
+const SearchDialog = lazy(() => import("./SearchDialog").then(module => ({ default: module.SearchDialog })))
 
 const NAV_LINKS = [
     { to: "/", labelKey: "common:home" },
@@ -23,6 +24,33 @@ export default function Header() {
     const { t } = useTranslation(["header", "common", "settings"])
     const { setShowSearch, showSearch } = useAppSettings()
     const location = useLocation()
+    // keyboard shortcut
+    useEffect(() => {
+        const handleKeyDown = (e: KeyboardEvent) => {
+            const nav = navigator as Navigator & { userAgentData?: { platform: string } }
+
+            const platform = nav.userAgentData?.platform ?? navigator.userAgent ?? ""
+            const isMac = platform.toLowerCase().includes("mac")
+
+            const modKey = isMac ? e.metaKey : e.ctrlKey
+
+            if (modKey && e.key.toLowerCase() === "f") {
+                e.preventDefault()
+                setShowSearch(!showSearch)
+            }
+        }
+
+        window.addEventListener("keydown", handleKeyDown)
+        return () => window.removeEventListener("keydown", handleKeyDown)
+    }, [showSearch, setShowSearch])
+
+    // Keep the dialog mounted after first use to preserve the last search.
+    const [loadedSearch, setLoadedSearch] = useState(false)
+    const needsSearch = showSearch || /[?&](q|type)=/.test(location.search)
+    useEffect(() => {
+        if (needsSearch) setLoadedSearch(true)
+    }, [needsSearch])
+
     const [glassRef, { width: glassWidth, height: glassHeight }] = useElementSize<HTMLDivElement>()
     const filterId = `header-glass-${useId().replace(/:/g, "")}`
     const hasGlassSize = glassWidth > 0 && glassHeight > 0
@@ -70,7 +98,7 @@ export default function Header() {
                 {hasGlassSize && <GlassFilter id={filterId} width={glassWidth} height={glassHeight} radius={glassHeight / 2} />}
             </header>
 
-            <SearchDialog />
+            {(needsSearch || loadedSearch) && <Suspense fallback={null}><SearchDialog /></Suspense>}
         </>
     )
 }

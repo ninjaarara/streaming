@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react"
-import Hls from "hls.js"
+import type Hls from "hls.js"
+import type { NormalizedSource } from "./types/source.types"
 import { useTranslation } from "react-i18next"
 import { usePlayerState } from "./hooks/usePlayerState"
 import { PlayerControls } from "./PlayerControls"
@@ -14,17 +15,48 @@ import { findOriginalAudioTrackIndex } from "./utils/audio-language"
 export function MediaPlayer() {
     const videoRef = useRef<HTMLVideoElement>(null)
     const containerRef = useRef<HTMLDivElement>(null)
+    const settingsRef = useRef<HTMLDivElement>(null)
     const hlsRef = useRef<Hls | null>(null)
 
     const { media, isPlaying, isLoading, currentTime, duration, volume, isMuted, setIsPlaying, setIsLoading, setCurrentTime, setDuration, setVolume, setIsMuted, setError, selectSource } = usePlayerState()
     const { t } = useTranslation("player")
 
     const { handleEpisodeEnded } = useEpisodeAutoplay()
-    const { selectedSubtitle } = useSubtitles()
+    const { cues, audioShift, selectedSubtitle, setEmbedded } = useSubtitles()
     const { getProgress, updateProgress } = useHistory()
+    const [intro, setIntro] = useState<{ start: number; end: number }[]>([])
+    const episodeKey = media?.type === "tv" ? [media.id, media.seasonNumber, media.episodeNumber, Math.round(duration), media.playback.selectedSource?.url].join(":") : ""
+
+    useEffect(() => {
+        setIntro([])
+        if (!media || media.type !== "tv" || !/^\d+$/.test(media.id) || media.seasonNumber === undefined || media.episodeNumber === undefined || !Number.isFinite(duration) || duration <= 0) return
+        const controller = new AbortController()
+        const params = new URLSearchParams({ tmdb_id: media.id, season: String(media.seasonNumber), episode: String(media.episodeNumber), duration_ms: String(Math.round(duration * 1000)) })
+        fetch("https://api.theintrodb.org/v4/media?" + params, { signal: controller.signal })
+            .then(response => response.ok ? response.json() : null)
+            .then(data => {
+                if (controller.signal.aborted || !Array.isArray(data?.intro)) return
+                setIntro(data.intro.flatMap((segment: { start_ms?: unknown; end_ms?: unknown }) => {
+                    const start = segment.start_ms === null ? 0 : segment.start_ms
+                    const end = segment.end_ms
+                    return typeof start === "number" && typeof end === "number" && Number.isFinite(start) && Number.isFinite(end) && start >= 0 && end > start && end <= duration * 1000
+                        ? [{ start: start / 1000, end: end / 1000 }] : []
+                }))
+            })
+            .catch(() => {})
+        return () => controller.abort()
+    // The key includes episode identity and the selected video's duration.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [episodeKey])
+    const activeIntro = intro.find(segment => currentTime >= segment.start && currentTime < segment.end)
 
     const [showControls, setShowControls] = useState(true)
     const [isFullscreen, setIsFullscreen] = useState(false)
+    useEffect(() => {
+        const syncFullscreen = () => setIsFullscreen(document.fullscreenElement === containerRef.current)
+        document.addEventListener("fullscreenchange", syncFullscreen)
+        return () => document.removeEventListener("fullscreenchange", syncFullscreen)
+    }, [])
     const [showAutoplay, setShowAutoplay] = useState(false)
     const [isPiP, setIsPiP] = useState(false)
     const [playbackRate, setPlaybackRate] = useState(1)
@@ -63,6 +95,19 @@ export function MediaPlayer() {
     const controlsTimeoutRef = useRef<number | null>(null)
 
     const selectedSource = media?.playback.selectedSource
+    const embeddedIndex = selectedSubtitle?.url.startsWith("embedded:") ? Number(selectedSubtitle.url.slice(9)) : -1
+    useEffect(() => {
+        const hls = hlsRef.current
+        if (hls) {
+            hls.subtitleTrack = embeddedIndex
+            hls.subtitleDisplay = embeddedIndex >= 0
+        } else if (videoRef.current) {
+            Array.from(videoRef.current.textTracks).forEach((track, i) => {
+                if (track.kind === "subtitles" || track.kind === "captions")
+                    track.mode = i === embeddedIndex ? "showing" : "disabled"
+            })
+        }
+    }, [embeddedIndex, selectedSource])
 
     // Initialize HLS or Native Video
     useEffect(() => {
@@ -79,87 +124,115 @@ export function MediaPlayer() {
         setCurrentAudioTrack(-1)
         userPickedAudioRef.current = false
 
-        if (selectedSource.type === "hls") {
-            if (Hls.isSupported()) {
-                const hls = new Hls({
-                    enableWorker: true,
-                    lowLatencyMode: false,
-                })
-                hls.loadSource(selectedSource.url)
-                hls.attachMedia(video)
-                hlsRef.current = hls
+        let cancelled = false
+        setEmbedded([])
+        const nativeTracks = () => {
+            if (cancelled || hlsRef.current) return
+            setEmbedded(Array.from(video.textTracks).flatMap((track, i) => {
+                if (!["subtitles", "captions"].includes(track.kind)) return []
+                track.mode = "disabled"
+                return [{url: "embedded:" + i, language: track.language, label: track.label || track.language, format: "vtt" as const}]
+            }))
+        }
+        video.textTracks.addEventListener("addtrack", nativeTracks)
+        async function initializeSource(video: HTMLVideoElement, source: NormalizedSource) {
+            if (source.type === "hls") {
+                const { default: Hls } = await import("hls.js")
+                if (cancelled) return
+                if (Hls.isSupported()) {
+                    const hls = new Hls({
+                        enableWorker: true,
+                        lowLatencyMode: false,
+                    })
+                    hls.loadSource(source.url)
+                    hls.attachMedia(video)
+                    hlsRef.current = hls
+                    hls.subtitleDisplay = false
+                    hls.on(Hls.Events.SUBTITLE_TRACKS_UPDATED, () => {
+                        if (cancelled) return
+                        setEmbedded(hls.subtitleTracks.map((track, index) => ({
+                            url: "embedded:" + index, label: track.name || track.lang || "Subtitle",
+                            language: track.lang, format: "vtt",
+                        })))
+                    })
 
-                const syncAudioTracks = () => {
-                    const tracks = hls.audioTracks.map((track, index) => ({
-                        index,
-                        label: track.name || track.lang || `Audio ${index + 1}`,
-                        lang: track.lang,
-                    }))
-                    setHlsAudioTracks(tracks)
-                    if (!userPickedAudioRef.current && media?.originalLanguage) {
-                        const preferredIdx = findOriginalAudioTrackIndex(hls.audioTracks, media.originalLanguage)
-                        if (preferredIdx >= 0 && hls.audioTrack !== preferredIdx) {
-                            hls.audioTrack = preferredIdx
-                            setCurrentAudioTrack(preferredIdx)
+                    const syncAudioTracks = () => {
+                        const tracks = hls.audioTracks.map((track, index) => ({
+                            index,
+                            label: track.name || track.lang || `Audio ${index + 1}`,
+                            lang: track.lang,
+                        }))
+                        setHlsAudioTracks(tracks)
+                        if (!userPickedAudioRef.current && media?.originalLanguage) {
+                            const preferredIdx = findOriginalAudioTrackIndex(hls.audioTracks, media.originalLanguage)
+                            if (preferredIdx >= 0 && hls.audioTrack !== preferredIdx) {
+                                hls.audioTrack = preferredIdx
+                                setCurrentAudioTrack(preferredIdx)
+                                return
+                            }
+                        }
+                        setCurrentAudioTrack(hls.audioTrack)
+                    }
+
+                    hls.on(Hls.Events.MANIFEST_PARSED, () => {
+                        if (pendingResumeTimeRef.current !== null) {
+                            video.currentTime = pendingResumeTimeRef.current
+                            pendingResumeTimeRef.current = null
+                        }
+                        if (isPlaying) video.play().catch(() => setIsPlaying(false))
+                        const levels = hls.levels.map((level, index) => ({
+                            index,
+                            height: level.height,
+                            label: `${level.height}p`,
+                        }))
+
+                        setQualities(levels)
+                        syncAudioTracks()
+                        setIsLoading(false)
+                    })
+
+                    hls.on(Hls.Events.AUDIO_TRACKS_UPDATED, syncAudioTracks)
+                    hls.on(Hls.Events.AUDIO_TRACK_SWITCHED, (_, data) => {
+                        setCurrentAudioTrack(data.id)
+                    })
+
+                    let recovered = false
+                    hls.on(Hls.Events.ERROR, (_, data) => {
+                        if (!data.fatal) return
+                        if (data.type === Hls.ErrorTypes.MEDIA_ERROR && !recovered) {
+                            recovered = true
+                            hls.recoverMediaError()
                             return
                         }
-                    }
-                    setCurrentAudioTrack(hls.audioTrack)
+                        const allSources = media?.playback.sources ?? []
+                        const currentIdx = allSources.findIndex((s) => s.url === source.url)
+                        const nextSource = currentIdx >= 0 ? allSources[currentIdx + 1] : undefined
+                        if (nextSource) {
+                            selectSource(nextSource)
+                            return
+                        }
+                        setError(`HLS Fatal Error: ${data.type}`)
+                    })
+                } else if (video.canPlayType("application/vnd.apple.mpegurl")) {
+                    video.src = source.url
                 }
-
-                hls.on(Hls.Events.MANIFEST_PARSED, () => {
-                    if (pendingResumeTimeRef.current !== null) {
-                        video.currentTime = pendingResumeTimeRef.current
-                        pendingResumeTimeRef.current = null
-                    }
-                    if (isPlaying) video.play().catch(() => setIsPlaying(false))
-                    const levels = hls.levels.map((level, index) => ({
-                        index,
-                        height: level.height,
-                        label: `${level.height}p`,
-                    }))
-
-                    setQualities(levels)
-                    syncAudioTracks()
-                    setIsLoading(false)
-                })
-
-                hls.on(Hls.Events.AUDIO_TRACKS_UPDATED, syncAudioTracks)
-                hls.on(Hls.Events.AUDIO_TRACK_SWITCHED, (_, data) => {
-                    setCurrentAudioTrack(data.id)
-                })
-
-                let recovered = false
-                hls.on(Hls.Events.ERROR, (_, data) => {
-                    if (!data.fatal) return
-                    if (data.type === Hls.ErrorTypes.MEDIA_ERROR && !recovered) {
-                        recovered = true
-                        hls.recoverMediaError()
-                        return
-                    }
-                    const allSources = media?.playback.sources ?? []
-                    const currentIdx = allSources.findIndex((s) => s.url === selectedSource.url)
-                    const nextSource = currentIdx >= 0 ? allSources[currentIdx + 1] : undefined
-                    if (nextSource) {
-                        selectSource(nextSource)
-                        return
-                    }
-                    setError(`HLS Fatal Error: ${data.type}`)
-                })
-            } else if (video.canPlayType("application/vnd.apple.mpegurl")) {
-                video.src = selectedSource.url
+            } else {
+                video.src = source.url
             }
-        } else {
-            video.src = selectedSource.url
         }
+        void initializeSource(video, selectedSource).catch(() => {
+            if (!cancelled) { setIsLoading(false); setError("Unable to initialize video player") }
+        })
 
         return () => {
+            cancelled = true
+            video.textTracks.removeEventListener("addtrack", nativeTracks)
             if (hlsRef.current) {
                 hlsRef.current.destroy()
                 hlsRef.current = null
             }
         }
-    }, [selectedSource, setError, setIsLoading, setIsPlaying])
+    }, [selectedSource, setError, setIsLoading, setIsPlaying, setEmbedded])
 
     useEffect(() => {
         if (videoRef.current) {
@@ -237,7 +310,7 @@ export function MediaPlayer() {
     const handleMouseMove = () => {
         setShowControls(true)
         if (controlsTimeoutRef.current) clearTimeout(controlsTimeoutRef.current)
-        controlsTimeoutRef.current = setTimeout(() => setShowControls(false), 3000)
+        controlsTimeoutRef.current = window.setTimeout(() => setShowControls(false), 3000)
     }
 
     const togglePlay = () => setIsPlaying(!isPlaying)
@@ -292,14 +365,13 @@ export function MediaPlayer() {
         }
     }
 
-    const toggleFullscreen = () => {
+    const toggleFullscreen = async () => {
         if (!containerRef.current) return
-        if (!document.fullscreenElement) {
-            containerRef.current.requestFullscreen()
-            setIsFullscreen(true)
-        } else {
-            document.exitFullscreen()
-            setIsFullscreen(false)
+        try {
+            if (!document.fullscreenElement) await containerRef.current.requestFullscreen()
+            else await document.exitFullscreen()
+        } catch (error) {
+            console.error("Fullscreen failed:", error)
         }
     }
 
@@ -316,12 +388,13 @@ export function MediaPlayer() {
         )
 
     return (
-        <div ref={containerRef} className="group relative h-screen w-full overflow-hidden" onMouseMove={handleMouseMove} onMouseLeave={() => setShowControls(false)}>
+        <div ref={containerRef} className="group relative h-dvh w-full overflow-hidden bg-black" onMouseMove={handleMouseMove} onMouseLeave={() => setShowControls(false)}>
             <video
                 ref={videoRef}
-                className="h-full w-full"
+                className="absolute inset-0 h-full w-full object-cover"
                 onTimeUpdate={handleTimeUpdate}
                 onLoadedMetadata={handleLoadedMetadata}
+                onDurationChange={event => setDuration(event.currentTarget.duration)}
                 onEnded={handleEnded}
                 onWaiting={() => setIsLoading(true)}
                 onPlaying={() => setIsLoading(false)}
@@ -332,7 +405,12 @@ export function MediaPlayer() {
                 playsInline
             />
 
-            {selectedSubtitle && <CustomSubtitles url={selectedSubtitle.url} currentTime={currentTime} />}
+            {cues && <CustomSubtitles cues={cues} currentTime={currentTime - audioShift} />}
+            {activeIntro && (
+                <button type="button" onClick={() => handleSeek([activeIntro.end])} className="absolute right-6 bottom-28 z-30 rounded-md border border-white/70 bg-black/75 px-5 py-3 text-sm font-semibold text-white hover:bg-white hover:text-black focus-visible:outline-2 focus-visible:outline-white">
+                    {t("controls.skipIntro", { defaultValue: "Skip Intro" })}
+                </button>
+            )}
 
             {isLoading && !isPlaying && (
                 <div className="absolute inset-0 flex items-center justify-center bg-black/20 backdrop-blur-[2px]">
@@ -369,7 +447,7 @@ export function MediaPlayer() {
                 onVolumeChange={handleVolumeChange}
                 onToggleFullscreen={toggleFullscreen}
                 show={showControls || !isPlaying}
-                ref={containerRef}
+                ref={settingsRef}
                 isPiP={isPiP}
                 onTogglePiP={togglePictureInPicture}
                 playbackRate={playbackRate}

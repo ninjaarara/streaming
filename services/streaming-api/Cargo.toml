@@ -21,17 +21,16 @@ reqwest = { version = "0.12", default-features = false, features = ["json", "rus
 url = "2"
 argon2 = { version = "0.5", features = ["std"] }
 lettre = { version = "0.11", default-features = false, features = ["smtp-transport", "builder", "rustls-tls"] }
-chrono = { version = "0.4", features = ["serde"] }
 sha2 = "0.10"
 ring = "0.17"
 base64 = "0.22"
-prometheus = "0.13"
+prometheus = { version = "0.14", default-features = false }
 urlencoding = "2"
 regex = "1"
 
 encoding_rs = "0.8"
 futures-util = "0.3"
 
-zip = { version = "2", default-features = false, features = ["deflate"] }
+zip = { version = "9.10", default-features = false, features = ["deflate"] }
 chardetng = "0.1"
 rar-reader = "0.1.0"

@@ -40,7 +40,7 @@ export function AppSettingsProvider({ children }: { children: React.ReactNode })
     const [showSearch, setShowSearch] = usePersistentState<boolean>("app.showSearch", false)
     const [autoplayNext, setAutoplayNext] = usePersistentState<boolean>("app.autoplayNext", true)
 
-    const [tmdbApiKey, setTmdbApiKey] = usePersistentState<string>("app.tmdbApiKey", import.meta.env.VITE_TMDB_API_KEY)
+    const [tmdbApiKey, setTmdbApiKey] = usePersistentState<string>(standalone ? "app.tmdbApiKey" : "app.customTmdbApiKey", import.meta.env.VITE_TMDB_API_KEY)
 
     const tmdbOptions = useMemo<TMDBOptions>(
         () => ({

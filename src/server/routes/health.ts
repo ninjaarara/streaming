@@ -10,7 +10,7 @@ export async function registerHealthRoutes(app: FastifyInstance) {
 
     if (process.env.NODE_ENV === "development" && process.argv.includes("--dev")) {
         app.get("/api/debug", async () => {
-            return app.config
+            return { mode: "development", standalone: app.config.VITE_STANDALONE }
         })
     }
 }

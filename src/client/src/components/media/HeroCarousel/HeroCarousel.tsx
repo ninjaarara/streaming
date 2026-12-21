@@ -112,6 +112,7 @@ export function HeroCarousel({ tmdb, fetcher, cacheKey }: { tmdb: TMDB; fetcher:
                                         <picture className="block h-full w-full">
                                             <source media="(max-width: 767px)" srcSet={resizeTmdbImage(slide.image, "w780")} />
                                             <img
+                                                crossOrigin="anonymous"
                                                 src={resizeTmdbImage(slide.image, "w1280")}
                                                 alt=""
                                                 fetchPriority={isActive ? "high" : "low"}
@@ -129,6 +130,7 @@ export function HeroCarousel({ tmdb, fetcher, cacheKey }: { tmdb: TMDB; fetcher:
                                                 (slide.logo ? (
                                                     <img
                                                         className="max-h-34 max-w-[50vw] sm:max-w-140"
+                                                        crossOrigin="anonymous"
                                                         src={resizeTmdbImage(slide.logo, "w500")}
                                                         srcSet={tmdbImageSrcSet(slide.logo, [300, 500])}
                                                         sizes="(max-width: 639px) 50vw, 560px"
