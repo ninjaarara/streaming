@@ -116,5 +116,9 @@
         "global": "글로벌",
         "noneNow": "이 지역의 확인된 극장 개봉작이 아직 없습니다.",
         "noneUpcoming": "이 지역의 예정된 극장 개봉작이 없습니다."
-    }
+    },
+    "seasonalChristmas": "크리스마스 추천",
+    "seasonalChristmasSub": "탐색할 크리스마스 영화",
+    "seasonalNewYear": "새해 추천",
+    "seasonalNewYearSub": "따뜻한 영화와 함께 새해를 맞이하세요"
 }

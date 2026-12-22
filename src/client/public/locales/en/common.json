@@ -116,5 +116,9 @@
         "global": "Global",
         "noneNow": "No verified theatrical releases for this region yet.",
         "noneUpcoming": "No upcoming theatrical releases for this region."
-    }
+    },
+    "seasonalChristmas": "Christmas Picks",
+    "seasonalChristmasSub": "Christmas movies to explore",
+    "seasonalNewYear": "New Year Picks",
+    "seasonalNewYearSub": "Celebrate the new year with feel-good movies"
 }

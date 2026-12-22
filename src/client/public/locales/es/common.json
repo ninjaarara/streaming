@@ -116,5 +116,9 @@
         "global": "Global",
         "noneNow": "Aún no hay estrenos verificados para esta región.",
         "noneUpcoming": "No hay próximos estrenos para esta región."
-    }
+    },
+    "seasonalChristmas": "Selección navideña",
+    "seasonalChristmasSub": "Películas navideñas para explorar",
+    "seasonalNewYear": "Selección de Año Nuevo",
+    "seasonalNewYearSub": "Celebra el año nuevo con películas reconfortantes"
 }

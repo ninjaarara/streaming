@@ -117,20 +117,30 @@ function HomeContent({ scope, shared, standalone, tmdbApiKey }: { scope: string;
     const [trendingTab, setTrendingTab] = useState<"movie" | "tv" | "anime">("movie")
     const seasonalPick = useMemo(() => {
         const pick = getActiveSeasonalPick()
-        if (!pick || !i18n.language.startsWith("id")) return pick
-        const labels = {
-            christmas: ["Pilihan Natal", "Film untuk menemani suasana Natal"],
-            "new-year": ["Pilihan Tahun Baru", `Sambut ${pick.year} dengan film penuh keceriaan`],
-            ramadan: ["Pilihan Ramadan", "Kisah inspiratif untuk seluruh keluarga"],
-            eid: ["Pilihan Lebaran", "Film hangat untuk merayakan Idulfitri"],
-            valentines: ["Pilihan Valentine", "Kisah cinta untuk hari kasih sayang"],
-            "lunar-new-year": ["Pilihan Imlek", "Film Asia untuk menyambut tahun baru"],
-            "independence-day": ["Pilihan Hari Kemerdekaan", "Rayakan kemerdekaan dengan sinema Indonesia"],
-            halloween: ["Pilihan Halloween", "Horor dan thriller untuk malam Halloween"],
+        if (!pick) return pick
+        if (i18n.language.startsWith("id")) {
+            const labels = {
+                christmas: ["Pilihan Natal", "Film untuk menemani suasana Natal"],
+                "new-year": ["Pilihan Tahun Baru", `Sambut ${pick.year} dengan film penuh keceriaan`],
+                ramadan: ["Pilihan Ramadan", "Kisah inspiratif untuk seluruh keluarga"],
+                eid: ["Pilihan Lebaran", "Film hangat untuk merayakan Idulfitri"],
+                valentines: ["Pilihan Valentine", "Kisah cinta untuk hari kasih sayang"],
+                "lunar-new-year": ["Pilihan Imlek", "Film Asia untuk menyambut tahun baru"],
+                "independence-day": ["Pilihan Hari Kemerdekaan", "Rayakan kemerdekaan dengan sinema Indonesia"],
+                halloween: ["Pilihan Halloween", "Horor dan thriller untuk malam Halloween"],
+            }
+            const [title, subtitle] = labels[pick.id]
+            return { ...pick, title, subtitle }
         }
-        const [title, subtitle] = labels[pick.id]
-        return { ...pick, title, subtitle }
-    }, [today, i18n.language])
+        // Other locales: translated when available, English default otherwise.
+        const keyMap = {
+            christmas: "seasonalChristmas", "new-year": "seasonalNewYear", ramadan: "seasonalRamadan",
+            eid: "seasonalEid", valentines: "seasonalValentines", "lunar-new-year": "seasonalLunarNewYear",
+            "independence-day": "seasonalIndependenceDay", halloween: "seasonalHalloween",
+        }
+        const key = keyMap[pick.id]
+        return key ? { ...pick, title: t(key, pick.title), subtitle: t(`${key}Sub`, pick.subtitle) } : pick
+    }, [today, i18n.language, t])
 
     const fetchHero = useCallback(() => catalog.read(data => [data.movies, data.tv], () => Promise.all([tmdb.movie_lists.now_playing(), tmdb.tv_lists.popular()])), [catalog, tmdb])
     const fetchSeasonalPicks = useCallback(

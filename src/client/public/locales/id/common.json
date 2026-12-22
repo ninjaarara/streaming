@@ -116,5 +116,9 @@
     "selectGenre": "Pilih Genre",
     "genreMovies": "Film {{genre}}",
     "genreShows": "Serial {{genre}}",
-    "genreAnime": "Anime {{genre}}"
+    "genreAnime": "Anime {{genre}}",
+    "seasonalChristmas": "Pilihan Natal",
+    "seasonalChristmasSub": "Film Natal untuk dijelajahi",
+    "seasonalNewYear": "Pilihan Tahun Baru",
+    "seasonalNewYearSub": "Rayakan tahun baru dengan film yang menghibur"
 }

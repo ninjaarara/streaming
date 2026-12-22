@@ -116,5 +116,9 @@
         "global": "Global",
         "noneNow": "Noch keine bestätigten Kinostarts für diese Region.",
         "noneUpcoming": "Keine bevorstehenden Kinostarts für diese Region."
-    }
+    },
+    "seasonalChristmas": "Weihnachtsauswahl",
+    "seasonalChristmasSub": "Weihnachtsfilme zum Entdecken",
+    "seasonalNewYear": "Neujahrsauswahl",
+    "seasonalNewYearSub": "Feiere das neue Jahr mit Feel-Good-Filmen"
 }

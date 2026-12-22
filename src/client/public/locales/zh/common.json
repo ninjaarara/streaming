@@ -116,5 +116,9 @@
         "global": "全球",
         "noneNow": "该地区暂无已确认的影院上映影片。",
         "noneUpcoming": "该地区暂无即将上映的影片。"
-    }
+    },
+    "seasonalChristmas": "圣诞精选",
+    "seasonalChristmasSub": "探索圣诞电影",
+    "seasonalNewYear": "新年精选",
+    "seasonalNewYearSub": "用治愈电影迎接新年"
 }
