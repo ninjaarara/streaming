@@ -2,11 +2,13 @@ import { TMDB } from "@lorenzopant/tmdb"
 
 export const tmdbService = {
     getMovieDetails: async (tmdb: TMDB, id: string) => {
-        return await tmdb.movies.details({ movie_id: parseInt(id) })
+        const params = { movie_id: parseInt(id), append_to_response: "images", include_image_language: "en,null,id" }
+        return await tmdb.movies.details(params as unknown as Parameters<TMDB["movies"]["details"]>[0])
     },
 
     getTvDetails: async (tmdb: TMDB, id: string) => {
-        return await tmdb.tv_series.details({ series_id: parseInt(id) })
+        const params = { series_id: parseInt(id), append_to_response: "images", include_image_language: "en,null,id" }
+        return await tmdb.tv_series.details(params as unknown as Parameters<TMDB["tv_series"]["details"]>[0])
     },
 
     getEpisodeDetails: async (tmdb: TMDB, showId: string, season: number, episode: number) => {

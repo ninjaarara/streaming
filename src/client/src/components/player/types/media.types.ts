@@ -13,6 +13,7 @@ export interface UnifiedMedia {
     backdropUrl: string
 
     rating?: number
+    logoUrl?: string
 
     releaseDate?: string
     originalLanguage?: string

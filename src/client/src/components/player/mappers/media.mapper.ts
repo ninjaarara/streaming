@@ -3,6 +3,7 @@ import type { UnifiedMedia } from "../types/media.types"
 import type { PlaybackBundle } from "../types/player.types"
 
 export function mapMovieToUnified(movie: MovieDetails, playback: PlaybackBundle): UnifiedMedia {
+    const extra = movie as unknown as { images?: { logos?: { file_path: string | null; iso_639_1?: string | null }[] } }
     return {
         id: movie.id.toString(),
         type: "movie",
@@ -13,12 +14,14 @@ export function mapMovieToUnified(movie: MovieDetails, playback: PlaybackBundle)
         releaseDate: movie.release_date,
         originalLanguage: movie.original_language,
         rating: movie.vote_average,
+        logoUrl: (extra.images?.logos ?? []).find(l => l.file_path)?.file_path,
         runtime: movie.runtime,
         playback,
     }
 }
 
 export function mapTvEpisodeToUnified(show: TVSeriesDetails, episode: TVEpisode, playback: PlaybackBundle): UnifiedMedia {
+    const extra = show as unknown as { images?: { logos?: { file_path: string | null; iso_639_1?: string | null }[] } }
     return {
         id: show.id.toString(),
         type: "tv",
@@ -29,6 +32,7 @@ export function mapTvEpisodeToUnified(show: TVSeriesDetails, episode: TVEpisode,
         releaseDate: episode.air_date,
         originalLanguage: show.original_language,
         rating: show.vote_average,
+        logoUrl: (extra.images?.logos ?? []).find(l => l.file_path)?.file_path,
         seasonNumber: episode.season_number,
         episodeNumber: episode.episode_number,
         episodeTitle: episode.name,

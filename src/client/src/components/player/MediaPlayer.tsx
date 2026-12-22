@@ -487,14 +487,22 @@ export function MediaPlayer() {
             {!isPlaying && !isLoading && media && duration > 0 && (
                 <div className="pointer-events-none absolute inset-x-0 bottom-16 z-20 hidden sm:block">
                     <div className="max-w-xl px-6 pb-2 sm:px-24">
-                        <h2 className="text-2xl font-bold text-white drop-shadow-lg sm:text-3xl">
-                            {media.title}
-                            {media.type === "tv" && media.seasonNumber != null && (
-                                <span className="ml-2 align-middle text-base font-medium text-zinc-300">
-                                    S{media.seasonNumber}·E{media.episodeNumber}
-                                </span>
-                            )}
-                        </h2>
+                        {media.logoUrl ? (
+                            <img
+                                src={media.logoUrl.startsWith("http") ? media.logoUrl : `https://image.tmdb.org/t/p/w500${media.logoUrl}`}
+                                alt={media.title}
+                                className="max-h-24 max-w-[320px] object-contain object-left drop-shadow-lg"
+                            />
+                        ) : (
+                            <h2 className="text-2xl font-bold text-white drop-shadow-lg sm:text-3xl">
+                                {media.title}
+                                {media.type === "tv" && media.seasonNumber != null && (
+                                    <span className="ml-2 align-middle text-base font-medium text-zinc-300">
+                                        S{media.seasonNumber}·E{media.episodeNumber}
+                                    </span>
+                                )}
+                            </h2>
+                        )}
                         <div className="mt-1.5 flex items-center gap-2 text-sm text-zinc-300">
                             {media.releaseDate && <span>{new Date(media.releaseDate).getFullYear()}</span>}
                             {media.runtime ? <span>· {Math.floor(media.runtime / 60)}h {media.runtime % 60}m</span> : null}
