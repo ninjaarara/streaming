@@ -94,5 +94,27 @@
     "selectGenre": "Select Genre",
     "genreMovies": "{{genre}} Movies",
     "genreShows": "{{genre}} Shows",
-    "genreAnime": "{{genre}} Anime"
+    "genreAnime": "{{genre}} Anime",
+    "homeSections": {
+        "topMovies": "Top 10 Movies Today",
+        "topSeries": "Top 10 Series Today",
+        "topAnime": "Top 10 Anime Today",
+        "popularMovies": "Popular movies right now",
+        "popularSeries": "Popular series right now",
+        "popularAnime": "Popular anime right now",
+        "trending": "Trending",
+        "trendingDescription": "What people are watching right now",
+        "topRated": "Top Rated",
+        "topRatedDescription": "Critically acclaimed, audience approved",
+        "movies": "Movies",
+        "shows": "TV Shows",
+        "anime": "Anime",
+        "nowPlaying": "Now Playing",
+        "inTheaters": "Now playing in theaters",
+        "upcoming": "Upcoming Movies",
+        "comingSoon": "Coming soon to theaters",
+        "global": "Global",
+        "noneNow": "No verified theatrical releases for this region yet.",
+        "noneUpcoming": "No upcoming theatrical releases for this region."
+    }
 }
