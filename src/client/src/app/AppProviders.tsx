@@ -7,18 +7,23 @@ import { HistoryProvider } from "@/app/providers/history-provider"
 import { MediaDrawerProvider } from "@/components/media/drawer/providers/MediaDrawerProvider"
 import "@/app/i18n/i18n"
 import "lenis/dist/lenis.css"
-import { BrowserRouter } from "react-router-dom"
+import { createBrowserRouter, RouterProvider } from "react-router-dom"
+import { useMemo } from "react"
 
+// A data router (instead of plain BrowserRouter) exposes navigation state
+// (useNavigation / useRouterState) that the top progress bar relies on.
 export default function AppProviders({ children }: { children: ReactNode }) {
+    const router = useMemo(
+        () => createBrowserRouter([{ path: "*", element: <MediaDrawerProvider>{children}</MediaDrawerProvider> }]),
+        [children],
+    )
     return (
         <ThemeProvider defaultTheme="dark" storageKey="app-theme">
             <ColorThemeProvider>
                 <TooltipProvider delayDuration={150}>
                     <TMDBProvider>
                             <HistoryProvider>
-                                <BrowserRouter>
-                                    <MediaDrawerProvider>{children}</MediaDrawerProvider>
-                                </BrowserRouter>
+                                <RouterProvider router={router} />
                             </HistoryProvider>
                     </TMDBProvider>
                 </TooltipProvider>

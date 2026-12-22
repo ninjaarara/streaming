@@ -1,13 +1,13 @@
 import { useEffect, useState } from "react"
-import { unstable_useRouterState } from "react-router"
+import { useNavigation } from "react-router"
 
 // Indeterminate top progress bar shown while a navigation is in flight
 // (lazy route chunk still downloading / transition not committed yet).
 // Without it the previous page stays visible with no feedback, which reads
 // as "the site froze" on slow connections.
 export default function NavigationProgress() {
-    const state = unstable_useRouterState()
-    const pending = !!state.pending
+    const navigation = useNavigation()
+    const pending = navigation.state !== "idle"
     const [visible, setVisible] = useState(false)
 
     // Delay showing slightly so instant navigations (cached chunk) don't flash.
