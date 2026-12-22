@@ -160,7 +160,7 @@ export function PlayerSettings({
                         <TabsContent value="source" className="m-0 p-2">
                             {Object.entries(groupedSources).map(([provider, providerSources], groupIdx, allGroups) => (
                                 <div key={provider} className="mb-3 last:mb-0">
-                                    {allGroups.length > 1 && <div className="px-2 py-1 text-xs font-semibold tracking-wider text-zinc-500 uppercase">{provider}</div>}
+                                    {providerSources.length > 1 && <div className="px-2 py-1 text-xs font-semibold tracking-wider text-zinc-500 uppercase">{provider}</div>}
                                     <div className={allGroups.length > 1 ? "mt-1 space-y-1" : "space-y-1"}>
                                         {providerSources.map((source, idx) => {
                                             const isSelected = selectedSource === source

@@ -15,8 +15,9 @@ export function eligibleSubtitle(sub: NormalizedSubtitle, season?: number, episo
 
 export function subtitleLanguage(sub: NormalizedSubtitle) {
     const language = sub.language?.toLowerCase().split(/[-_]/)[0]
+    if (language === "in") return "id" // legacy ISO 639-1 code for Indonesian
     if (language && language !== "und") return language
-    return /\b(indonesian|bahasa indonesia)\b/i.test(sub.label) ? "id" : "und"
+    return /\b(indo(nesia|nesian)?|bahasa)\b/i.test(sub.label) ? "id" : "und"
 }
 
 export function languageKey(sub: NormalizedSubtitle) {

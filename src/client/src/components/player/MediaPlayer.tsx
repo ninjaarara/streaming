@@ -136,6 +136,10 @@ export function MediaPlayer() {
             }))
         }
         video.textTracks.addEventListener("addtrack", nativeTracks)
+        // Tracks can already exist before the listener attaches (e.g. some mp4
+        // containers load caption tracks with the manifest) — disable those too,
+        // otherwise browsers auto-show the first embedded track (Persian/English).
+        nativeTracks()
         async function initializeSource(video: HTMLVideoElement, source: NormalizedSource) {
             if (source.type === "hls") {
                 const { default: Hls } = await import("hls.js")

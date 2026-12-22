@@ -41,10 +41,13 @@ export function getPreferredSource(sources: NormalizedSource[], originalLanguage
     const origCode = (originalLanguage || "").toLowerCase().split("-")[0]
     const isIndianTitle = INDIAN_ISO_CODES.has(origCode)
 
-    // 1. Always prioritize LK21 (Original audio + synced Sub Indo) first for non-Japanese titles
+    // 1. LK21 (Original audio + synced Sub Indo) is preferred only when its own
+    //    quality is decent — its streams are often low-res CAM rips that stall;
+    //    otherwise the viewer starts on a dead/bad server while a healthy 1080p
+    //    source exists.
     if (origCode !== "ja") {
         const lk21 = sources.find(isLk21SubIndoSource)
-        if (lk21) return lk21
+        if (lk21 && qualityScore(lk21.quality) >= 720) return lk21
     }
 
     // 2. For non-Indian titles, never start with Indian-dubbed streams if any other stream exists
