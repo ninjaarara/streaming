@@ -33,13 +33,5 @@ export async function buildApp() {
         return reply.html()
     })
 
-    // The PWA service worker's navigateFallback requests /index.html directly;
-    // serving it like any other SPA route prevents stuck navigation on update.
-    app.get("/index.html", (request, reply) => {
-        reply.header("Cache-Control", "private, no-store")
-        ensureSessionCookie(request, reply)
-        return reply.html()
-    })
-
     return app
 }

@@ -256,7 +256,10 @@ export default defineConfig({
                           // (stale-while-revalidate via autoUpdate below).
                           globPatterns: ["index.html", "**/*.{css,svg,ico,woff2}", "assets/index-*.js"],
 
-                          navigateFallback: "index.html",
+                          // "/" instead of "index.html" — the server answers "/" with the
+                          // SPA shell but literal /index.html returns 404, which made the
+                          // SW's navigateFallback fail and left visitors stuck.
+                          navigateFallback: "/",
 
                           cleanupOutdatedCaches: true,
 
