@@ -1,12 +1,15 @@
 import { useEffect, useRef, useState } from "react"
+import type React from "react"
 import type Hls from "hls.js"
 import { usePlayerState } from "./hooks/usePlayerState"
 import { formatTime } from "./utils/time"
 
-// Seek-bar hover preview: a hidden muted <video> on the same source seeks to the
-// hovered timestamp and paints the frame into a small canvas (YouTube-style).
-// The second Hls instance loads only the segment around the target position.
-export function SeekPreview({ src, time, duration }: { src: string; time: number; duration: number }) {
+// Seek-bar hover preview. Two sources of frames, cheapest first:
+// 1. Client-side thumbnail cache — frames grabbed from the main video while
+//    watching (zero extra bandwidth) — instant when available.
+// 2. A hidden muted <video> on the same source seeks to the hovered timestamp
+//    and paints the frame into a small canvas (only when no cached frame).
+export function SeekPreview({ src, time, duration, thumbnails }: { src: string; time: number; duration: number; thumbnails?: React.RefObject<Map<number, string>> }) {
     const { media } = usePlayerState()
     const videoRef = useRef<HTMLVideoElement | null>(null)
     const canvasRef = useRef<HTMLCanvasElement | null>(null)
@@ -17,6 +20,46 @@ export function SeekPreview({ src, time, duration }: { src: string; time: number
 
     useEffect(() => {
         pendingTime.current = time
+        const canvas = canvasRef.current
+
+        // 1) Cached frame from the main video — instant, no network.
+        const findThumb = (target: number): { at: number; url: string } | undefined => {
+            const map = thumbnails?.current
+            if (!map || map.size === 0) return undefined
+            let best: { at: number; url: string } | undefined
+            let bestDist = Infinity
+            for (const [at, url] of map) {
+                const dist = Math.abs(at - target)
+                if (dist < bestDist) { bestDist = dist; best = { at, url } }
+            }
+            return bestDist <= 12 ? best : undefined
+        }
+        const paintThumb = (url: string) => {
+            if (!canvas) return
+            const img = new Image()
+            img.onload = () => {
+                if (!canvasRef.current) return
+                canvas.width = 160
+                canvas.height = Math.round((160 * img.height) / img.width)
+                const ctx = canvas.getContext("2d")
+                if (!ctx) return
+                ctx.drawImage(img, 0, 0, canvas.width, canvas.height)
+                paintedRef.current = true
+                setReady(true)
+                setFailed(false)
+            }
+            img.src = url
+        }
+        const clampedNow = Math.max(0.5, Math.min(duration - 1, time))
+        const thumb = findThumb(clampedNow)
+        if (thumb) {
+            paintThumb(thumb.url)
+            return
+        }
+
+        // 2) Live seek on the hidden video — needs a segment download.
+        setReady(false)
+        paintedRef.current = false
         const video = videoRef.current
         if (!video) return
         // Debounce seeks — a fast mouse sweep must not download every segment.

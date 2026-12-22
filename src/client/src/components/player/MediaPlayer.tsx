@@ -53,6 +53,9 @@ export function MediaPlayer() {
 
     const [showControls, setShowControls] = useState(true)
     const [screenLocked, setScreenLocked] = useState(false)
+    const thumbnailsRef = useRef<Map<number, string>>(new Map())
+    const thumbCanvasRef = useRef<HTMLCanvasElement | null>(null)
+    const lastThumbRef = useRef(0)
     const [isFullscreen, setIsFullscreen] = useState(false)
     useEffect(() => {
         const syncFullscreen = () => setIsFullscreen(document.fullscreenElement === containerRef.current)
@@ -129,6 +132,8 @@ export function MediaPlayer() {
 
         let cancelled = false
         setEmbedded([])
+        thumbnailsRef.current.clear()
+        lastThumbRef.current = 0
         const nativeTracks = () => {
             if (cancelled || hlsRef.current) return
             setEmbedded(Array.from(video.textTracks).flatMap((track, i) => {
@@ -364,6 +369,28 @@ export function MediaPlayer() {
                 lastSavedTimeRef.current = now
                 updateProgress(historyKey, now, dur)
             }
+            // Client-side thumbnail cache: grab a small frame from the main video
+            // every ~15s — already decoded, zero extra bandwidth. Hover previews
+            // use these instantly; untouched regions fall back to live-seek/backdrop.
+            const video = videoRef.current
+            if (video.readyState >= 2 && video.videoWidth > 0 && now - lastThumbRef.current >= 15) {
+                lastThumbRef.current = now
+                const thumbCanvas = thumbCanvasRef.current ??= document.createElement("canvas")
+                thumbCanvas.width = 160
+                thumbCanvas.height = Math.round((160 * video.videoHeight) / video.videoWidth)
+                const ctx = thumbCanvas.getContext("2d")
+                if (ctx) {
+                    try {
+                        ctx.drawImage(video, 0, 0, thumbCanvas.width, thumbCanvas.height)
+                        thumbnailsRef.current.set(now, thumbCanvas.toDataURL("image/jpeg", 0.5))
+                        // Keep memory bounded (~2h movie at 15s ≈ 480 frames).
+                        if (thumbnailsRef.current.size > 600) {
+                            const firstKey = thumbnailsRef.current.keys().next().value
+                            if (firstKey !== undefined) thumbnailsRef.current.delete(firstKey)
+                        }
+                    } catch { /* frame not paintable yet */ }
+                }
+            }
         }
     }
 
@@ -572,6 +599,7 @@ export function MediaPlayer() {
             <PlayerControls
                 isPlaying={isPlaying}
                 previewSourceUrl={media?.playback?.selectedSource?.url}
+                thumbnails={thumbnailsRef}
                 onDoubleClick={toggleFullscreen}
                 onWheel={(e: React.WheelEvent<HTMLDivElement>) => {
                     // scroll up = increase volume

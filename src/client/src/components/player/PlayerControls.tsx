@@ -28,6 +28,7 @@ interface PlayerControlsProps {
     onWheel: WheelEventHandler<HTMLDivElement>
     show: boolean
     ref: React.RefObject<HTMLDivElement | null>
+    thumbnails: React.RefObject<Map<number, string>>
     isPiP: boolean
     onTogglePiP: () => void
     playbackRate: number
@@ -68,6 +69,7 @@ export function PlayerControls({
     onDivClick,
     onWheel,
     ref,
+    thumbnails,
     isPiP,
     onTogglePiP,
     playbackRate,
@@ -168,7 +170,7 @@ export function PlayerControls({
                 >
                     {hover && previewSourceUrl && duration > 0 && (
                         <div style={{ left: hover.x }} className="absolute">
-                            <SeekPreview src={previewSourceUrl} time={hover.time} duration={duration} />
+                            <SeekPreview src={previewSourceUrl} time={hover.time} duration={duration} thumbnails={thumbnails} />
                         </div>
                     )}
                     <Slider
