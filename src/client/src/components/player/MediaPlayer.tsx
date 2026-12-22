@@ -183,7 +183,9 @@ export function MediaPlayer() {
                         if (pendingResumeTimeRef.current !== null) {
                             // Clamp to the new source's duration — providers report
                             // inconsistent runtimes, so resuming past the end resets to 00:00.
-                            const target = Number.isFinite(video.duration)
+                            // Note: many HLS manifests still report duration 0/NaN here —
+                            // only clamp when a real duration is known.
+                            const target = Number.isFinite(video.duration) && video.duration > 0
                                 ? Math.min(pendingResumeTimeRef.current, Math.max(0, video.duration - 10))
                                 : pendingResumeTimeRef.current
                             if (target > 1) video.currentTime = target
