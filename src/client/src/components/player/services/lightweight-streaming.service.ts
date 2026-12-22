@@ -12,6 +12,7 @@ type LightweightSubtitle = {
 
 type LightweightStream = {
     provider?: string
+    providerName?: string
     type?: string
     url: string
     language?: string | null
@@ -73,7 +74,7 @@ function mapPayloadToSourceResponse(payload: LightweightStreamPayload): SourceRe
             quality: extractQuality(stream),
             provider: {
                 id: "lightweight",
-                name: "Streaming Servers",
+                name: (stream.providerName || stream.provider || "Streaming Servers").trim(),
             },
             audioTracks: stream.language ? [{ language: stream.language, label: stream.language }] : [],
             subtitles: (stream.subtitles ?? payload.data?.subtitles ?? []).filter((sub) => Boolean(sub?.url)).map(mapSubtitle),

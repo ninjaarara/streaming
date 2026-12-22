@@ -93,6 +93,7 @@ export function MediaPlayer() {
     }, [historyKey, getProgress])
 
     const controlsTimeoutRef = useRef<number | null>(null)
+    const cleanupVideoListenersRef = useRef<(() => void) | null>(null)
 
     const selectedSource = media?.playback.selectedSource
     const embeddedIndex = selectedSubtitle?.url.startsWith("embedded:") ? Number(selectedSubtitle.url.slice(9)) : -1
@@ -180,13 +181,26 @@ export function MediaPlayer() {
                             pendingResumeTimeRef.current = null
                         }
                         if (isPlaying) video.play().catch(() => setIsPlaying(false))
-                        const levels = hls.levels.map((level, index) => ({
-                            index,
-                            height: level.height,
-                            label: `${level.height}p`,
-                        }))
+                        const levels = hls.levels
+                            .map((level, index) => ({
+                                index,
+                                height: level.height,
+                                label: level.height > 0
+                                    ? `${level.height}p`
+                                    : level.bitrate > 0
+                                        ? `${Math.round(level.bitrate / 1_000_000 * 10) / 10} Mbps`
+                                        : "",
+                            }))
+                            .filter((level) => level.label !== "")
+                        // Dedupe by label keeping the lowest index per quality.
+                        const seenLabels = new Set<string>()
+                        const uniqueLevels = levels.filter((level) => {
+                            if (seenLabels.has(level.label)) return false
+                            seenLabels.add(level.label)
+                            return true
+                        }).sort((a, b) => b.height - a.height || b.index - a.index)
 
-                        setQualities(levels)
+                        setQualities(uniqueLevels)
                         syncAudioTracks()
                         setIsLoading(false)
                     })
@@ -195,6 +209,28 @@ export function MediaPlayer() {
                     hls.on(Hls.Events.AUDIO_TRACK_SWITCHED, (_, data) => {
                         setCurrentAudioTrack(data.id)
                     })
+
+                    // Seek-stall watchdog: if the video keeps waiting 5s after a seek
+                    // (some embed CDNs drop segment requests), restart the loader.
+                    let stallNudge: number | undefined
+                    const onWaiting = () => {
+                        if (stallNudge) clearTimeout(stallNudge)
+                        stallNudge = window.setTimeout(() => {
+                            if (!video.paused && video.readyState < 3) {
+                                try { hls.startLoad() } catch { /* already loading */ }
+                            }
+                        }, 5000)
+                    }
+                    const onProgress = () => {
+                        if (stallNudge) { clearTimeout(stallNudge); stallNudge = undefined }
+                    }
+                    video.addEventListener("waiting", onWaiting)
+                    video.addEventListener("progress", onProgress)
+                    cleanupVideoListenersRef.current = () => {
+                        video.removeEventListener("waiting", onWaiting)
+                        video.removeEventListener("progress", onProgress)
+                        if (stallNudge) clearTimeout(stallNudge)
+                    }
 
                     let recovered = false
                     hls.on(Hls.Events.ERROR, (_, data) => {
@@ -227,6 +263,8 @@ export function MediaPlayer() {
         return () => {
             cancelled = true
             video.textTracks.removeEventListener("addtrack", nativeTracks)
+            cleanupVideoListenersRef.current?.()
+            cleanupVideoListenersRef.current = null
             if (hlsRef.current) {
                 hlsRef.current.destroy()
                 hlsRef.current = null
@@ -310,7 +348,7 @@ export function MediaPlayer() {
     const handleMouseMove = () => {
         setShowControls(true)
         if (controlsTimeoutRef.current) clearTimeout(controlsTimeoutRef.current)
-        controlsTimeoutRef.current = window.setTimeout(() => setShowControls(false), 3000)
+        controlsTimeoutRef.current = window.setTimeout(() => setShowControls(false), 5000)
     }
 
     const togglePlay = () => setIsPlaying(!isPlaying)

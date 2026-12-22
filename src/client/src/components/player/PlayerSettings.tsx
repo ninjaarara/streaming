@@ -138,10 +138,12 @@ export function PlayerSettings({
                             <Captions className="mr-2" />
                             {t("settings.tabs.subtitles")}
                         </TabsTrigger>
+                        {(hlsAudioTracks.length > 1 || (sources.some((s) => (s.audioTracks?.length ?? 0) > 1))) && (
                         <TabsTrigger value="audio">
                             <Volume2 className="mr-2" />
                             {t("settings.tabs.audio")}
                         </TabsTrigger>
+                        )}
 
                         <TabsTrigger value="quality">
                             <Clapperboard className="mr-2" />

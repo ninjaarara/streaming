@@ -79,5 +79,10 @@ export function subtitlesForSource(source: NormalizedSource | undefined, fallbac
 
 export function chooseSubtitle(source: NormalizedSource | undefined, fallback: NormalizedSubtitle[], preferredLanguage = "id"): NormalizedSubtitle | undefined {
     const candidates = subtitlesForSource(source, fallback).filter((sub) => !isTrailerSubtitle(sub) && sub.match !== "fps_mismatch")
-    return rankSubtitles(candidates, new Map(), 0, preferredLanguage.toLowerCase().split("-")[0])[0]
+    const preferred = preferredLanguage.toLowerCase().split("-")[0]
+    // Only default to a track the viewer can actually be expected to read:
+    // their preferred language, then Indonesian, then English. Never fall back
+    // to an arbitrary language (the old behavior surfaced Arabic/Malay first).
+    const acceptable = new Set([preferred, "id", "en"])
+    return rankSubtitles(candidates.filter((sub) => acceptable.has(subtitleLanguage(sub))), new Map(), 0, preferred)[0]
 }
