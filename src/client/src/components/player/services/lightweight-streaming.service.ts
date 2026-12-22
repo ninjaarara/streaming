@@ -68,13 +68,14 @@ function mapPayloadToSourceResponse(payload: LightweightStreamPayload): SourceRe
     })
     const sources: Source[] = rawStreams
         .filter((s) => Boolean(s?.url))
-        .map((stream) => ({
+        .map((stream, index) => ({
             url: resolveMediaUrl(stream.url),
             type: normalizeSourceType(stream.type, stream.url),
             quality: extractQuality(stream),
             provider: {
                 id: "lightweight",
-                name: (stream.providerName || stream.provider || "Streaming Servers").trim(),
+                // Hide upstream provider names from viewers — generic labels only.
+                name: `Server ${String.fromCharCode(65 + (index % 26))}`,
             },
             audioTracks: stream.language ? [{ language: stream.language, label: stream.language }] : [],
             subtitles: (stream.subtitles ?? payload.data?.subtitles ?? []).filter((sub) => Boolean(sub?.url)).map(mapSubtitle),
