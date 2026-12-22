@@ -10,7 +10,7 @@ export default function Disclaimer() {
             </div>
             <h1 className="text-3xl font-bold tracking-tight text-foreground">Disclaimer</h1>
             <p className="mt-4 text-sm leading-relaxed text-muted-foreground sm:text-base">
-                SuraWeb does not host, store, or upload any video files on its servers. All media content, subtitles, and metadata displayed on this platform are indexed and streamed from third-party providers. Users are solely responsible for ensuring their use complies with local laws and regulations.
+                SuraWeb is an entertainment platform intended for personal use only. All content availability, quality, and availability windows may vary and are provided on an as-is basis without warranty of any kind. Users are solely responsible for ensuring that their use of the platform complies with all applicable laws and regulations in their region.
             </p>
             <Button asChild className="mt-8">
                 <Link to="/">
