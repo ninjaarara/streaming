@@ -109,7 +109,10 @@ export function SeekPreview({ src, time, duration, thumbnails }: { src: string; 
         video.addEventListener("loadeddata", draw)
 
         const setup = async () => {
-            if (src.includes(".m3u8")) {
+            // Type flag is the source of truth — the service defaults non-plain
+            // URLs (proxied/signed, no ".m3u8" in path) to HLS.
+            const isHls = media?.playback.selectedSource?.type === "hls" || src.includes(".m3u8")
+            if (isHls) {
                 const { default: HlsCtor } = await import("hls.js")
                 if (cancelled || !video) return
                 if (HlsCtor.isSupported()) {
