@@ -127,7 +127,9 @@ export function useSubtitleDurations(media: UnifiedMedia | null, duration: numbe
         const selectedSubtitle = !preferred || (burnedIn && !manual) ? undefined : manual
             ? subtitles.find(item => item.url === preferred.url)
             : subtitles.find(item => subtitleEndTimes.has(item.url) && subtitleLanguage(item) === subtitleLanguage(preferred))
-                ?? subtitles.find(item => subtitleEndTimes.has(item.url))
+                // Never fall back to an arbitrary first track (surfaced Arabic/Thai);
+                // only acceptable fallbacks are Indonesian or English tracks.
+                ?? subtitles.find(item => subtitleEndTimes.has(item.url) && ["id", "en"].includes(subtitleLanguage(item)))
         const original = selectedSubtitle ? tracks?.get(selectedSubtitle.url)?.cues : undefined
         const timing = selectedSubtitle && corrections.get(selectedSubtitle.url)
         const cues = timing ? original?.map(cue => ({

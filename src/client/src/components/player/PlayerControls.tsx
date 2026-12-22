@@ -133,8 +133,8 @@ export function PlayerControls({
             onDoubleClick={onDoubleClick}
             onWheel={onWheel}
         >
-            {/* Top Title & Episode Info Bar */}
-            <div className="pointer-events-none flex items-center justify-center px-24 pt-1 text-center">
+            {/* Top Title & Episode Info Bar — keep clear of the page back button on narrow screens */}
+            <div className="pointer-events-none flex items-center justify-center pl-28 pr-3 pt-1 text-center sm:px-24">
                 {media && (
                     <div className="max-w-xl truncate">
                         <p className="truncate text-sm font-semibold text-white drop-shadow-sm sm:text-base">{media.title}</p>
@@ -154,8 +154,8 @@ export function PlayerControls({
                     <Slider value={[currentTime]} max={duration} step={1} onValueChange={onSeek} className="cursor-pointer" />
                 </div>
 
-                <div className="flex items-center justify-between gap-4">
-                    <div className="flex items-center gap-2">
+                <div className="flex items-center justify-between gap-2 sm:gap-4">
+                    <div className="flex items-center gap-1 sm:gap-2">
                         <Button variant="ghost" size="icon" onClick={() => onSeek([Math.max(0, currentTime - 10)])} title={t("controls.back")}>
                             <Undo width={20} height={20} />
                         </Button>
@@ -168,7 +168,7 @@ export function PlayerControls({
                             <Redo width={20} height={20} />
                         </Button>
 
-                        <div className="ml-4 flex items-center gap-2">
+                        <div className="ml-2 hidden items-center gap-2 sm:ml-4 sm:flex">
                             <Button
                                 variant="ghost"
                                 size="icon"
@@ -184,7 +184,7 @@ export function PlayerControls({
                             </div>
                         </div>
 
-                        <div className="ml-4 text-sm font-medium text-white/90 tabular-nums">
+                        <div className="ml-2 hidden text-sm font-medium text-white/90 tabular-nums sm:ml-4 sm:block">
                             {formatTime(currentTime)} / {formatTime(duration)}
                         </div>
                     </div>
@@ -204,7 +204,7 @@ export function PlayerControls({
                             onAudioTrackChange={onAudioTrackChange}
                         />
 
-                        <Button variant="ghost" size="icon" onClick={onTogglePiP} className="text-white hover:bg-white/20" title={isPiP ? "Exit Picture in Picture" : "Picture in Picture"}>
+                        <Button variant="ghost" size="icon" onClick={onTogglePiP} className="hidden text-white hover:bg-white/20 sm:inline-flex" title={isPiP ? "Exit Picture in Picture" : "Picture in Picture"}>
                             {isPiP ? <PictureInPicture2 className="h-5 w-5" /> : <PictureInPicture className="h-5 w-5" />}
                         </Button>
 

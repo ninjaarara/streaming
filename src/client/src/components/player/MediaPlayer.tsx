@@ -181,7 +181,12 @@ export function MediaPlayer() {
 
                     hls.on(Hls.Events.MANIFEST_PARSED, () => {
                         if (pendingResumeTimeRef.current !== null) {
-                            video.currentTime = pendingResumeTimeRef.current
+                            // Clamp to the new source's duration — providers report
+                            // inconsistent runtimes, so resuming past the end resets to 00:00.
+                            const target = Number.isFinite(video.duration)
+                                ? Math.min(pendingResumeTimeRef.current, Math.max(0, video.duration - 10))
+                                : pendingResumeTimeRef.current
+                            if (target > 1) video.currentTime = target
                             pendingResumeTimeRef.current = null
                         }
                         if (isPlaying) video.play().catch(() => setIsPlaying(false))
@@ -207,6 +212,28 @@ export function MediaPlayer() {
                         setQualities(uniqueLevels)
                         syncAudioTracks()
                         setIsLoading(false)
+                    })
+
+                    // Some manifests report levels only after details load — refresh.
+                    hls.on(Hls.Events.LEVELS_UPDATED, () => {
+                        if (cancelled) return
+                        const levels = hls.levels
+                            .map((level, index) => ({
+                                index,
+                                height: level.height,
+                                label: level.height > 0
+                                    ? `${level.height}p`
+                                    : level.bitrate > 0
+                                        ? `${Math.round(level.bitrate / 1_000_000 * 10) / 10} Mbps`
+                                        : "",
+                            }))
+                            .filter((level) => level.label !== "")
+                        const seenLabels = new Set<string>()
+                        setQualities(levels.filter((level) => {
+                            if (seenLabels.has(level.label)) return false
+                            seenLabels.add(level.label)
+                            return true
+                        }).sort((a, b) => b.height - a.height || b.index - a.index))
                     })
 
                     hls.on(Hls.Events.AUDIO_TRACKS_UPDATED, syncAudioTracks)
@@ -433,7 +460,7 @@ export function MediaPlayer() {
         <div ref={containerRef} className="group relative h-dvh w-full overflow-hidden bg-black" onMouseMove={handleMouseMove} onMouseLeave={() => setShowControls(false)}>
             <video
                 ref={videoRef}
-                className="absolute inset-0 h-full w-full object-cover"
+                className="absolute inset-0 h-full w-full object-contain"
                 onTimeUpdate={handleTimeUpdate}
                 onLoadedMetadata={handleLoadedMetadata}
                 onDurationChange={event => setDuration(event.currentTarget.duration)}

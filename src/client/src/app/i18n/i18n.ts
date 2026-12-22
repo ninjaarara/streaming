@@ -7,10 +7,25 @@ import LanguageDetector from "i18next-browser-languagedetector"
 declare const __HOME_TRANSLATIONS__: Record<string, Record<string, object>>
 const resources = typeof __HOME_TRANSLATIONS__ === "undefined" ? {} : __HOME_TRANSLATIONS__
 
+// The user's language choice ("app.locale" persisted by Settings) must win over
+// browser detection on every reload — otherwise headings revert to English
+// while content language follows the setting (mixed-language UI).
+let persistedLocale: string | undefined
+try {
+    const stored = localStorage.getItem("app.locale")
+    const parsed = stored ? JSON.parse(stored) : undefined
+    if (typeof parsed === "string" && parsed) persistedLocale = parsed
+} catch {
+    // ignore malformed storage
+}
+
 i18n.use(HttpBackend)
     .use(LanguageDetector)
     .use(initReactI18next)
     .init({
+        // Synchronous: pass the persisted language straight into init instead of
+        // racing changeLanguage() against the async backend/detector.
+        lng: persistedLocale,
         fallbackLng: "en",
         resources,
         partialBundledLanguages: true,
@@ -25,18 +40,5 @@ i18n.use(HttpBackend)
         ns: ["common", "player", "settings", "footer", "header", "searchdialog", "watchhistory"],
         defaultNS: "common",
     })
-
-// The user's language choice ("app.locale" persisted by Settings) must win over
-// browser detection on every reload — otherwise headings revert to English
-// while content language follows the setting (mixed-language UI).
-try {
-    const stored = localStorage.getItem("app.locale")
-    const persisted = stored ? JSON.parse(stored) : undefined
-    if (typeof persisted === "string" && persisted && persisted !== i18n.language) {
-        void i18n.changeLanguage(persisted)
-    }
-} catch {
-    // ignore malformed storage
-}
 
 export default i18n

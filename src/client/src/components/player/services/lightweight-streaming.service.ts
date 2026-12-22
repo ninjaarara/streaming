@@ -99,13 +99,17 @@ function extractQuality(stream: LightweightStream): string {
 
 function mapPayloadToSourceResponse(payload: LightweightStreamPayload): SourceResponse {
     const rawStreams = payload.data?.streams ?? payload.data?.sources ?? []
-    const mapSubtitle = (sub: LightweightSubtitle): Subtitle => ({
-        url: resolveMediaUrl(sub.url),
-        label: `${sub.label || sub.language || "Subtitle"}${sub.releases?.[0] ? ` - ${sub.releases[0]}` : ""}`,
-        format: ((sub.format || "vtt").toLowerCase() as SubtitleFormat),
-        language: sub.language,
-        match: sub.match,
-    })
+    const mapSubtitle = (sub: LightweightSubtitle): Subtitle => {
+        // Drop low-quality release tokens from subtitle labels (e.g. " - HDCAM", "HQCAM", "HDTS") — noise only.
+        const release = sub.releases?.[0]?.replace(/\b(HQ|HD)?CAM(rip)?\b|\bHDTS\b|\bTS\b|\bCAM\b/gi, "").replace(/\s*[-–|/]\s*/g, " ").trim()
+        return {
+            url: resolveMediaUrl(sub.url),
+            label: `${sub.label || sub.language || "Subtitle"}${release ? ` - ${release}` : ""}`,
+            format: ((sub.format || "vtt").toLowerCase() as SubtitleFormat),
+            language: sub.language,
+            match: sub.match,
+        }
+    }
     const sources: Source[] = rawStreams
         .filter((s) => Boolean(s?.url))
         .map((stream, index) => ({
