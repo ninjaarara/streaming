@@ -482,6 +482,31 @@ export function MediaPlayer() {
             />
 
             {cues && <CustomSubtitles cues={cues} currentTime={currentTime - audioShift} />}
+
+            {/* Pause info overlay: title, meta and synopsis while paused (like Netflix) */}
+            {!isPlaying && !isLoading && media && duration > 0 && (
+                <div className="pointer-events-none absolute inset-x-0 bottom-16 z-20 hidden sm:block">
+                    <div className="max-w-xl px-6 pb-2 sm:px-24">
+                        <h2 className="text-2xl font-bold text-white drop-shadow-lg sm:text-3xl">
+                            {media.title}
+                            {media.type === "tv" && media.seasonNumber != null && (
+                                <span className="ml-2 align-middle text-base font-medium text-zinc-300">
+                                    S{media.seasonNumber}·E{media.episodeNumber}
+                                </span>
+                            )}
+                        </h2>
+                        <div className="mt-1.5 flex items-center gap-2 text-sm text-zinc-300">
+                            {media.releaseDate && <span>{new Date(media.releaseDate).getFullYear()}</span>}
+                            {media.runtime ? <span>· {Math.floor(media.runtime / 60)}h {media.runtime % 60}m</span> : null}
+                            {media.rating ? <span>· ★ {media.rating.toFixed(1)}</span> : null}
+                        </div>
+                        {media.overview && (
+                            <p className="mt-2 line-clamp-3 text-sm leading-relaxed text-zinc-200 drop-shadow">{media.overview}</p>
+                        )}
+                    </div>
+                </div>
+            )}
+
             {activeIntro && (
                 <button type="button" onClick={() => handleSeek([activeIntro.end])} className="absolute right-6 bottom-28 z-30 rounded-md border border-white/70 bg-black/75 px-5 py-3 text-sm font-semibold text-white hover:bg-white hover:text-black focus-visible:outline-2 focus-visible:outline-white">
                     {t("controls.skipIntro", { defaultValue: "Skip Intro" })}

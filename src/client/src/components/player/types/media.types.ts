@@ -12,6 +12,8 @@ export interface UnifiedMedia {
     posterUrl: string
     backdropUrl: string
 
+    rating?: number
+
     releaseDate?: string
     originalLanguage?: string
 
