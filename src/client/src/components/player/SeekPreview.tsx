@@ -19,13 +19,13 @@ export function SeekPreview({ src, time, duration }: { src: string; time: number
         // Debounce seeks — a fast mouse sweep must not download every segment.
         const t = window.setTimeout(() => {
             const clamped = Math.max(0.5, Math.min(duration - 1, pendingTime.current))
-            if (Math.abs(video.currentTime - clamped) < 1.5) return
+            if (Math.abs(video.currentTime - clamped) < 1.2) return
             paintedRef.current = false
             video.currentTime = clamped
             if (hlsRef.current) {
                 try { hlsRef.current.startLoad(clamped) } catch { /* already loading */ }
             }
-        }, 220)
+        }, 120)
         return () => window.clearTimeout(t)
     }, [time, duration])
 
