@@ -72,5 +72,20 @@
                 "a": "SuraWeb automatically checks multiple streaming providers and selects the best available original-audio stream for your title. If one source is slow or unavailable, you can switch to another source inside the player's Source tab."
             }
         }
-    }
+    },
+    "moviesTrending": "ट्रेंडिंग फ़िल्में",
+    "moviesPopular": "लोकप्रिय फ़िल्में",
+    "moviesTopRated": "शीर्ष रेटिंग वाली फ़िल्में",
+    "showsTrending": "ट्रेंडिंग टीवी शो",
+    "showsPopular": "लोकप्रिय टीवी शो",
+    "showsTopRated": "शीर्ष रेटिंग वाले टीवी शो",
+    "animePopularSeries": "लोकप्रिय एनीमे सीरीज़",
+    "animeAiring": "प्रसारित और नवीनतम एनीमे",
+    "animeTopRatedSeries": "शीर्ष रेटिंग वाली एनीमे सीरीज़",
+    "animePopularMovies": "लोकप्रिय एनीमे फ़िल्में",
+    "animeTopRatedMovies": "शीर्ष रेटिंग वाली एनीमे फ़िल्में",
+    "selectGenre": "शैली चुनें",
+    "genreMovies": "{{genre}} फ़िल्में",
+    "genreShows": "{{genre}} शो",
+    "genreAnime": "{{genre}} एनीमे"
 }

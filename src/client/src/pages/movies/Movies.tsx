@@ -6,8 +6,10 @@ import { useCallback, useEffect, useState } from "react"
 import type { Genre, TrendingParams } from "@lorenzopant/tmdb"
 import { Button } from "@/components/ui/button"
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select.tsx"
+import { useTranslation } from "react-i18next"
 
 export default function Movies() {
+    const { t } = useTranslation("common")
     const tmdb = useTmdb()
     const [trendingRange, setTrendingRange] = useState<TrendingParams>({ time_window: "day" })
     const [genres, setGenres] = useState<Genre[]>([])
@@ -53,7 +55,7 @@ export default function Movies() {
                 <MovieRail
                     title={
                         <div className={"flex items-center justify-between"}>
-                            <h2 className="text-2xl font-semibold">Trending Movies</h2>
+                            <h2 className="text-2xl font-semibold">{t("moviesTrending")}</h2>
                             <div className="ml-4 flex items-center gap-2">
                                 <Button onClick={() => setTrendingRange({ time_window: "day" })} variant={trendingRange.time_window === "day" ? "default" : "secondary"}>
                                     Today
@@ -71,7 +73,7 @@ export default function Movies() {
                 <MovieRail
                     title={
                         <div className="flex items-center justify-between">
-                            <h2 className="text-2xl font-semibold">{selectedGenre ? `${selectedGenre.name} Movies` : "Select Genre"}</h2>
+                            <h2 className="text-2xl font-semibold">{selectedGenre ? t("genreMovies", { genre: selectedGenre.name }) : t("selectGenre")}</h2>
 
                             <Select
                                 value={selectedGenre?.id?.toString()}
@@ -102,9 +104,9 @@ export default function Movies() {
                     fetcher={fetchByGenre}
                 />
 
-                <MovieRail title="Popular Movies" fetcher={fetchPopular} cacheKey="rail:movies:popular" />
+                <MovieRail title={t("moviesPopular")} fetcher={fetchPopular} cacheKey="rail:movies:popular" />
 
-                <MovieRail title="Top Rated Movies" fetcher={fetchTopRated} cacheKey="rail:movies:top-rated" />
+                <MovieRail title={t("moviesTopRated")} fetcher={fetchTopRated} cacheKey="rail:movies:top-rated" />
             </section>
         </div>
     )

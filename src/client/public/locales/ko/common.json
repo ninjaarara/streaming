@@ -72,5 +72,20 @@
                 "a": "SuraWeb automatically checks multiple streaming providers and selects the best available original-audio stream for your title. If one source is slow or unavailable, you can switch to another source inside the player's Source tab."
             }
         }
-    }
+    },
+    "moviesTrending": "인기 영화",
+    "moviesPopular": "대중적인 영화",
+    "moviesTopRated": "평점 높은 영화",
+    "showsTrending": "인기 TV 시리즈",
+    "showsPopular": "대중적인 TV 시리즈",
+    "showsTopRated": "평점 높은 TV 시리즈",
+    "animePopularSeries": "인기 애니메이션 시리즈",
+    "animeAiring": "방영 중·최신 애니메이션",
+    "animeTopRatedSeries": "평점 높은 애니메이션 시리즈",
+    "animePopularMovies": "인기 애니메이션 영화",
+    "animeTopRatedMovies": "평점 높은 애니메이션 영화",
+    "selectGenre": "장르 선택",
+    "genreMovies": "{{genre}} 영화",
+    "genreShows": "{{genre}} 시리즈",
+    "genreAnime": "{{genre}} 애니메이션"
 }

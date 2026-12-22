@@ -2,12 +2,14 @@ import { useTmdb } from "@/hooks/use-tmdb"
 import { HeroCarousel } from "@/components/media/HeroCarousel/HeroCarousel"
 import { HeroFade } from "@/components/media/HeroCarousel/HeroFade"
 import { TvRail } from "@/components/media/MediaRail/TypedRails.tsx"
+import { useTranslation } from "react-i18next"
 import { useCallback, useEffect, useState } from "react"
 import type { Genre, TrendingParams } from "@lorenzopant/tmdb"
 import { Button } from "@/components/ui/button"
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select.tsx"
 
 export default function Shows() {
+    const { t } = useTranslation("common")
     const tmdb = useTmdb()
     const [trendingRange, setTrendingRange] = useState<TrendingParams>({ time_window: "day" })
     const [genres, setGenres] = useState<Genre[]>([])
@@ -53,7 +55,7 @@ export default function Shows() {
                 <TvRail
                     title={
                         <div className={"flex items-center justify-between"}>
-                            <h2 className="text-2xl font-semibold">Trending TV Shows</h2>
+                            <h2 className="text-2xl font-semibold">{t("showsTrending")}</h2>
                             <div className="ml-4 flex items-center gap-2">
                                 <Button onClick={() => setTrendingRange({ time_window: "day" })} variant={trendingRange.time_window === "day" ? "default" : "secondary"}>
                                     Today
@@ -71,7 +73,7 @@ export default function Shows() {
                 <TvRail
                     title={
                         <div className="flex items-center justify-between">
-                            <h2 className="text-2xl font-semibold">{selectedGenre ? `${selectedGenre.name} Shows` : "Select Genre"}</h2>
+                            <h2 className="text-2xl font-semibold">{selectedGenre ? t("genreShows", { genre: selectedGenre.name }) : t("selectGenre")}</h2>
 
                             <Select
                                 value={selectedGenre?.id?.toString()}
@@ -102,9 +104,9 @@ export default function Shows() {
                     fetcher={fetchByGenre}
                 />
 
-                <TvRail title="Popular TV Shows" fetcher={fetchPopular} cacheKey="rail:shows:popular" />
+                <TvRail title={t("showsPopular")} fetcher={fetchPopular} cacheKey="rail:shows:popular" />
 
-                <TvRail title="Top Rated TV Shows" fetcher={fetchTopRated} cacheKey="rail:shows:top-rated" />
+                <TvRail title={t("showsTopRated")} fetcher={fetchTopRated} cacheKey="rail:shows:top-rated" />
             </section>
         </div>
     )

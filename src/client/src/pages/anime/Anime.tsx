@@ -1,4 +1,5 @@
 import { useTmdb } from "@/hooks/use-tmdb"
+import { useTranslation } from "react-i18next"
 import { HeroCarousel } from "@/components/media/HeroCarousel/HeroCarousel"
 import { HeroFade } from "@/components/media/HeroCarousel/HeroFade"
 import { MovieRail, TvRail } from "@/components/media/MediaRail/TypedRails.tsx"
@@ -18,6 +19,7 @@ const ANIME_SUBGENRES = [
 ] as const
 
 export default function Anime() {
+    const { t } = useTranslation("common")
     const tmdb = useTmdb()
     const [selectedGenre, setSelectedGenre] = useState<(typeof ANIME_SUBGENRES)[number]>(ANIME_SUBGENRES[0])
 
@@ -109,14 +111,14 @@ export default function Anime() {
             <HeroFade />
 
             <section className="flex flex-col gap-8 bg-background p-8">
-                <TvRail title="Popular Anime Series" fetcher={fetchPopularSeries} cacheKey="rail:anime:popular-series" />
+                <TvRail title={t("animePopularSeries")} fetcher={fetchPopularSeries} cacheKey="rail:anime:popular-series" />
 
-                <TvRail title="Airing & Recent Anime" fetcher={fetchAiring} cacheKey="rail:anime:airing" />
+                <TvRail title={t("animeAiring")} fetcher={fetchAiring} cacheKey="rail:anime:airing" />
 
                 <TvRail
                     title={
                         <div className="flex items-center justify-between">
-                            <h2 className="text-2xl font-semibold">{selectedGenre.name} Anime</h2>
+                            <h2 className="text-2xl font-semibold">{t("genreAnime", { genre: selectedGenre.name })}</h2>
 
                             <Select
                                 value={selectedGenre.id.toString()}
@@ -145,11 +147,11 @@ export default function Anime() {
                     cacheKey={`rail:anime:genre:${selectedGenre.id}`}
                 />
 
-                <TvRail title="Top Rated Anime Series" fetcher={fetchTopRatedSeries} cacheKey="rail:anime:top-rated-series" />
+                <TvRail title={t("animeTopRatedSeries")} fetcher={fetchTopRatedSeries} cacheKey="rail:anime:top-rated-series" />
 
-                <MovieRail title="Popular Anime Movies" fetcher={fetchPopularMovies} cacheKey="rail:anime:popular-movies" />
+                <MovieRail title={t("animePopularMovies")} fetcher={fetchPopularMovies} cacheKey="rail:anime:popular-movies" />
 
-                <MovieRail title="Top Rated Anime Movies" fetcher={fetchTopRatedMovies} cacheKey="rail:anime:top-rated-movies" />
+                <MovieRail title={t("animeTopRatedMovies")} fetcher={fetchTopRatedMovies} cacheKey="rail:anime:top-rated-movies" />
             </section>
         </div>
     )

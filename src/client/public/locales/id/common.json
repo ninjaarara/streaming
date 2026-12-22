@@ -101,5 +101,20 @@
                 "a": "SuraWeb otomatis memeriksa beberapa penyedia streaming dan memilih sumber streaming audio asli terbaik untuk judul Anda. Jika satu sumber lambat atau tidak tersedia, Anda dapat beralih ke sumber lain di tab Sumber pada pemutar."
             }
         }
-    }
+    },
+    "moviesTrending": "Film Trending",
+    "moviesPopular": "Film Populer",
+    "moviesTopRated": "Film Rating Tertinggi",
+    "showsTrending": "Serial TV Trending",
+    "showsPopular": "Serial TV Populer",
+    "showsTopRated": "Serial TV Rating Tertinggi",
+    "animePopularSeries": "Serial Anime Populer",
+    "animeAiring": "Anime yang Tayang & Terbaru",
+    "animeTopRatedSeries": "Serial Anime Rating Tertinggi",
+    "animePopularMovies": "Film Anime Populer",
+    "animeTopRatedMovies": "Film Anime Rating Tertinggi",
+    "selectGenre": "Pilih Genre",
+    "genreMovies": "Film {{genre}}",
+    "genreShows": "Serial {{genre}}",
+    "genreAnime": "Anime {{genre}}"
 }

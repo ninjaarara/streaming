@@ -72,5 +72,20 @@
                 "a": "SuraWeb automatically checks multiple streaming providers and selects the best available original-audio stream for your title. If one source is slow or unavailable, you can switch to another source inside the player's Source tab."
             }
         }
-    }
+    },
+    "moviesTrending": "Film di tendenza",
+    "moviesPopular": "Film popolari",
+    "moviesTopRated": "Film più votati",
+    "showsTrending": "Serie di tendenza",
+    "showsPopular": "Serie popolari",
+    "showsTopRated": "Serie più votate",
+    "animePopularSeries": "Serie anime popolari",
+    "animeAiring": "Anime in onda e recenti",
+    "animeTopRatedSeries": "Serie anime più votate",
+    "animePopularMovies": "Film anime popolari",
+    "animeTopRatedMovies": "Film anime più votati",
+    "selectGenre": "Seleziona genere",
+    "genreMovies": "Film {{genre}}",
+    "genreShows": "Serie {{genre}}",
+    "genreAnime": "Anime {{genre}}"
 }

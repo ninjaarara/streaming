@@ -72,5 +72,20 @@
                 "a": "SuraWeb automatically checks multiple streaming providers and selects the best available original-audio stream for your title. If one source is slow or unavailable, you can switch to another source inside the player's Source tab."
             }
         }
-    }
+    },
+    "moviesTrending": "热门电影",
+    "moviesPopular": "热门电影",
+    "moviesTopRated": "高分电影",
+    "showsTrending": "热门剧集",
+    "showsPopular": "热门剧集",
+    "showsTopRated": "高分剧集",
+    "animePopularSeries": "热门动画剧集",
+    "animeAiring": "播出中及最新动画",
+    "animeTopRatedSeries": "高分动画剧集",
+    "animePopularMovies": "热门动画电影",
+    "animeTopRatedMovies": "高分动画电影",
+    "selectGenre": "选择类型",
+    "genreMovies": "{{genre}}电影",
+    "genreShows": "{{genre}}剧集",
+    "genreAnime": "{{genre}}动画"
 }
