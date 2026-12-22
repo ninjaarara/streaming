@@ -46,7 +46,6 @@ export default function Footer({ season }: { season: SeasonalPickConfig | null }
         { to: "/faq", label: t("support.faq") },
         { to: "/legal", label: t("support.legalDmca") },
         { to: "/privacy", label: t("support.privacyPolicy") },
-        { to: "/disclaimer", label: t("support.disclaimer") },
     ]
 
     return (
@@ -139,9 +138,6 @@ export default function Footer({ season }: { season: SeasonalPickConfig | null }
                 {/* Bottom bar */}
                 <div className="flex flex-col items-center justify-between gap-3 border-t border-white/10 pt-6 text-xs text-white/40 md:flex-row">
                     <p>{t("copyright", { year: new Date().getFullYear() })}</p>
-                    <p className="text-center md:text-right">
-                        {t("disclaimerBottom")}
-                    </p>
                 </div>
             </div>
         </footer>
