@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react"
-import { Play } from "lucide-react"
+import { Play, Lock, LockOpen } from "lucide-react"
 import type Hls from "hls.js"
 import type { NormalizedSource } from "./types/source.types"
 import { useTranslation } from "react-i18next"
@@ -52,6 +52,7 @@ export function MediaPlayer() {
     const activeIntro = intro.find(segment => currentTime >= segment.start && currentTime < segment.end)
 
     const [showControls, setShowControls] = useState(true)
+    const [screenLocked, setScreenLocked] = useState(false)
     const [isFullscreen, setIsFullscreen] = useState(false)
     useEffect(() => {
         const syncFullscreen = () => setIsFullscreen(document.fullscreenElement === containerRef.current)
@@ -466,6 +467,34 @@ export function MediaPlayer() {
 
     return (
         <div ref={containerRef} className="group relative h-dvh w-full overflow-hidden bg-black" onMouseMove={handleMouseMove} onMouseLeave={() => setShowControls(false)}>
+            {/* Screen lock: swallow every interaction while locked */}
+            {screenLocked && (
+                <div
+                    className="absolute inset-0 z-30"
+                    onMouseDown={e => e.stopPropagation()}
+                    onMouseUp={e => e.stopPropagation()}
+                    onClick={e => e.stopPropagation()}
+                    onDoubleClick={e => e.stopPropagation()}
+                    onWheel={e => e.stopPropagation()}
+                    onTouchStart={e => e.stopPropagation()}
+                    onTouchEnd={e => e.stopPropagation()}
+                    onContextMenu={e => e.preventDefault()}
+                />
+            )}
+
+            {/* Padlock toggle — top-right corner, always reachable */}
+            <button
+                type="button"
+                onClick={() => setScreenLocked(v => !v)}
+                aria-label={screenLocked ? "Unlock screen" : "Lock screen"}
+                title={screenLocked ? "Unlock screen" : "Lock screen"}
+                className={`absolute top-3 right-3 z-40 flex h-9 w-9 items-center justify-center rounded-full text-white transition-opacity sm:top-4 sm:right-4 ${
+                    screenLocked ? "bg-white/25 hover:bg-white/40" : "bg-black/45 backdrop-blur-sm hover:bg-white/20"
+                } ${showControls || !isPlaying || screenLocked ? "opacity-100" : "opacity-0"}`}
+            >
+                {screenLocked ? <LockOpen className="h-5 w-5" /> : <Lock className="h-5 w-5" />}
+            </button>
+
             <video
                 ref={videoRef}
                 className="absolute inset-0 h-full w-full object-contain"
@@ -569,7 +598,7 @@ export function MediaPlayer() {
                 onToggleMute={toggleMute}
                 onVolumeChange={handleVolumeChange}
                 onToggleFullscreen={toggleFullscreen}
-                show={showControls || !isPlaying}
+                show={(showControls || !isPlaying) && !screenLocked}
                 ref={settingsRef}
                 isPiP={isPiP}
                 onTogglePiP={togglePictureInPicture}

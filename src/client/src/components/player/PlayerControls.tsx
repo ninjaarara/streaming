@@ -1,4 +1,4 @@
-import React, { useEffect, useState, type WheelEventHandler } from "react"
+import React, { useEffect, useRef, useState, type WheelEventHandler } from "react"
 import { Play, Pause, Maximize, Minimize, Volume2, VolumeX, Undo, Redo, PictureInPicture, PictureInPicture2 } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
@@ -82,6 +82,9 @@ export function PlayerControls({
 }: PlayerControlsProps) {
     const { t } = useTranslation("player")
     const { media } = usePlayerState()
+    // Host for the settings popover portal — must live INSIDE the player DOM so
+    // the panel also renders in fullscreen (a body portal is invisible there).
+    const settingsHostRef = useRef<HTMLDivElement>(null)
     const [hover, setHover] = useState<{ x: number; time: number } | null>(null)
     useEffect(() => {
         const handleKeyDown = (e: KeyboardEvent) => {
@@ -130,7 +133,7 @@ export function PlayerControls({
 
     return (
         <div
-            className={`absolute inset-0 flex flex-col justify-between bg-linear-to-t from-black/80 via-transparent to-black/60 px-4 pt-4 pb-3 transition-opacity duration-300 ${
+            className={`absolute inset-0 z-10 flex flex-col justify-between bg-linear-to-t from-black/80 via-transparent to-black/60 px-4 pt-4 pb-3 transition-opacity duration-300 ${
                 show ? "opacity-100" : "pointer-events-none opacity-0"
             }`}
             onClick={onDivClick}
@@ -215,17 +218,19 @@ export function PlayerControls({
                     <div className="flex items-center gap-2">
                         <PlayerEpisodeControls />
 
-                        <PlayerSettings
-                            ref={ref}
-                            playbackRate={playbackRate}
-                            onPlaybackRateChange={onPlaybackRateChange}
-                            qualities={qualities}
-                            currentQuality={currentQuality}
-                            onQualityChange={onQualityChange}
-                            hlsAudioTracks={hlsAudioTracks}
-                            currentAudioTrack={currentAudioTrack}
-                            onAudioTrackChange={onAudioTrackChange}
-                        />
+                        <div ref={settingsHostRef} className="flex items-center">
+                            <PlayerSettings
+                                ref={settingsHostRef}
+                                playbackRate={playbackRate}
+                                onPlaybackRateChange={onPlaybackRateChange}
+                                qualities={qualities}
+                                currentQuality={currentQuality}
+                                onQualityChange={onQualityChange}
+                                hlsAudioTracks={hlsAudioTracks}
+                                currentAudioTrack={currentAudioTrack}
+                                onAudioTrackChange={onAudioTrackChange}
+                            />
+                        </div>
 
                         <Button variant="ghost" size="icon" onClick={onTogglePiP} className="hidden text-white hover:bg-white/20 sm:inline-flex" title={isPiP ? "Exit Picture in Picture" : "Picture in Picture"}>
                             {isPiP ? <PictureInPicture2 className="h-5 w-5" /> : <PictureInPicture className="h-5 w-5" />}
