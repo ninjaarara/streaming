@@ -77,7 +77,41 @@ export function registerHome(app: FastifyInstance) {
             if (films.size && !Object.keys(dates).length) throw new Error("No release records")
             return { movies: [...films.values()], dates }
         }
-        return section === "main" ? main.get(key, loadMain) : cinema.get(key, loadCinema)
+        return section === "main" ? main.get(key, async () => {
+                    const data = await loadMain() as Record<string, PaginatedResponse<MovieResultItem | TVSeriesResultItem>>
+            // Titles without a translation in the requested language come back in
+            // the ORIGINAL language (e.g. Pokémon in Japanese). Per product
+            // decision, fall back to the English title/overview instead. The
+            // en-US catalog is kept warm by the startup warmup, so this is cheap.
+            const base = language.split("-")[0]
+            if (base && base !== "en") {
+                try {
+                    const english = await load({ language: "en", region, section }) as Record<string, PaginatedResponse<MovieResultItem | TVSeriesResultItem>>
+                    const byId = new Map<number, { title?: string; name?: string; overview?: string }>()
+                    for (const group of Object.values(english)) {
+                        for (const item of group.results ?? []) {
+                            byId.set(item.id, { title: (item as MovieResultItem).title, name: (item as TVSeriesResultItem).name, overview: item.overview })
+                        }
+                    }
+                    for (const group of Object.values(data)) {
+                        for (const item of group.results ?? []) {
+                            const localized = ("title" in item ? item.title : item.name) ?? ""
+                            const original = ("original_title" in item ? item.original_title : item.original_name) ?? ""
+                            const originalLanguage = item.original_language ?? ""
+                            if (!localized || localized !== original || !originalLanguage || originalLanguage === "en" || originalLanguage === base) continue
+                            const en = byId.get(item.id)
+                            if (!en) continue
+                            if ("title" in item && typeof en.title === "string") (item as MovieResultItem).title = en.title
+                            if ("name" in item && typeof en.name === "string") (item as TVSeriesResultItem).name = en.name
+                            if (!item.overview && en.overview) item.overview = en.overview
+                        }
+                    }
+                } catch (error) {
+                    app.log.warn({ err: error }, "English title fallback failed")
+                }
+            }
+            return data
+        }) : cinema.get(key, loadCinema)
     }
 
     // Prepare common global catalogs without blocking startup or doing work in a static build.

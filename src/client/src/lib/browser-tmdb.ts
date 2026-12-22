@@ -78,7 +78,7 @@ function wireEnglishTitleFallback(client: unknown, enTmdb: TMDB, localeBase: str
                 if (typeof item.name === "string" && typeof en?.name === "string") item.name = en.name
                 if (typeof item.overview === "string" && !item.overview && typeof en?.overview === "string") item.overview = en.overview
             } catch {
-                // English fallback is best-effort; keep original data on failure.
+                // best-effort
             }
         }))
     }
