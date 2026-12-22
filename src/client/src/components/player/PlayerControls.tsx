@@ -1,4 +1,4 @@
-import React, { useEffect, type WheelEventHandler } from "react"
+import React, { useEffect, useState, type WheelEventHandler } from "react"
 import { Play, Pause, Maximize, Minimize, Volume2, VolumeX, Undo, Redo, PictureInPicture, PictureInPicture2 } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
@@ -7,10 +7,12 @@ import { Slider } from "@/components/ui/slider"
 import { formatTime } from "./utils/time"
 import { PlayerSettings } from "./PlayerSettings"
 import { PlayerEpisodeControls } from "./PlayerEpisodePicker"
+import { SeekPreview } from "./SeekPreview"
 import { usePlayerState } from "./hooks/usePlayerState"
 
 interface PlayerControlsProps {
     isPlaying: boolean
+    previewSourceUrl?: string
     currentTime: number
     duration: number
     volume: number
@@ -72,6 +74,7 @@ export function PlayerControls({
     onPlaybackRateChange,
     qualities,
     currentQuality,
+    previewSourceUrl,
     onQualityChange,
     hlsAudioTracks,
     currentAudioTrack,
@@ -79,6 +82,7 @@ export function PlayerControls({
 }: PlayerControlsProps) {
     const { t } = useTranslation("player")
     const { media } = usePlayerState()
+    const [hover, setHover] = useState<{ x: number; time: number } | null>(null)
     useEffect(() => {
         const handleKeyDown = (e: KeyboardEvent) => {
             // Ignore when typing in inputs/textareas
@@ -150,8 +154,27 @@ export function PlayerControls({
 
             <div className="mx-auto w-full space-y-2" onClick={(e) => e.stopPropagation()} onWheel={(e) => e.stopPropagation()} onDoubleClick={(e) => e.stopPropagation()}>
                 {/* Progress Bar */}
-                <div className="group relative py-2">
-                    <Slider value={[currentTime]} max={duration} step={1} onValueChange={onSeek} className="cursor-pointer" />
+                <div
+                    className="group relative py-2"
+                    onMouseMove={(e) => {
+                        const rect = e.currentTarget.getBoundingClientRect()
+                        const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width))
+                        setHover({ x: ratio * rect.width, time: ratio * duration })
+                    }}
+                    onMouseLeave={() => setHover(null)}
+                >
+                    {hover && previewSourceUrl && duration > 0 && (
+                        <div style={{ left: hover.x }} className="absolute">
+                            <SeekPreview src={previewSourceUrl} time={hover.time} duration={duration} />
+                        </div>
+                    )}
+                    <Slider
+                        value={[currentTime]}
+                        max={duration}
+                        step={1}
+                        onValueChange={onSeek}
+                        className="cursor-pointer [&_[data-slot=slider-thumb]]:transition-shadow hover:[&_[data-slot=slider-thumb]]:shadow-[0_0_0_6px_rgba(255,255,255,0.25),0_0_18px_rgba(255,255,255,0.8)]"
+                    />
                 </div>
 
                 <div className="flex items-center justify-between gap-2 sm:gap-4">

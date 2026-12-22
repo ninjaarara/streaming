@@ -542,6 +542,7 @@ export function MediaPlayer() {
 
             <PlayerControls
                 isPlaying={isPlaying}
+                previewSourceUrl={media?.playback?.selectedSource?.url}
                 onDoubleClick={toggleFullscreen}
                 onWheel={(e: React.WheelEvent<HTMLDivElement>) => {
                     // scroll up = increase volume

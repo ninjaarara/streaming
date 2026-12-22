@@ -1,0 +1,91 @@
+import { useEffect, useRef, useState } from "react"
+import type Hls from "hls.js"
+
+// Seek-bar hover preview: a hidden muted <video> on the same source seeks to the
+// hovered timestamp and paints the frame into a small canvas (YouTube-style).
+// The second Hls instance loads only the segment around the target position.
+export function SeekPreview({ src, time, duration }: { src: string; time: number; duration: number }) {
+    const videoRef = useRef<HTMLVideoElement | null>(null)
+    const canvasRef = useRef<HTMLCanvasElement | null>(null)
+    const hlsRef = useRef<Hls | null>(null)
+    const [ready, setReady] = useState(false)
+    const pendingTime = useRef<number>(time)
+
+    useEffect(() => {
+        pendingTime.current = time
+        const video = videoRef.current
+        if (!video) return
+        // Debounce seeks — a fast mouse sweep must not download every segment.
+        const t = window.setTimeout(() => {
+            const clamped = Math.max(0.5, Math.min(duration - 1, pendingTime.current))
+            if (Math.abs(video.currentTime - clamped) < 1.5) return
+            video.currentTime = clamped
+            if (hlsRef.current) {
+                try { hlsRef.current.startLoad(clamped) } catch { /* already loading */ }
+            }
+        }, 220)
+        return () => window.clearTimeout(t)
+    }, [time, duration])
+
+    useEffect(() => {
+        const video = videoRef.current
+        if (!video) return
+        let cancelled = false
+        let hls: Hls | null = null
+        const draw = () => {
+            const canvas = canvasRef.current
+            if (!canvas || video.videoWidth === 0) return
+            canvas.width = 160
+            canvas.height = Math.round((160 * video.videoHeight) / video.videoWidth)
+            const ctx = canvas.getContext("2d")
+            if (ctx) ctx.drawImage(video, 0, 0, canvas.width, canvas.height)
+            setReady(true)
+        }
+        video.addEventListener("seeked", draw)
+        video.addEventListener("loadeddata", draw)
+        const setup = async () => {
+            if (src.includes(".m3u8")) {
+                const { default: HlsCtor } = await import("hls.js")
+                if (cancelled || !video) return
+                if (HlsCtor.isSupported()) {
+                    hls = new HlsCtor({
+                        maxBufferLength: 4,
+                        maxMaxBufferLength: 8,
+                        enableWorker: true,
+                        lowLatencyMode: false,
+                        backBufferLength: 0,
+                    })
+                    hls.loadSource(src)
+                    hls.attachMedia(video)
+                    hls.on(HlsCtor.Events.MANIFEST_PARSED, () => {
+                        if (!cancelled && video) video.currentTime = Math.max(0.5, Math.min(duration - 1, pendingTime.current))
+                        try { hls?.startLoad(video?.currentTime ?? 0) } catch { /* ignore */ }
+                    })
+                    hlsRef.current = hls
+                    return
+                }
+            }
+            video.src = src
+        }
+        void setup()
+        return () => {
+            cancelled = true
+            video.removeEventListener("seeked", draw)
+            video.removeEventListener("loadeddata", draw)
+            hls?.destroy()
+            hlsRef.current = null
+        }
+    }, [src])
+
+    return (
+        <div className="pointer-events-none absolute bottom-full left-0 mb-2 -translate-x-1/2 rounded-lg border border-white/15 bg-black/90 p-1 shadow-xl">
+            <div className="relative">
+                <video ref={videoRef} muted playsInline preload="auto" className="hidden" />
+                <canvas ref={canvasRef} width={160} height={90} className={`block rounded-md bg-black transition-opacity ${ready ? "opacity-100" : "opacity-0"}`} />
+                <span className="absolute bottom-1 left-1/2 -translate-x-1/2 rounded bg-black/80 px-2 py-0.5 text-xs font-semibold tabular-nums text-white">
+                    {(() => { const s = Math.floor(time); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}` })()}
+                </span>
+            </div>
+        </div>
+    )
+}
