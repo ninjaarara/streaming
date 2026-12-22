@@ -79,7 +79,14 @@ export function SeekPreview({ src, time, duration }: { src: string; time: number
                     })
                     hls.loadSource(src)
                     hls.attachMedia(video)
-                    hls.on(HlsCtor.Events.MANIFEST_PARSED, () => {
+                    // Preview canvas is tiny — always stream the LOWEST rendition so
+                    // segments are ~10x smaller and decode fast on slow connections.
+                    hls.autoLevelCapping = 0
+                    hls.on(HlsCtor.Events.MANIFEST_PARSED, (_e, data) => {
+                        if (hls) {
+                            hls.currentLevel = 0
+                            hls.nextLevel = 0
+                        }
                         if (!cancelled && video) video.currentTime = Math.max(0.5, Math.min(duration - 1, pendingTime.current))
                         try { hls?.startLoad(video?.currentTime ?? 0) } catch { /* ignore */ }
                     })
