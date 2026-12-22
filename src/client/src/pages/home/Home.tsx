@@ -1,4 +1,5 @@
 import { createCatalog } from "./catalog"
+import { createEnglishTitleFallbackPatcher } from "@/lib/browser-tmdb"
 import { type ReactNode, useRef, useEffect, useCallback, useMemo, useState } from "react"
 import { Link } from "react-router-dom"
 import { useTranslation } from "react-i18next"
@@ -90,15 +91,18 @@ export function HomePage() {
     const { locale, region, standalone, tmdbApiKey } = useAppSettings()
     const shared = !standalone && tmdbApiKey === import.meta.env.VITE_TMDB_API_KEY
     const scope = [locale, region ?? "global", shared ? "server" : "direct"].join(":")
-    return <HomeContent key={scope} scope={scope} shared={shared} />
+    return <HomeContent key={scope} scope={scope} shared={shared} standalone={standalone} tmdbApiKey={tmdbApiKey} />
 }
 
-function HomeContent({ scope, shared }: { scope: string; shared: boolean }) {
+function HomeContent({ scope, shared, standalone, tmdbApiKey }: { scope: string; shared: boolean; standalone: boolean; tmdbApiKey: string }) {
     const { t, i18n } = useTranslation("common")
     const tmdb = useTmdb()
     const { region, locale } = useAppSettings()
     const cinemaRegion = region ?? "global"
-    const catalog = useMemo(() => createCatalog(locale, cinemaRegion, shared), [locale, cinemaRegion, shared])
+    const catalog = useMemo(
+        () => createCatalog(locale, cinemaRegion, shared, createEnglishTitleFallbackPatcher(tmdbApiKey, { language: locale, region: cinemaRegion }, !standalone && !tmdbApiKey ? window.location.origin : undefined)),
+        [locale, cinemaRegion, shared, standalone, tmdbApiKey]
+    )
     const [today, setToday] = useState(localDay)
     useEffect(() => {
         const refreshDay = () => setToday(localDay())

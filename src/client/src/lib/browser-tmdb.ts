@@ -51,6 +51,45 @@ function isTvItem(item: MediaItem): boolean {
     return Boolean(item.first_air_date)
 }
 
+export type TitleFallbackPatcher = (data: unknown) => Promise<void>
+
+function wireEnglishTitleFallback(client: unknown, enTmdb: TMDB, localeBase: string): TitleFallbackPatcher {
+    const enCache = new Map<string, { title?: string; name?: string; overview?: string }>()
+
+    async function patch(data: unknown): Promise<void> {
+        const items: MediaItem[] = []
+        collectMediaItems(data, items)
+        const pending = items.filter((item) => isUntranslated(item, localeBase) && typeof item.id === "number")
+        if (!pending.length) return
+        await Promise.all(pending.map(async (item) => {
+            const type = isTvItem(item) ? "tv" : "movie"
+            const cacheKey = `${type}:${item.id}`
+            try {
+                let en = enCache.get(cacheKey)
+                if (!en) {
+                    const detail = type === "tv"
+                        ? await enTmdb.tv_series.details({ series_id: item.id! })
+                        : await enTmdb.movies.details({ movie_id: item.id! })
+                    const record = detail as unknown as { title?: string; name?: string; overview?: string }
+                    en = { title: record.title ?? record.name, name: record.name ?? record.title, overview: record.overview }
+                    enCache.set(cacheKey, en)
+                }
+                if (typeof item.title === "string" && typeof en?.title === "string") item.title = en.title
+                if (typeof item.name === "string" && typeof en?.name === "string") item.name = en.name
+                if (typeof item.overview === "string" && !item.overview && typeof en?.overview === "string") item.overview = en.overview
+            } catch {
+                // English fallback is best-effort; keep original data on failure.
+            }
+        }))
+    }
+
+    if (client && typeof client === "object") {
+        // SDK reads this field per-request — patch every SDK response in one place.
+        Reflect.set(client, "onSuccessInterceptor", (data: unknown) => patch(data))
+    }
+    return patch
+}
+
 export function createBrowserTmdb(key: string, options: ConstructorParameters<typeof TMDB>[1], proxyOrigin?: string) {
     const tmdb = new TMDB(proxyOrigin ? "server-proxy" : key, options)
     if (proxyOrigin) {
@@ -70,46 +109,48 @@ export function createBrowserTmdb(key: string, options: ConstructorParameters<ty
             const enClient: unknown = Reflect.get(enTmdb, "client")
             if (enClient && typeof enClient === "object") Reflect.set(enClient, "baseUrl", `${proxyOrigin}/api/v1/tmdb`)
         }
-        const enCache = new Map<string, { title?: string; name?: string; overview?: string }>()
-
         const client: unknown = Reflect.get(tmdb, "client")
-        if (client && typeof client === "object") {
-            const interceptors = Reflect.get(client, "interceptors") as
-                | { request?: unknown; response?: { onSuccess?: (data: unknown) => Promise<unknown> | unknown } }
-                | undefined
-            // Note: interceptors are constructor options only — monkey-patch via
-            // onSuccessInterceptor field instead when present.
-            const onSuccessField = "onSuccessInterceptor"
-            Reflect.set(client, onSuccessField, async (data: unknown) => {
-                const items: MediaItem[] = []
-                collectMediaItems(data, items)
-                const pending = items.filter((item) => isUntranslated(item, localeBase) && typeof item.id === "number")
-                if (!pending.length) return data
-                await Promise.all(pending.map(async (item) => {
-                    const type = isTvItem(item) ? "tv" : "movie"
-                    const cacheKey = `${type}:${item.id}`
-                    try {
-                        let en = enCache.get(cacheKey)
-                        if (!en) {
-                            const detail = type === "tv"
-                                ? await enTmdb.tv_series.details({ series_id: item.id! })
-                                : await enTmdb.movies.details({ movie_id: item.id! })
-                            const record = detail as unknown as { title?: string; name?: string; overview?: string }
-                            en = { title: record.title ?? record.name, name: record.name ?? record.title, overview: record.overview }
-                            enCache.set(cacheKey, en)
-                        }
-                        if (typeof item.title === "string" && typeof en?.title === "string") item.title = en.title
-                        if (typeof item.name === "string" && typeof en?.name === "string") item.name = en.name
-                        if (typeof item.overview === "string" && !item.overview && typeof en?.overview === "string") item.overview = en.overview
-                    } catch {
-                        // English fallback is best-effort; keep original data on failure.
-                    }
-                }))
-                return data
-            })
-            void interceptors
-        }
+        wireEnglishTitleFallback(client, enTmdb, localeBase)
     }
 
     return tmdb
+}
+
+// Home catalog rails fetch the backend directly (bypassing the TMDB SDK), so
+// Home wires the same English-title fallback into its own pipeline.
+export function createEnglishTitleFallbackPatcher(key: string, options: ConstructorParameters<typeof TMDB>[1], proxyOrigin?: string): TitleFallbackPatcher {
+    const language = (options as { language?: string } | undefined)?.language ?? ""
+    const localeBase = language.split("-")[0]
+    if (!localeBase || localeBase === "en") return async () => {}
+    const enTmdb = new TMDB(proxyOrigin ? "server-proxy" : key, { ...(options as TMDBOptions), language: "en-US" })
+    if (proxyOrigin) {
+        const enClient: unknown = Reflect.get(enTmdb, "client")
+        if (enClient && typeof enClient === "object") Reflect.set(enClient, "baseUrl", `${proxyOrigin}/api/v1/tmdb`)
+    }
+    const enCache = new Map<string, { title?: string; name?: string; overview?: string }>()
+    return async (data: unknown) => {
+        const items: MediaItem[] = []
+        collectMediaItems(data, items)
+        const pending = items.filter((item) => isUntranslated(item, localeBase) && typeof item.id === "number")
+        await Promise.all(pending.map(async (item) => {
+            const type = isTvItem(item) ? "tv" : "movie"
+            const cacheKey = `${type}:${item.id}`
+            try {
+                let en = enCache.get(cacheKey)
+                if (!en) {
+                    const detail = type === "tv"
+                        ? await enTmdb.tv_series.details({ series_id: item.id! })
+                        : await enTmdb.movies.details({ movie_id: item.id! })
+                    const record = detail as unknown as { title?: string; name?: string; overview?: string }
+                    en = { title: record.title ?? record.name, name: record.name ?? record.title, overview: record.overview }
+                    enCache.set(cacheKey, en)
+                }
+                if (typeof item.title === "string" && typeof en?.title === "string") item.title = en.title
+                if (typeof item.name === "string" && typeof en?.name === "string") item.name = en.name
+                if (typeof item.overview === "string" && !item.overview && typeof en?.overview === "string") item.overview = en.overview
+            } catch {
+                // best-effort
+            }
+        }))
+    }
 }

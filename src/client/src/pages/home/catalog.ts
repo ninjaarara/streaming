@@ -1,5 +1,6 @@
 import type { MovieResultItem, TVSeriesResultItem, PaginatedResponse } from "@lorenzopant/tmdb"
 import { firstUpcomingTheatricalDate } from "@/lib/cinema-release"
+import type { TitleFallbackPatcher } from "@/lib/browser-tmdb"
 
 declare global {
     interface Window {
@@ -12,7 +13,7 @@ type Shows = PaginatedResponse<TVSeriesResultItem>
 type Main = { movies: Movies; tv: Shows; trendingMovies: Movies; trendingTv: Shows; anime: Shows; rated: Movies }
 type Cinema = { movies: MovieResultItem[]; dates: Record<number, string[]> }
 
-export function createCatalog(language: string, region: string, enabled: boolean) {
+export function createCatalog(language: string, region: string, enabled: boolean, patchTitles?: TitleFallbackPatcher) {
     async function request<T>(section: string): Promise<T> {
         const query = new URLSearchParams({ language, region, section })
         const early = section === "main" && language === "en" && region === "global" && typeof window !== "undefined" && window.suraInitialCatalog
@@ -31,7 +32,12 @@ export function createCatalog(language: string, region: string, enabled: boolean
     function main() {
         if (!snapshot || Date.now() >= expires) {
             expires = Date.now() + 5 * 60_000
-            snapshot = request<Main>("main").catch(error => {
+            snapshot = request<Main>("main").then(async data => {
+                // Home rails bypass the TMDB SDK — apply the English-title
+                // fallback (untranslated originals like ドラえもん) here too.
+                if (patchTitles && language.split("-")[0] !== "en") await patchTitles(data)
+                return data
+            }).catch(error => {
                 snapshot = undefined
                 throw error
             })
