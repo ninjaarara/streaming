@@ -10,6 +10,7 @@ export function SeekPreview({ src, time, duration }: { src: string; time: number
     const hlsRef = useRef<Hls | null>(null)
     const [ready, setReady] = useState(false)
     const pendingTime = useRef<number>(time)
+    const paintedRef = useRef(false)
 
     useEffect(() => {
         pendingTime.current = time
@@ -19,6 +20,7 @@ export function SeekPreview({ src, time, duration }: { src: string; time: number
         const t = window.setTimeout(() => {
             const clamped = Math.max(0.5, Math.min(duration - 1, pendingTime.current))
             if (Math.abs(video.currentTime - clamped) < 1.5) return
+            paintedRef.current = false
             video.currentTime = clamped
             if (hlsRef.current) {
                 try { hlsRef.current.startLoad(clamped) } catch { /* already loading */ }
@@ -32,17 +34,28 @@ export function SeekPreview({ src, time, duration }: { src: string; time: number
         if (!video) return
         let cancelled = false
         let hls: Hls | null = null
+        let repaint: number | undefined
+
         const draw = () => {
             const canvas = canvasRef.current
-            if (!canvas || video.videoWidth === 0) return
+            if (!canvas || paintedRef.current) return
+            // "seeked" can fire before the segment data arrives — only paint once
+            // frames are actually decoded (readyState >= HAVE_CURRENT_DATA).
+            if (video.readyState < 2 || video.videoWidth === 0) return
             canvas.width = 160
             canvas.height = Math.round((160 * video.videoHeight) / video.videoWidth)
             const ctx = canvas.getContext("2d")
-            if (ctx) ctx.drawImage(video, 0, 0, canvas.width, canvas.height)
+            if (!ctx) return
+            ctx.drawImage(video, 0, 0, canvas.width, canvas.height)
+            paintedRef.current = true
             setReady(true)
+            if (repaint) window.clearInterval(repaint)
         }
+        // Poll until the first frame is painted — data may take a moment to stream in.
+        repaint = window.setInterval(draw, 200)
         video.addEventListener("seeked", draw)
         video.addEventListener("loadeddata", draw)
+
         const setup = async () => {
             if (src.includes(".m3u8")) {
                 const { default: HlsCtor } = await import("hls.js")
@@ -70,6 +83,7 @@ export function SeekPreview({ src, time, duration }: { src: string; time: number
         void setup()
         return () => {
             cancelled = true
+            if (repaint) window.clearInterval(repaint)
             video.removeEventListener("seeked", draw)
             video.removeEventListener("loadeddata", draw)
             hls?.destroy()
