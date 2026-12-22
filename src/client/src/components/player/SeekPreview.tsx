@@ -1,10 +1,13 @@
 import { useEffect, useRef, useState } from "react"
 import type Hls from "hls.js"
+import { usePlayerState } from "./hooks/usePlayerState"
+import { formatTime } from "./utils/time"
 
 // Seek-bar hover preview: a hidden muted <video> on the same source seeks to the
 // hovered timestamp and paints the frame into a small canvas (YouTube-style).
 // The second Hls instance loads only the segment around the target position.
 export function SeekPreview({ src, time, duration }: { src: string; time: number; duration: number }) {
+    const { media } = usePlayerState()
     const videoRef = useRef<HTMLVideoElement | null>(null)
     const canvasRef = useRef<HTMLCanvasElement | null>(null)
     const hlsRef = useRef<Hls | null>(null)
@@ -53,6 +56,11 @@ export function SeekPreview({ src, time, duration }: { src: string; time: number
         }
         // Poll until the first frame is painted — data may take a moment to stream in.
         repaint = window.setInterval(draw, 200)
+        // Give up after ~4s: fall back to the title backdrop instead of a black box.
+        const giveUp = window.setTimeout(() => {
+            if (!paintedRef.current) setReady(false)
+            setFailed(true)
+        }, 4000)
         video.addEventListener("seeked", draw)
         video.addEventListener("loadeddata", draw)
 
@@ -84,6 +92,7 @@ export function SeekPreview({ src, time, duration }: { src: string; time: number
         return () => {
             cancelled = true
             if (repaint) window.clearInterval(repaint)
+            window.clearTimeout(giveUp)
             video.removeEventListener("seeked", draw)
             video.removeEventListener("loadeddata", draw)
             hls?.destroy()
@@ -91,13 +100,23 @@ export function SeekPreview({ src, time, duration }: { src: string; time: number
         }
     }, [src])
 
+    const [failed, setFailed] = useState(false)
+
     return (
         <div className="pointer-events-none absolute bottom-full left-0 mb-2 -translate-x-1/2 rounded-lg border border-white/15 bg-black/90 p-1 shadow-xl">
             <div className="relative">
                 <video ref={videoRef} muted playsInline preload="auto" className="hidden" />
-                <canvas ref={canvasRef} width={160} height={90} className={`block rounded-md bg-black transition-opacity ${ready ? "opacity-100" : "opacity-0"}`} />
+                {failed ? (
+                    <img
+                        src={media?.backdropUrl?.replace("w300", "w500") || ""}
+                        alt=""
+                        className="block h-[90px] w-[160px] rounded-md bg-black object-cover"
+                    />
+                ) : (
+                    <canvas ref={canvasRef} width={160} height={90} className={`block rounded-md bg-black transition-opacity ${ready ? "opacity-100" : "opacity-0"}`} />
+                )}
                 <span className="absolute bottom-1 left-1/2 -translate-x-1/2 rounded bg-black/80 px-2 py-0.5 text-xs font-semibold tabular-nums text-white">
-                    {(() => { const s = Math.floor(time); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}` })()}
+                    {formatTime(time)}
                 </span>
             </div>
         </div>
