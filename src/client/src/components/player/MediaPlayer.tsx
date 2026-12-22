@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react"
+import { Play } from "lucide-react"
 import type Hls from "hls.js"
 import type { NormalizedSource } from "./types/source.types"
 import { useTranslation } from "react-i18next"
@@ -482,6 +483,18 @@ export function MediaPlayer() {
             />
 
             {cues && <CustomSubtitles cues={cues} currentTime={currentTime - audioShift} />}
+
+            {/* Centered play button while paused */}
+            {!isPlaying && !isLoading && media && duration > 0 && (
+                <button
+                    type="button"
+                    onClick={togglePlay}
+                    aria-label="Play"
+                    className="absolute left-1/2 top-1/2 z-20 flex h-16 w-16 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-black/55 text-white shadow-lg backdrop-blur-sm transition-transform hover:scale-110 hover:bg-black/75"
+                >
+                    <Play className="h-8 w-8 fill-current pl-0.5" />
+                </button>
+            )}
 
             {/* Pause info overlay: title, meta and synopsis while paused (like Netflix) */}
             {!isPlaying && !isLoading && media && duration > 0 && (
