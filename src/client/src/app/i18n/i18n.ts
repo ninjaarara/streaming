@@ -26,4 +26,17 @@ i18n.use(HttpBackend)
         defaultNS: "common",
     })
 
+// The user's language choice ("app.locale" persisted by Settings) must win over
+// browser detection on every reload — otherwise headings revert to English
+// while content language follows the setting (mixed-language UI).
+try {
+    const stored = localStorage.getItem("app.locale")
+    const persisted = stored ? JSON.parse(stored) : undefined
+    if (typeof persisted === "string" && persisted && persisted !== i18n.language) {
+        void i18n.changeLanguage(persisted)
+    }
+} catch {
+    // ignore malformed storage
+}
+
 export default i18n
