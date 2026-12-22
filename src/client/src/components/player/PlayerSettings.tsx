@@ -120,6 +120,19 @@ export function PlayerSettings({
         }, {})
     }, [sources])
 
+    // Render flag emoji as an inline SVG badge — many laptops (Windows) have no
+    // flag emoji font, so 🇮🇳 would show as plain letters "IN".
+    const flagFromName = (name: string): { base: string; code: string | null } => {
+        const match = /[\u{1F1E6}-\u{1F1FF}]{2}\s*$/u.exec(name)
+        if (!match) return { base: name, code: null }
+        const base = name.slice(0, match.index).replace(/\s+$/, "")
+        const code = String.fromCodePoint(...[...match[0].trim()].map(c => (c.codePointAt(0) as number) - 0x1f1e6 + 65)).toLowerCase()
+        return { base, code }
+    }
+    const Flag = ({ code }: { code: string }) => (
+        <img src={`/flags/${code}.svg`} alt={code.toUpperCase()} className="inline-block h-3 w-[18px] shrink-0 rounded-[2px] object-cover" loading="lazy" />
+    )
+
     return (
         <Popover>
             <PopoverTrigger asChild>
@@ -160,7 +173,12 @@ export function PlayerSettings({
                         <TabsContent value="source" className="m-0 p-2">
                             {Object.entries(groupedSources).map(([provider, providerSources], groupIdx, allGroups) => (
                                 <div key={provider} className="mb-3 last:mb-0">
-                                    {providerSources.length > 1 && <div className="px-2 py-1 text-xs font-semibold tracking-wider text-zinc-500 uppercase">{provider}</div>}
+                                    {providerSources.length > 1 && (() => { const f = flagFromName(provider); return (
+                                        <div className="flex items-center gap-1.5 px-2 py-1 text-xs font-semibold tracking-wider text-zinc-500 uppercase">
+                                            {f.base}
+                                            {f.code && <Flag code={f.code} />}
+                                        </div>
+                                    ) })()}
                                     <div className={allGroups.length > 1 ? "mt-1 space-y-1" : "space-y-1"}>
                                         {providerSources.map((source, idx) => {
                                             const isSelected = selectedSource === source
@@ -174,7 +192,13 @@ export function PlayerSettings({
                                                     }`}
                                                 >
                                                     <div className="flex items-center gap-2">
-                                                        <span className="text-sm font-medium">{provider}{providerSources.length > 1 ? ` ${idx + 1}` : ""}</span>
+                                                        {(() => { const f = flagFromName(provider); return (
+                                                            <span className="flex items-center gap-1.5 text-sm font-medium">
+                                                                {f.base}
+                                                                {f.code && <Flag code={f.code} />}
+                                                                {providerSources.length > 1 ? ` ${idx + 1}` : ""}
+                                                            </span>
+                                                        ) })()}
                                                         <Badge variant="outline" className="border-zinc-700 py-0 text-[10px]">
                                                             {qualityLabel}
                                                         </Badge>
