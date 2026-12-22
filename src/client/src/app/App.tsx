@@ -31,18 +31,18 @@ registerPreloader("/anime", () => import("@/pages/anime/Anime"))
 registerPreloader("/discover", () => import("@/pages/discover/Discover"))
 registerPreloader("/settings", () => import("@/pages/settings/Settings"))
 
-// Preload all nav-route chunks when the browser is idle so page transitions
-// never wait on a network round-trip, even on first hover-free navigation.
-useEffect(() => {
-    const idle = "requestIdleCallback" in window ? window.requestIdleCallback : (cb: () => void) => setTimeout(cb, 1500)
-    const handle = idle(() => {
-        for (const path of ["/movies", "/shows", "/anime", "/discover", "/settings"]) preloadRoute(path)
-    })
-    return () => "cancelIdleCallback" in window && handle !== undefined ? window.cancelIdleCallback(handle as number) : undefined
-}, [])
-
 export default function App() {
     const isMobile = useIsMobile()
+
+    // Preload all nav-route chunks when the browser is idle so page transitions
+    // never wait on a network round-trip, even on first hover-free navigation.
+    useEffect(() => {
+        const idle = "requestIdleCallback" in window ? window.requestIdleCallback : (cb: () => void) => setTimeout(cb, 1500)
+        const handle = idle(() => {
+            for (const path of ["/movies", "/shows", "/anime", "/discover", "/settings"]) preloadRoute(path)
+        })
+        return () => "cancelIdleCallback" in window && handle !== undefined ? window.cancelIdleCallback(handle as number) : undefined
+    }, [])
 
     useEffect(() => {
         if (!isMobile) {
