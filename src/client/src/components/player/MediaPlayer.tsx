@@ -298,6 +298,11 @@ export function MediaPlayer() {
             video.textTracks.removeEventListener("addtrack", nativeTracks)
             cleanupVideoListenersRef.current?.()
             cleanupVideoListenersRef.current = null
+            // Capture BEFORE destroying HLS — detachMedia resets video.currentTime
+            // to 0, so capturing in the next effect run always saw 0 (resume lost).
+            if (video.currentTime > 1 && Number.isFinite(video.currentTime)) {
+                pendingResumeTimeRef.current = video.currentTime
+            }
             if (hlsRef.current) {
                 hlsRef.current.destroy()
                 hlsRef.current = null
