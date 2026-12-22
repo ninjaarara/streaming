@@ -486,7 +486,8 @@ export function MediaPlayer() {
             {/* Pause info overlay: title, meta and synopsis while paused (like Netflix) */}
             {!isPlaying && !isLoading && media && duration > 0 && (
                 <div className="pointer-events-none absolute inset-x-0 bottom-24 z-20 hidden sm:block">
-                    <div className="max-w-xl bg-gradient-to-r from-black/70 via-black/40 to-transparent px-6 py-4 pr-16 sm:px-24">
+                    <div className="absolute inset-x-0 bottom-0 h-72 bg-gradient-to-t from-black/85 via-black/45 to-transparent" />
+                    <div className="relative max-w-2xl px-6 pb-2 sm:px-24">
                         {media.logoUrl ? (
                             <img
                                 src={media.logoUrl.startsWith("http") ? media.logoUrl : `https://image.tmdb.org/t/p/w500${media.logoUrl}`}
@@ -503,13 +504,13 @@ export function MediaPlayer() {
                                 )}
                             </h2>
                         )}
-                        <div className="mt-1.5 flex items-center gap-2 text-sm text-zinc-300">
+                        <div className="mt-1.5 flex items-center gap-2 text-sm text-zinc-300 drop-shadow">
                             {media.releaseDate && <span>{new Date(media.releaseDate).getFullYear()}</span>}
                             {media.runtime ? <span>· {Math.floor(media.runtime / 60)}h {media.runtime % 60}m</span> : null}
                             {media.rating ? <span>· ★ {media.rating.toFixed(1)}</span> : null}
                         </div>
                         {media.overview && (
-                            <p className="mt-2 line-clamp-3 text-sm leading-relaxed text-zinc-200 drop-shadow">{media.overview}</p>
+                            <p className="mt-2 line-clamp-3 text-sm leading-relaxed text-zinc-100 drop-shadow-md">{media.overview}</p>
                         )}
                     </div>
                     <span className="absolute bottom-1 right-4 text-[11px] font-medium tabular-nums text-zinc-400">
