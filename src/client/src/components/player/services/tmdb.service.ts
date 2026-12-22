@@ -2,13 +2,19 @@ import { TMDB } from "@lorenzopant/tmdb"
 
 export const tmdbService = {
     getMovieDetails: async (tmdb: TMDB, id: string) => {
-        const params = { movie_id: parseInt(id), append_to_response: "images", include_image_language: "en,null,id" }
-        return await tmdb.movies.details(params as unknown as Parameters<TMDB["movies"]["details"]>[0])
+        const [details, images] = await Promise.all([
+            tmdb.movies.details({ movie_id: parseInt(id) }),
+            tmdb.movies.images({ movie_id: parseInt(id), include_image_language: "en,null,id" } as unknown as Parameters<TMDB["movies"]["images"]>[0]).catch(() => null),
+        ])
+        return { ...details, ...(images ? { images } : {}) }
     },
 
     getTvDetails: async (tmdb: TMDB, id: string) => {
-        const params = { series_id: parseInt(id), append_to_response: "images", include_image_language: "en,null,id" }
-        return await tmdb.tv_series.details(params as unknown as Parameters<TMDB["tv_series"]["details"]>[0])
+        const [details, images] = await Promise.all([
+            tmdb.tv_series.details({ series_id: parseInt(id) }),
+            tmdb.tv_series.images({ series_id: parseInt(id), include_image_language: "en,null,id" } as unknown as Parameters<TMDB["tv_series"]["images"]>[0]).catch(() => null),
+        ])
+        return { ...details, ...(images ? { images } : {}) }
     },
 
     getEpisodeDetails: async (tmdb: TMDB, showId: string, season: number, episode: number) => {

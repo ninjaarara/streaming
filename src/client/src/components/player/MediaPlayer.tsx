@@ -485,8 +485,8 @@ export function MediaPlayer() {
 
             {/* Pause info overlay: title, meta and synopsis while paused (like Netflix) */}
             {!isPlaying && !isLoading && media && duration > 0 && (
-                <div className="pointer-events-none absolute inset-x-0 bottom-16 z-20 hidden sm:block">
-                    <div className="max-w-xl px-6 pb-2 sm:px-24">
+                <div className="pointer-events-none absolute inset-x-0 bottom-24 z-20 hidden sm:block">
+                    <div className="max-w-xl bg-gradient-to-r from-black/70 via-black/40 to-transparent px-6 py-4 pr-16 sm:px-24">
                         {media.logoUrl ? (
                             <img
                                 src={media.logoUrl.startsWith("http") ? media.logoUrl : `https://image.tmdb.org/t/p/w500${media.logoUrl}`}
