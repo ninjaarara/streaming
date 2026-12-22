@@ -36,6 +36,25 @@ type LightweightStreamPayload = {
 
 const STREAMING_API_BASE = (import.meta.env?.VITE_LIGHTWEIGHT_API_URL as string | undefined)?.replace(/\/$/, "") ?? ""
 
+// Country flag per audio language so viewers can tell dubs apart (US, India, etc.).
+const LANGUAGE_FLAGS: Record<string, string> = {
+    en: "🇺🇸", hi: "🇮🇳", ta: "🇮🇳", te: "🇮🇳", ml: "🇮🇳", kn: "🇮🇳", bn: "🇧🇩",
+    ja: "🇯🇵", ko: "🇰🇷", zh: "🇨🇳", id: "🇮🇩", ms: "🇲🇾", es: "🇪🇸", fr: "🇫🇷",
+    de: "🇩🇪", pt: "🇧🇷", ru: "🇷🇺", ar: "🇸🇦", th: "🇹🇭", tr: "🇹🇷", vi: "🇻🇳",
+    fil: "🇵🇭", tl: "🇵🇭", it: "🇮🇹",
+}
+
+function languageFlag(stream: LightweightStream): string {
+    const direct = stream.language ? LANGUAGE_FLAGS[stream.language.toLowerCase().split("-")[0]] : undefined
+    if (direct) return direct
+    // Fall back to hints inside the upstream provider name ("Acme Hindi", "castellano").
+    const name = (stream.providerName || stream.provider || "").toLowerCase()
+    for (const [hint, flag] of [["hindi", "🇮🇳"], ["tamil", "🇮🇳"], ["telugu", "🇮🇳"], ["castellano", "🇪🇸"], ["español", "🇪🇸"], ["spanish", "🇪🇸"], ["japanese", "🇯🇵"], ["korean", "🇰🇷"], ["mandarin", "🇨🇳"], ["portug", "🇧🇷"], ["russian", "🇷🇺"], ["indonesia", "🇮🇩"], ["bahasa", "🇮🇩"], ["malay", "🇲🇾"], ["thai", "🇹🇭"], ["turkish", "🇹🇷"], ["arabic", "🇸🇦"]] as const) {
+        if (name.includes(hint)) return flag
+    }
+    return ""
+}
+
 function resolveMediaUrl(url: string): string {
     if (!url) return url
     if (/^https?:\/\//i.test(url)) return url
@@ -74,8 +93,9 @@ function mapPayloadToSourceResponse(payload: LightweightStreamPayload): SourceRe
             quality: extractQuality(stream),
             provider: {
                 id: "lightweight",
-                // Hide upstream provider names from viewers — generic labels only.
-                name: `Server ${String.fromCharCode(65 + (index % 26))}`,
+                // Hide upstream provider names from viewers — generic labels only,
+                // plus a country flag when the audio language is known.
+                name: `Server ${String.fromCharCode(65 + (index % 26))} ${languageFlag(stream)}`.trimEnd(),
             },
             audioTracks: stream.language ? [{ language: stream.language, label: stream.language }] : [],
             subtitles: (stream.subtitles ?? payload.data?.subtitles ?? []).filter((sub) => Boolean(sub?.url)).map(mapSubtitle),

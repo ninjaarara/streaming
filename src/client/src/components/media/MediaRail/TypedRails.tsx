@@ -22,7 +22,7 @@ export function MovieRail({ ranked, showReleaseDate, ...props }: MovieRailProps)
                     id={movie.id}
                     type={"movie"}
                     year={new Date(movie.release_date).getFullYear()}
-                    releaseDate={showReleaseDate ? movie.release_date : undefined}
+                    releaseDate={movie.release_date}
                     rating={movie.vote_average}
                     rank={ranked ? index + 1 : undefined}
                 />
@@ -47,6 +47,7 @@ export function TvRail({ ranked, ...props }: TvRailProps) {
                     id={tv.id}
                     type={"tv"}
                     year={new Date(tv.first_air_date).getFullYear()}
+                    releaseDate={tv.first_air_date}
                     rating={tv.vote_average}
                     rank={ranked ? index + 1 : undefined}
                 />

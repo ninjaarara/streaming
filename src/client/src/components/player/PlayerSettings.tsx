@@ -174,7 +174,7 @@ export function PlayerSettings({
                                                     }`}
                                                 >
                                                     <div className="flex items-center gap-2">
-                                                        <span className="text-sm font-medium">{t("selectors.sourceNumber", { number: idx + 1 })}</span>
+                                                        <span className="text-sm font-medium">{provider}{providerSources.length > 1 ? ` ${idx + 1}` : ""}</span>
                                                         <Badge variant="outline" className="border-zinc-700 py-0 text-[10px]">
                                                             {qualityLabel}
                                                         </Badge>

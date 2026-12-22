@@ -31,6 +31,11 @@ header [data-season="halloween"] { --festive: #ffad52; background-color: #281637
     .festive-cord ellipse:last-child { rx: 2px; }
     .festive-snowcap { top: -4px; height: 12px; left: 4%; width: 92%; }
 }
+/* Medium widths: the bulb glow halos wash out the hero headline — keep the
+   bulbs themselves full-size, drop only the glow circles. */
+@media (min-width: 640px) and (max-width: 1100px) {
+    .festive-cord .festive-bulb circle { display: none; }
+}
 @media (prefers-reduced-motion: reduce) {
     .festive-snow { display: none; }
     .festive-bulb { animation: none; }
