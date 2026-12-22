@@ -512,6 +512,14 @@ export function MediaPlayer() {
                             <p className="mt-2 line-clamp-3 text-sm leading-relaxed text-zinc-200 drop-shadow">{media.overview}</p>
                         )}
                     </div>
+                    <span className="absolute bottom-1 right-4 text-[11px] font-medium tabular-nums text-zinc-400">
+                        {(() => {
+                            const end = new Date(Date.now() + Math.max(0, (duration - currentTime)) * 1000)
+                            const hh = end.getHours().toString().padStart(2, "0")
+                            const mm = end.getMinutes().toString().padStart(2, "0")
+                            return `Ends ${hh}.${mm}`
+                        })()}
+                    </span>
                 </div>
             )}
 
