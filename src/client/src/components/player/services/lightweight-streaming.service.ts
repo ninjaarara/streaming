@@ -44,6 +44,27 @@ const LANGUAGE_FLAGS: Record<string, string> = {
     fil: "🇵🇭", tl: "🇵🇭", it: "🇮🇹",
 }
 
+// Country flags for KNOWN provider origins (the provider name itself stays hidden —
+// viewers only see "Server X 🇯🇵"). Providers we can't attribute confidently get no flag.
+const PROVIDER_COUNTRY: Array<[RegExp, string]> = [
+    [/otakudesu/i, "🇮🇩"],
+    [/lk21|layarkaca|indoxii|indoxxi/i, "🇮🇩"],
+    [/pusatfilm/i, "🇮🇩"],
+    [/fsharetv|phim/i, "🇻🇳"],
+    [/cuevana/i, "🇲🇽"],
+    [/vidzee|netmirror|castletv|primewire/i, "🇮🇳"],
+    [/vidlink|vidrock|vidsrc|superembed|2embed|vidjoy/i, "🇺🇸"],
+    [/animeonsen|zawa|zunime/i, "🇯🇵"],
+]
+
+function providerFlag(stream: LightweightStream): string {
+    const name = `${stream.providerName || ""} ${stream.provider || ""}`
+    for (const [pattern, flag] of PROVIDER_COUNTRY) {
+        if (pattern.test(name)) return flag
+    }
+    return ""
+}
+
 function languageFlag(stream: LightweightStream): string {
     const direct = stream.language ? LANGUAGE_FLAGS[stream.language.toLowerCase().split("-")[0]] : undefined
     if (direct) return direct
@@ -93,9 +114,9 @@ function mapPayloadToSourceResponse(payload: LightweightStreamPayload): SourceRe
             quality: extractQuality(stream),
             provider: {
                 id: "lightweight",
-                // Hide upstream provider names from viewers — generic labels only,
-                // plus a country flag when the audio language is known.
-                name: `Server ${String.fromCharCode(65 + (index % 26))} ${languageFlag(stream)}`.trimEnd(),
+                // Hide upstream provider names — generic labels only. Flag = the
+                // provider's country of origin when known, else the audio language.
+                name: `Server ${String.fromCharCode(65 + (index % 26))} ${providerFlag(stream) || languageFlag(stream)}`.trimEnd(),
             },
             audioTracks: stream.language ? [{ language: stream.language, label: stream.language }] : [],
             subtitles: (stream.subtitles ?? payload.data?.subtitles ?? []).filter((sub) => Boolean(sub?.url)).map(mapSubtitle),
