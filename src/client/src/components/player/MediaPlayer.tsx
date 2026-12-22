@@ -485,9 +485,8 @@ export function MediaPlayer() {
 
             {/* Pause info overlay: title, meta and synopsis while paused (like Netflix) */}
             {!isPlaying && !isLoading && media && duration > 0 && (
-                <div className="pointer-events-none absolute inset-x-0 bottom-24 z-20 hidden sm:block">
-                    <div className="absolute inset-x-0 bottom-0 h-72 bg-gradient-to-t from-black/85 via-black/45 to-transparent" />
-                    <div className="relative max-w-2xl px-6 pb-2 sm:px-24">
+                <div className="pointer-events-none absolute bottom-16 left-0 z-20 max-w-[92%] px-4 pb-1 sm:bottom-20 sm:max-w-2xl sm:px-6">
+                    <div className="relative">
                         {media.logoUrl ? (
                             <img
                                 src={media.logoUrl.startsWith("http") ? media.logoUrl : `https://image.tmdb.org/t/p/w500${media.logoUrl}`}
@@ -513,14 +512,6 @@ export function MediaPlayer() {
                             <p className="mt-2 line-clamp-3 text-sm leading-relaxed text-zinc-100 drop-shadow-md">{media.overview}</p>
                         )}
                     </div>
-                    <span className="absolute bottom-1 right-4 text-[11px] font-medium tabular-nums text-zinc-400">
-                        {(() => {
-                            const end = new Date(Date.now() + Math.max(0, (duration - currentTime)) * 1000)
-                            const hh = end.getHours().toString().padStart(2, "0")
-                            const mm = end.getMinutes().toString().padStart(2, "0")
-                            return `Ends ${hh}.${mm}`
-                        })()}
-                    </span>
                 </div>
             )}
 
