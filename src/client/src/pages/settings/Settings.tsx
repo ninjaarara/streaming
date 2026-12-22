@@ -86,7 +86,7 @@ export default function Settings() {
         } catch {
             // ignore storage errors
         }
-        toast.success("Cached catalog data cleared.")
+        toast.success(t("storage.cacheCleared"))
     }
 
     return (
@@ -99,7 +99,7 @@ export default function Settings() {
 
             <div className="grid grid-cols-1 gap-8 md:grid-cols-[220px_1fr]">
                 {/* Sidebar / Mobile Pill Navigation */}
-                <nav aria-label="Settings sections" className="flex gap-1.5 overflow-x-auto pb-1 md:flex-col md:overflow-visible md:pb-0">
+                <nav aria-label={t("sectionsAria")} className="flex gap-1.5 overflow-x-auto pb-1 md:flex-col md:overflow-visible md:pb-0">
                     {NAV_ITEMS.map(({ id, label, icon: Icon }) => {
                         const active = currentTab === id
                         return (
@@ -146,11 +146,11 @@ export default function Settings() {
 
                                         <Select value={locale} onValueChange={handleLanguageChange}>
                                             <SelectTrigger className="w-full sm:w-56">
-                                                <SelectValue placeholder="Select language" />
+                                                <SelectValue placeholder={t("languageRegion.placeholderLanguage")} />
                                             </SelectTrigger>
                                             <SelectContent>
                                                 <SelectGroup>
-                                                    <SelectLabel>Language</SelectLabel>
+                                                    <SelectLabel>{t("languageRegion.language")}</SelectLabel>
                                                     {[...supportedLocales]
                                                         .sort((a, b) => a.label.localeCompare(b.label))
                                                         .map((l) => (
@@ -172,12 +172,12 @@ export default function Settings() {
 
                                         <Select value={region ?? "global"} onValueChange={handleRegionChange}>
                                             <SelectTrigger className="w-full sm:w-56">
-                                                <SelectValue placeholder="Select region" />
+                                                <SelectValue placeholder={t("languageRegion.placeholderRegion")} />
                                             </SelectTrigger>
                                             <SelectContent>
                                                 <SelectGroup>
-                                                    <SelectLabel>Region</SelectLabel>
-                                                    <SelectItem value="global">Global</SelectItem>
+                                                    <SelectLabel>{t("languageRegion.region")}</SelectLabel>
+                                                    <SelectItem value="global">{t("languageRegion.global")}</SelectItem>
                                                     {supportedRegions.map((r) => (
                                                         <SelectItem key={r.value} value={r.value}>
                                                             {r.label}
@@ -192,20 +192,20 @@ export default function Settings() {
 
                             <div className="rounded-2xl border border-white/10 bg-card/60 p-6 backdrop-blur-sm">
                                 <div className="mb-5">
-                                    <h2 className="text-base font-semibold text-foreground">Storage &amp; Reset</h2>
-                                    <p className="mt-0.5 text-sm text-muted-foreground">Manage locally cached metadata or restore default preferences.</p>
+                                    <h2 className="text-base font-semibold text-foreground">{t("storage.title")}</h2>
+                                    <p className="mt-0.5 text-sm text-muted-foreground">{t("storage.description")}</p>
                                 </div>
 
                                 <div className="space-y-5">
                                     <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
                                         <div className="space-y-0.5">
-                                            <Label className="text-sm font-medium">Clear Cached Data</Label>
-                                            <p className="text-xs text-muted-foreground">Refresh movie &amp; show listings without affecting your watch history or settings.</p>
+                                            <Label className="text-sm font-medium">{t("storage.clearCachedData")}</Label>
+                                            <p className="text-xs text-muted-foreground">{t("storage.clearCachedDataDescription")}</p>
                                         </div>
 
                                         <Button variant="outline" size="sm" onClick={handleClearCache} className="w-fit">
                                             <RotateCcw className="mr-1.5 size-4" />
-                                            Clear Cache
+                                            {t("storage.clearCache")}
                                         </Button>
                                     </div>
 
@@ -213,13 +213,13 @@ export default function Settings() {
 
                                     <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
                                         <div className="space-y-0.5">
-                                            <Label className="text-sm font-medium">Reset All Preferences</Label>
-                                            <p className="text-xs text-muted-foreground">Restore all settings to factory defaults and clear local browser storage.</p>
+                                            <Label className="text-sm font-medium">{t("storage.resetAll")}</Label>
+                                            <p className="text-xs text-muted-foreground">{t("storage.resetAllDescription")}</p>
                                         </div>
 
                                         <ConfirmDialog
-                                            title="Reset all preferences?"
-                                            description="This will restore all settings to their default values and clear your local watch history."
+                                            title={t("storage.resetDialogTitle")}
+                                            description={t("storage.resetDialogDescription")}
                                             onConfirm={() => {
                                                 localStorage.clear()
                                                 location.reload()
@@ -227,7 +227,7 @@ export default function Settings() {
                                             trigger={
                                                 <Button variant="destructive" size="sm" className="w-fit">
                                                     <RefreshCcw className="mr-1.5 size-4" />
-                                                    Reset Settings
+                                                    {t("storage.resetButton")}
                                                 </Button>
                                             }
                                         />
@@ -241,23 +241,23 @@ export default function Settings() {
                     {currentTab === "appearance" && (
                         <div className="rounded-2xl border border-white/10 bg-card/60 p-6 backdrop-blur-sm">
                             <div className="mb-6">
-                                <h2 className="text-base font-semibold text-foreground">Appearance</h2>
-                                <p className="mt-0.5 text-sm text-muted-foreground">Personalize the interface mode and accent color across the app.</p>
+                                <h2 className="text-base font-semibold text-foreground">{t("appearance.title")}</h2>
+                                <p className="mt-0.5 text-sm text-muted-foreground">{t("appearance.description")}</p>
                             </div>
 
                             <div className="space-y-6">
                                 <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
                                     <div className="space-y-0.5">
-                                        <Label className="text-sm font-medium">Theme Mode</Label>
-                                        <p className="text-xs text-muted-foreground">Choose between light, dark, or match your system preference.</p>
+                                        <Label className="text-sm font-medium">{t("appearance.themeMode")}</Label>
+                                        <p className="text-xs text-muted-foreground">{t("appearance.themeModeInfo")}</p>
                                     </div>
 
                                     <div className="inline-flex w-fit shrink-0 gap-1 rounded-xl border border-white/10 bg-black/30 p-1">
                                         {(
                                             [
-                                                { value: "light", label: "Light", icon: Sun },
-                                                { value: "dark", label: "Dark", icon: Moon },
-                                                { value: "system", label: "System", icon: Monitor },
+                                                { value: "light", label: t("appearance.theme.light"), icon: Sun },
+                                                { value: "dark", label: t("appearance.theme.dark"), icon: Moon },
+                                                { value: "system", label: t("appearance.theme.system"), icon: Monitor },
                                             ] as const
                                         ).map(({ value, label, icon: Icon }) => (
                                             <button
@@ -279,8 +279,8 @@ export default function Settings() {
                                 <Separator className="bg-white/8" />
 
                                 <div>
-                                    <Label className="text-sm font-medium">Accent Color</Label>
-                                    <p className="mt-0.5 text-xs text-muted-foreground">Applied to primary buttons, active indicators, and highlights.</p>
+                                    <Label className="text-sm font-medium">{t("appearance.colorTheme.label")}</Label>
+                                    <p className="mt-0.5 text-xs text-muted-foreground">{t("appearance.accentColorInfo")}</p>
 
                                     <div className="mt-4 flex flex-wrap gap-4">
                                         {colorThemes.map((ct) => {
@@ -318,15 +318,15 @@ export default function Settings() {
                     {currentTab === "playback" && (
                         <div className="rounded-2xl border border-white/10 bg-card/60 p-6 backdrop-blur-sm">
                             <div className="mb-6">
-                                <h2 className="text-base font-semibold text-foreground">Playback</h2>
-                                <p className="mt-0.5 text-sm text-muted-foreground">Control how movies and episodes play across the video player.</p>
+                                <h2 className="text-base font-semibold text-foreground">{t("playback.title")}</h2>
+                                <p className="mt-0.5 text-sm text-muted-foreground">{t("playback.description")}</p>
                             </div>
 
                             <div className="space-y-5">
                                 <div className="flex items-center justify-between gap-4">
                                     <div className="space-y-0.5">
-                                        <Label className="text-sm font-medium">Autoplay Next Episode</Label>
-                                        <p className="text-xs text-muted-foreground">Automatically start the next episode in a series when the current one ends.</p>
+                                        <Label className="text-sm font-medium">{t("playback.autoplayNext.label")}</Label>
+                                        <p className="text-xs text-muted-foreground">{t("playback.autoplayNextDescription")}</p>
                                     </div>
 
                                     <Switch checked={autoplayNext} onCheckedChange={setAutoplayNext} />
@@ -337,9 +337,9 @@ export default function Settings() {
                                 <div className="flex items-start gap-3 rounded-xl border border-white/8 bg-white/4 p-4">
                                     <Volume2 className="mt-0.5 size-4 shrink-0 text-primary" />
                                     <div className="space-y-0.5">
-                                        <p className="text-sm font-medium text-foreground">Original Audio Priority</p>
+                                        <p className="text-sm font-medium text-foreground">{t("playback.originalAudio")}</p>
                                         <p className="text-xs leading-relaxed text-muted-foreground">
-                                            The player automatically selects the original language audio track when available. You can switch dubbing, audio tracks, and subtitles anytime inside the player settings.
+                                            {t("playback.originalAudioInfo")}
                                         </p>
                                     </div>
                                 </div>
@@ -352,18 +352,18 @@ export default function Settings() {
                         <div className="rounded-2xl border border-white/10 bg-card/60 p-6 backdrop-blur-sm">
                             <div className="mb-5 flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
                                 <div>
-                                    <h2 className="text-base font-semibold text-foreground">Watch History</h2>
-                                    <p className="mt-0.5 text-sm text-muted-foreground">Recently watched movies and episodes saved in this browser.</p>
+                                    <h2 className="text-base font-semibold text-foreground">{t("history.title")}</h2>
+                                    <p className="mt-0.5 text-sm text-muted-foreground">{t("history.description")}</p>
                                 </div>
 
                                 <ConfirmDialog
-                                    title="Clear watch history?"
-                                    description="All watched titles and saved playback progress will be permanently removed."
+                                    title={t("history.clear.title")}
+                                    description={t("history.clearDescription")}
                                     onConfirm={clear}
                                     trigger={
                                         <Button variant="destructive" size="sm" disabled={!history.length} className="w-fit">
                                             <Trash2 className="mr-1.5 size-4" />
-                                            Clear All
+                                            {t("history.clearAll")}
                                         </Button>
                                     }
                                 />
@@ -374,8 +374,8 @@ export default function Settings() {
                                     <div className="mb-3 flex size-11 items-center justify-center rounded-full bg-white/8 text-muted-foreground">
                                         <Clock className="size-5" />
                                     </div>
-                                    <p className="text-sm font-medium text-foreground">No watch history yet</p>
-                                    <p className="mt-1 max-w-xs text-xs text-muted-foreground">Movies and TV episodes you watch will appear here so you can pick up right where you left off.</p>
+                                    <p className="text-sm font-medium text-foreground">{t("history.emptyTitle")}</p>
+                                    <p className="mt-1 max-w-xs text-xs text-muted-foreground">{t("history.emptyDescription")}</p>
                                 </div>
                             ) : (
                                 <div className="divide-y divide-white/8 overflow-hidden rounded-xl border border-white/10">
@@ -396,11 +396,11 @@ export default function Settings() {
                                                     <div className="min-w-0 flex-1">
                                                         <p className="truncate text-sm font-medium text-foreground hover:text-primary">{title}</p>
                                                         <div className="mt-0.5 flex items-center gap-2 text-xs text-muted-foreground">
-                                                            <span>{isMovie ? "Movie" : episodeBadge}</span>
+                                                            <span>{isMovie ? t("history.movieBadge") : episodeBadge}</span>
                                                             {pct !== null && (
                                                                 <>
                                                                     <span>·</span>
-                                                                    <span>{pct}% watched</span>
+                                                                    <span>{t("history.watchedPercent", { pct })}</span>
                                                                 </>
                                                             )}
                                                         </div>
@@ -408,11 +408,11 @@ export default function Settings() {
                                                 </Link>
 
                                                 <ConfirmDialog
-                                                    title="Remove from history?"
-                                                    description={`Remove "${title}" from your watch history?`}
+                                                    title={t("history.removeTitle")}
+                                                    description={t("history.removeDescription", { title })}
                                                     onConfirm={() => remove(entry)}
                                                     trigger={
-                                                        <Button variant="ghost" size="icon" className="size-8 shrink-0 text-muted-foreground hover:text-destructive" aria-label={`Remove ${title}`}>
+                                                        <Button variant="ghost" size="icon" className="size-8 shrink-0 text-muted-foreground hover:text-destructive" aria-label={t("history.removeAriaLabel", { title })}>
                                                             <Trash2 className="size-4" />
                                                         </Button>
                                                     }

@@ -2,6 +2,7 @@ import * as React from "react"
 import { Link } from "react-router-dom"
 import { Film, Star } from "lucide-react"
 import { useTranslation } from "react-i18next"
+import { isNotYetReleased } from "@/lib/cinema-release"
 import { cn } from "@/lib/utils.ts"
 import { resizeTmdbImage, tmdbImageSrcSet } from "@/lib/tmdb-image"
 
@@ -61,13 +62,20 @@ export const MediaCard = React.memo(
             ? new Intl.DateTimeFormat(i18n.resolvedLanguage || "en", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(date)
             : undefined
         const dateLabel = formattedDate ?? (hasValidYear ? String(year) : undefined)
+        const upcoming = isNotYetReleased(releaseDate)
+        const { t } = useTranslation("common")
 
         return (
             <div ref={ref} className={cn("group", className)}>
-                <Link to={`/${type}/${id}`} aria-label={title} className="block space-y-2">
+                <Link to={`/${type}/${id}`} onPointerDown={() => import("@/components/media/drawer/MediaDrawer")} aria-label={title} className="block space-y-2">
                     <div className={cn("relative overflow-hidden rounded-xl bg-muted", isPortrait ? "aspect-2/3" : "aspect-video")}>
                         <CardArtwork key={JSON.stringify([imagePath, fallbackImagePath, isPortrait])} imagePath={imagePath} fallbackImagePath={fallbackImagePath} title={imageAlt || title} portrait={isPortrait} />
 
+                        {upcoming && (
+                            <span className="pointer-events-none absolute top-2 right-2 rounded-full bg-primary/90 px-2 py-0.5 text-[10px] font-bold tracking-wide text-white uppercase shadow-md backdrop-blur">
+                                {t("comingSoon", "Coming Soon")}
+                            </span>
+                        )}
                         {rank !== undefined && (
                             <>
                                 <div className="pointer-events-none absolute inset-x-0 bottom-0 h-1/2 bg-linear-to-t from-black/75 via-black/25 to-transparent" />

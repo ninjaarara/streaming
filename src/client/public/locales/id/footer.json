@@ -8,5 +8,34 @@
         "git": "Repositori GitHub",
         "about": "Tentang Proyek",
         "report-issue": "Laporkan Masalah"
-    }
+    },
+    "brandSubtitle": "Streaming Sinema",
+    "description": "Tonton film, serial TV, dan anime dalam kualitas HD tajam dengan audio asli, subtitle tersinkronisasi, dan tanpa iklan yang mengganggu.",
+    "badgeHd": "HD & HLS Adaptif",
+    "badgeMultiAudio": "Multi-Audio",
+    "badgeSubs": "Sub Indo & EN",
+    "exploreHeading": "Jelajahi",
+    "preferencesHeading": "Preferensi",
+    "supportHeading": "Bantuan & Hukum",
+    "explore": {
+        "home": "Beranda",
+        "movies": "Film",
+        "tvShows": "Serial TV",
+        "anime": "Anime",
+        "discover": "Temukan"
+    },
+    "preferences": {
+        "generalSettings": "Pengaturan Umum",
+        "appearance": "Tampilan",
+        "playback": "Pemutaran",
+        "watchHistory": "Riwayat Tontonan"
+    },
+    "support": {
+        "faq": "FAQ",
+        "legalDmca": "Hukum & DMCA",
+        "privacyPolicy": "Kebijakan Privasi",
+        "disclaimer": "Penafian"
+    },
+    "copyright": "© {{year}} SuraWeb. Seluruh hak dilindungi.",
+    "disclaimerBottom": "SuraWeb tidak menyimpan berkas media apa pun di servernya. Semua streaming diindeks dari penyedia pihak ketiga."
 }

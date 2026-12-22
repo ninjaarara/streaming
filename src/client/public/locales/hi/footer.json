@@ -8,5 +8,34 @@
         "git": "GitHub रिपॉजिटरी",
         "about": "प्रोजेक्ट के बारे में",
         "report-issue": "समस्या रिपोर्ट करें"
-    }
+    },
+    "brandSubtitle": "सिनेमा स्ट्रीमिंग",
+    "description": "मूल ऑडियो, सिंक्रनाइज़्ड सबटाइटल और बिना परेशान करने वाले विज्ञापन के साथ शानदार HD में फ़िल्में, टीवी सीरीज़ और एनिमे देखें।",
+    "badgeHd": "HD और अडैप्टिव HLS",
+    "badgeMultiAudio": "मल्टी-ऑडियो",
+    "badgeSubs": "सबटाइटल ID और EN",
+    "exploreHeading": "एक्सप्लोर करें",
+    "preferencesHeading": "प्राथमिकताएँ",
+    "supportHeading": "सहायता और कानूनी",
+    "explore": {
+        "home": "होम",
+        "movies": "फ़िल्में",
+        "tvShows": "टीवी सीरीज़",
+        "anime": "एनिमे",
+        "discover": "डिस्कवर"
+    },
+    "preferences": {
+        "generalSettings": "सामान्य सेटिंग्स",
+        "appearance": "दिखावट",
+        "playback": "प्लेबैक",
+        "watchHistory": "देखने का इतिहास"
+    },
+    "support": {
+        "faq": "सामान्य प्रश्न",
+        "legalDmca": "कानूनी और DMCA",
+        "privacyPolicy": "गोपनीयता नीति",
+        "disclaimer": "अस्वीकरण"
+    },
+    "copyright": "© {{year}} SuraWeb. सर्वाधिकार सुरक्षित।",
+    "disclaimerBottom": "SuraWeb अपने सर्वर पर कोई मीडिया फ़ाइल होस्ट नहीं करता। सभी स्ट्रीम तीसरे पक्ष के प्रदाताओं से अनुक्रमित हैं।"
 }

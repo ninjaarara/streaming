@@ -32,5 +32,45 @@
         "label": "Haftungsausschluss",
         "value": "{{projectName}} ist ein kostenloses und quelloffenes Projekt, das eine Benutzeroberfläche für das Streaming von Filmen und Serien bereitstellt. Es hostet selbst keine Inhalte, sondern erfordert eine Streaming API-Implementierung (wie {{coreName}}), um die eigentlichen Streaming-Dienste bereitzustellen. {{projectName}} ist ausschließlich für Bildungs- und Privatgebrauch gedacht und darf nicht für kommerzielle Zwecke genutzt werden. Nutzer sind dafür verantwortlich, sicherzustellen, dass sie alle geltenden Gesetze und Vorschriften zur Nutzung von Streaming-Inhalten einhalten.",
         "button": "Zurück zur Startseite"
+    },
+    "pagination": {
+        "previous": "Zurück",
+        "pageOf": "Seite {{page}} von {{totalPages}}",
+        "next": "Weiter"
+    },
+    "faq": {
+        "title": "Frequently Asked Questions",
+        "subtitle": "Everything you need to know about watching movies, series, and anime on SuraWeb.",
+        "backHome": "Back to Home",
+        "items": {
+            "1": {
+                "q": "What is SuraWeb?",
+                "a": "SuraWeb is a modern web streaming platform designed for discovering and watching movies, TV series, and anime in HD directly in your browser without intrusive pop-ups or ad clutter."
+            },
+            "2": {
+                "q": "Is SuraWeb free to use?",
+                "a": "Yes. You can browse the catalog, view ratings and trailers, track your watch history, and stream available titles completely free with no account registration required."
+            },
+            "3": {
+                "q": "How do I change audio language, dubbing, or video quality?",
+                "a": "While watching a video, click the Settings (gear) icon in the bottom-right corner of the player. From there you can switch between available streaming sources, original/dubbed audio tracks, playback speed, and video resolution."
+            },
+            "4": {
+                "q": "How do I enable or synchronize subtitles?",
+                "a": "Open the Settings (gear) menu in the player and select the Subtitles tab. You can choose from available Indonesian, English, and international subtitles. If a subtitle appears slightly early or late, use the -0.5s / +0.5s Sync buttons right inside the Subtitles tab to adjust timing instantly."
+            },
+            "5": {
+                "q": "How do I switch seasons or episodes while watching a series?",
+                "a": "For TV shows and anime, click the episode selector button (e.g. S1 · E1) or use the Previous / Next Episode buttons directly in the bottom-right player controls. It works seamlessly in both normal and fullscreen modes."
+            },
+            "6": {
+                "q": "Where is my Continue Watching history stored?",
+                "a": "Your watch history, playback progress, and appearance preferences are saved locally in your browser storage. You can view, remove individual titles, or clear your entire history anytime in Settings -> Watch History."
+            },
+            "7": {
+                "q": "Why does a stream sometimes take a few seconds to start?",
+                "a": "SuraWeb automatically checks multiple streaming providers and selects the best available original-audio stream for your title. If one source is slow or unavailable, you can switch to another source inside the player's Source tab."
+            }
+        }
     }
 }

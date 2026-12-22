@@ -1,65 +1,105 @@
 {
-  "projectName": "SuraWeb",
-  "authors": "SuraWeb",
-  "coreName": "SuraWeb",
-  "notFound": {
-    "title": "404 - Halaman tidak ditemukan",
-    "description": "Halaman yang dicari tidak ditemukan",
-    "quoteAuthor": "",
-    "backLink": "Kembali ke Beranda"
-  },
-  "all": "Semua",
-  "results": "Hasil",
-  "pages": "Halaman",
-  "slogan": "Bioskop Terbuka Anda",
-  "loading": "Memuat",
-  "welcome": "Selamat datang di {{projectName}}!",
-  "opensource": {
-    "git-url": "https://github.com/ninjaarara/streaming",
-    "git-platform": "GitHub"
-  },
-  "movie": {
-    "singular": "Film",
-    "plural": "Film"
-  },
-  "tvShow": {
-    "singular": "Serial TV",
-    "plural": "Serial TV"
-  },
-  "home": "Beranda",
-  "anime": "Anime",
-  "discover": "Jelajahi",
-  "settings": "Pengaturan",
-  "disclaimer": {
-    "label": "Penafian",
-    "value": "{{projectName}} adalah proyek sumber terbuka yang menyediakan antarmuka untuk menonton film dan serial TV. Konten disediakan oleh layanan terpisah seperti {{coreName}}. Pengguna bertanggung jawab mematuhi hukum dan peraturan yang berlaku.",
-    "button": "Kembali ke Beranda"
-  },
-  "homeSections": {
-    "topMovies": "10 Film Teratas Hari Ini",
-    "topSeries": "10 Serial Teratas Hari Ini",
-    "topAnime": "10 Anime Teratas Hari Ini",
-    "popularMovies": "Film populer saat ini",
-    "popularSeries": "Serial populer saat ini",
-    "popularAnime": "Anime populer saat ini",
-    "trending": "Sedang Tren",
-    "trendingDescription": "Yang sedang ramai ditonton",
-    "topRated": "Rating Tertinggi",
-    "topRatedDescription": "Diakui kritikus dan disukai penonton",
-    "movies": "Film",
-    "shows": "Serial TV",
+    "projectName": "SuraWeb",
+    "authors": "SuraWeb",
+    "coreName": "SuraWeb",
+    "notFound": {
+        "title": "404 - Halaman tidak ditemukan",
+        "description": "Halaman yang dicari tidak ditemukan",
+        "quoteAuthor": "",
+        "backLink": "Kembali ke Beranda"
+    },
+    "all": "Semua",
+    "results": "Hasil",
+    "pages": "Halaman",
+    "slogan": "Bioskop Terbuka Anda",
+    "loading": "Memuat",
+    "welcome": "Selamat datang di {{projectName}}!",
+    "opensource": {
+        "git-url": "https://github.com/ninjaarara/streaming",
+        "git-platform": "GitHub"
+    },
+    "movie": {
+        "singular": "Film",
+        "plural": "Film"
+    },
+    "tvShow": {
+        "singular": "Serial TV",
+        "plural": "Serial TV"
+    },
+    "home": "Beranda",
     "anime": "Anime",
-    "nowPlaying": "Sedang Tayang",
-    "inTheaters": "Sedang tayang di bioskop",
-    "upcoming": "Film Mendatang",
-    "comingSoon": "Segera tayang di bioskop",
-    "global": "Global",
-    "noneNow": "Tidak ada rilis bioskop terverifikasi untuk wilayah ini.",
-    "noneUpcoming": "Tidak ada rilis bioskop mendatang untuk wilayah ini."
-  },
-  "play": "Putar",
-  "notYetReleased": "Belum Tayang",
-  "forYou": "Untuk Kamu",
-  "continueWatching": "Lanjut Menonton",
-  "inspiredBy": "Berdasarkan"
+    "discover": "Jelajahi",
+    "settings": "Pengaturan",
+    "disclaimer": {
+        "label": "Penafian",
+        "value": "{{projectName}} adalah proyek sumber terbuka yang menyediakan antarmuka untuk menonton film dan serial TV. Konten disediakan oleh layanan terpisah seperti {{coreName}}. Pengguna bertanggung jawab mematuhi hukum dan peraturan yang berlaku.",
+        "button": "Kembali ke Beranda"
+    },
+    "homeSections": {
+        "topMovies": "10 Film Teratas Hari Ini",
+        "topSeries": "10 Serial Teratas Hari Ini",
+        "topAnime": "10 Anime Teratas Hari Ini",
+        "popularMovies": "Film populer saat ini",
+        "popularSeries": "Serial populer saat ini",
+        "popularAnime": "Anime populer saat ini",
+        "trending": "Sedang Tren",
+        "trendingDescription": "Yang sedang ramai ditonton",
+        "topRated": "Rating Tertinggi",
+        "topRatedDescription": "Diakui kritikus dan disukai penonton",
+        "movies": "Film",
+        "shows": "Serial TV",
+        "anime": "Anime",
+        "nowPlaying": "Sedang Tayang",
+        "inTheaters": "Sedang tayang di bioskop",
+        "upcoming": "Film Mendatang",
+        "comingSoon": "Segera tayang di bioskop",
+        "global": "Global",
+        "noneNow": "Tidak ada rilis bioskop terverifikasi untuk wilayah ini.",
+        "noneUpcoming": "Tidak ada rilis bioskop mendatang untuk wilayah ini."
+    },
+    "play": "Putar",
+    "notYetReleased": "Belum Tayang",
+    "forYou": "Untuk Kamu",
+    "continueWatching": "Lanjut Menonton",
+    "inspiredBy": "Berdasarkan",
+    "pagination": {
+        "previous": "Sebelumnya",
+        "pageOf": "Halaman {{page}} dari {{totalPages}}",
+        "next": "Berikutnya"
+    },
+    "faq": {
+        "title": "Pertanyaan yang Sering Diajukan",
+        "subtitle": "Semua yang perlu Anda ketahui tentang menonton film, serial, dan anime di SuraWeb.",
+        "backHome": "Kembali ke Beranda",
+        "items": {
+            "1": {
+                "q": "Apa itu SuraWeb?",
+                "a": "SuraWeb adalah platform streaming web modern untuk menemukan dan menonton film, serial TV, dan anime dalam kualitas HD langsung di browser Anda tanpa popup maupun iklan yang mengganggu."
+            },
+            "2": {
+                "q": "Apakah SuraWeb gratis digunakan?",
+                "a": "Ya. Anda dapat menjelajahi katalog, melihat rating dan trailer, melacak riwayat tontonan, serta menonton judul yang tersedia sepenuhnya gratis tanpa perlu mendaftar akun."
+            },
+            "3": {
+                "q": "Bagaimana cara mengubah bahasa audio, sulih suara, atau kualitas video?",
+                "a": "Saat menonton video, klik ikon Pengaturan (gerigi) di pojok kanan bawah pemutar. Dari sana Anda dapat berganti antar sumber streaming yang tersedia, trek audio asli/sulih suara, kecepatan pemutaran, dan resolusi video."
+            },
+            "4": {
+                "q": "Bagaimana cara mengaktifkan atau menyinkronkan subtitle?",
+                "a": "Buka menu Pengaturan (gerigi) di pemutar lalu pilih tab Subtitle. Anda dapat memilih subtitle Indonesia, Inggris, dan internasional yang tersedia. Jika subtitle muncul terlalu cepat atau terlambat, gunakan tombol Sinkron -0,5 dtk / +0,5 dtk di dalam tab Subtitle untuk menyesuaikan waktu seketika."
+            },
+            "5": {
+                "q": "Bagaimana cara berganti musim atau episode saat menonton serial?",
+                "a": "Untuk serial TV dan anime, klik tombol pemilih episode (mis. S1 · E1) atau gunakan tombol Episode Sebelumnya / Berikutnya langsung di kontrol pemutar pojok kanan bawah. Fitur ini berfungsi mulus baik di mode normal maupun layar penuh."
+            },
+            "6": {
+                "q": "Di mana riwayat Lanjutkan Menonton saya disimpan?",
+                "a": "Riwayat tontonan, progres pemutaran, dan preferensi tampilan Anda disimpan secara lokal di penyimpanan browser. Anda dapat melihat, menghapus judul tertentu, atau mengosongkan seluruh riwayat kapan saja di Pengaturan -> Riwayat Tontonan."
+            },
+            "7": {
+                "q": "Mengapa streaming kadang butuh beberapa detik untuk mulai?",
+                "a": "SuraWeb otomatis memeriksa beberapa penyedia streaming dan memilih sumber streaming audio asli terbaik untuk judul Anda. Jika satu sumber lambat atau tidak tersedia, Anda dapat beralih ke sumber lain di tab Sumber pada pemutar."
+            }
+        }
+    }
 }

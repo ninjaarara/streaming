@@ -8,5 +8,34 @@
         "git": "GitHub Repository",
         "about": "About Project",
         "report-issue": "Report Issue"
-    }
+    },
+    "brandSubtitle": "Cinema Streaming",
+    "description": "Watch movies, TV series, and anime in crisp HD with original audio, synchronized subtitles, and zero intrusive ads.",
+    "badgeHd": "HD & Adaptive HLS",
+    "badgeMultiAudio": "Multi-Audio",
+    "badgeSubs": "Sub Indo & EN",
+    "exploreHeading": "Explore",
+    "preferencesHeading": "Preferences",
+    "supportHeading": "Support & Legal",
+    "explore": {
+        "home": "Home",
+        "movies": "Movies",
+        "tvShows": "TV Shows",
+        "anime": "Anime",
+        "discover": "Discover"
+    },
+    "preferences": {
+        "generalSettings": "General Settings",
+        "appearance": "Appearance",
+        "playback": "Playback",
+        "watchHistory": "Watch History"
+    },
+    "support": {
+        "faq": "FAQ",
+        "legalDmca": "Legal & DMCA",
+        "privacyPolicy": "Privacy Policy",
+        "disclaimer": "Disclaimer"
+    },
+    "copyright": "© {{year}} SuraWeb. All rights reserved.",
+    "disclaimerBottom": "SuraWeb does not host any media files on its servers. All streams are indexed from third-party providers."
 }

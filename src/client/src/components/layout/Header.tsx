@@ -13,6 +13,8 @@ import Favicon from "./Favicon"
 
 const SearchDialog = lazy(() => import("./SearchDialog").then(module => ({ default: module.SearchDialog })))
 
+import { preloadRoute } from "@/lib/route-preload"
+
 const NAV_LINKS = [
     { to: "/", labelKey: "common:home" },
     { to: "/movies", labelKey: "common:movie.plural" },
@@ -78,7 +80,7 @@ export default function Header({ season }: { season: SeasonalPickConfig | null }
                         {NAV_LINKS.map((link) => {
                             const active = location.pathname === link.to
                             return (
-                                <Link key={link.to} to={link.to} className="relative shrink-0 px-1.5 py-2 sm:px-4">
+                                <Link key={link.to} to={link.to} onPointerDown={() => preloadRoute(link.to)} onMouseEnter={() => preloadRoute(link.to)} className="relative shrink-0 px-1.5 py-2 sm:px-4">
                                     <span className={`relative z-10 whitespace-nowrap text-xs font-medium sm:text-sm transition-colors ${active ? "text-white" : "text-white/70 hover:text-white"}`}>{t(link.labelKey)}</span>
                                     <div className={`absolute inset-0 rounded-full bg-white/15 transition-opacity ${active ? "opacity-100" : "opacity-0"}`} />
                                 </Link>

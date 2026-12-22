@@ -8,5 +8,34 @@
         "git": "GitHub 저장소",
         "about": "프로젝트 소개",
         "report-issue": "문제 신고"
-    }
+    },
+    "brandSubtitle": "시네마 스트리밍",
+    "description": "원본 오디오, 동기화된 자막, 방해광고 없이 선명한 HD로 영화, TV 시리즈, 애니메이션을 시청하세요.",
+    "badgeHd": "HD & 적응형 HLS",
+    "badgeMultiAudio": "멀티 오디오",
+    "badgeSubs": "자막 ID & EN",
+    "exploreHeading": "탐색",
+    "preferencesHeading": "환경설정",
+    "supportHeading": "지원 및 법적 고지",
+    "explore": {
+        "home": "홈",
+        "movies": "영화",
+        "tvShows": "TV 시리즈",
+        "anime": "애니메이션",
+        "discover": "발견"
+    },
+    "preferences": {
+        "generalSettings": "일반 설정",
+        "appearance": "화면",
+        "playback": "재생",
+        "watchHistory": "시청 기록"
+    },
+    "support": {
+        "faq": "FAQ",
+        "legalDmca": "법적 고지 및 DMCA",
+        "privacyPolicy": "개인정보 처리방침",
+        "disclaimer": "면책 조항"
+    },
+    "copyright": "© {{year}} SuraWeb. 모든 권리 보유.",
+    "disclaimerBottom": "SuraWeb은 서버에 어떠한 미디어 파일도 호스팅하지 않습니다. 모든 스트림은 제3자 제공업체에서 색인됩니다."
 }

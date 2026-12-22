@@ -8,5 +8,34 @@
         "git": "Repositorio de GitHub",
         "about": "Acerca del proyecto",
         "report-issue": "Reportar un problema"
-    }
+    },
+    "brandSubtitle": "Cine en Streaming",
+    "description": "Mira películas, series de TV y anime en HD nítido con audio original, subtítulos sincronizados y sin anuncios intrusivos.",
+    "badgeHd": "HD y HLS adaptativo",
+    "badgeMultiAudio": "Multiaudio",
+    "badgeSubs": "Subtítulos ID y EN",
+    "exploreHeading": "Explorar",
+    "preferencesHeading": "Preferencias",
+    "supportHeading": "Soporte y legal",
+    "explore": {
+        "home": "Inicio",
+        "movies": "Películas",
+        "tvShows": "Series de TV",
+        "anime": "Anime",
+        "discover": "Descubrir"
+    },
+    "preferences": {
+        "generalSettings": "Ajustes generales",
+        "appearance": "Apariencia",
+        "playback": "Reproducción",
+        "watchHistory": "Historial"
+    },
+    "support": {
+        "faq": "Preguntas frecuentes",
+        "legalDmca": "Legal y DMCA",
+        "privacyPolicy": "Política de privacidad",
+        "disclaimer": "Aviso legal"
+    },
+    "copyright": "© {{year}} SuraWeb. Todos los derechos reservados.",
+    "disclaimerBottom": "SuraWeb no aloja ningún archivo multimedia en sus servidores. Todas las transmisiones se indexan de proveedores externos."
 }

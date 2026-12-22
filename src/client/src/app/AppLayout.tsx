@@ -1,9 +1,10 @@
-import { Suspense } from "react"
+import { Suspense, useEffect } from "react"
 import { ArrowLeft } from "lucide-react"
 import { Outlet, useLocation, useNavigate } from "react-router-dom"
 import { useSeason, SeasonalDecor, Weather } from "@/components/layout/SeasonalDecor"
 import Header from "@/components/layout/Header"
 import Footer from "@/components/layout/Footer"
+import NavigationProgress from "@/components/layout/NavigationProgress"
 import StartupOverlay from "@/components/animations/StartupOverlay.tsx"
 import { MediaDrawerRoot } from "@/components/media/drawer/MediaDrawerRoot"
 import { useMediaDrawer } from "@/components/media/drawer/hooks/useMediaDrawer.ts"
@@ -19,6 +20,13 @@ export default function AppLayout() {
     const { pathname } = useLocation()
     const navigate = useNavigate()
     const season = useSeason()
+
+    // Reset scroll on route change so a new page never opens scrolled
+    // to the previous page's position (mobile had no Lenis to mask this).
+    useEffect(() => {
+        window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior })
+    }, [pathname])
+
     const isDiscover = /^\/discover\/?$/i.test(pathname)
     const showBack = isDiscover || /^\/(?:movie|tv)\/[^/]+\/?$/i.test(pathname)
 
@@ -71,6 +79,7 @@ export default function AppLayout() {
             </div>
 
             <StartupOverlay />
+            <NavigationProgress />
         </div>
     )
 }

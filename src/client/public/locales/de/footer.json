@@ -8,5 +8,34 @@
         "git": "GitHub-Repository",
         "about": "Über das Projekt",
         "report-issue": "Problem melden"
-    }
+    },
+    "brandSubtitle": "Kino-Streaming",
+    "description": "Filme, TV-Serien und Anime in gestochen scharfem HD mit Originalton, synchronisierten Untertiteln und ohne aufdringliche Werbung.",
+    "badgeHd": "HD & Adaptives HLS",
+    "badgeMultiAudio": "Multi-Audio",
+    "badgeSubs": "Untertitel ID & EN",
+    "exploreHeading": "Entdecken",
+    "preferencesHeading": "Einstellungen",
+    "supportHeading": "Hilfe & Rechtliches",
+    "explore": {
+        "home": "Startseite",
+        "movies": "Filme",
+        "tvShows": "Serien",
+        "anime": "Anime",
+        "discover": "Entdecken"
+    },
+    "preferences": {
+        "generalSettings": "Allgemeine Einstellungen",
+        "appearance": "Darstellung",
+        "playback": "Wiedergabe",
+        "watchHistory": "Verlauf"
+    },
+    "support": {
+        "faq": "FAQ",
+        "legalDmca": "Rechtliches & DMCA",
+        "privacyPolicy": "Datenschutz",
+        "disclaimer": "Haftungsausschluss"
+    },
+    "copyright": "© {{year}} SuraWeb. Alle Rechte vorbehalten.",
+    "disclaimerBottom": "SuraWeb hostet keine Mediendateien auf eigenen Servern. Alle Streams werden von Drittanbietern indexiert."
 }

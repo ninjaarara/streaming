@@ -25,7 +25,7 @@
     },
     "history": {
         "title": "देखने का इतिहास",
-        "description": "हाल ही में देखी गई फ़िल्में और एपिसोड",
+        "description": "Recently watched movies and episodes saved in this browser.",
         "clear": {
             "title": "देखने का इतिहास साफ़ करें?",
             "description": "यह आपका पूरा देखने का इतिहास स्थायी रूप से हटा देगा।",
@@ -39,15 +39,27 @@
             "removeTitle": "आइटम हटाएं?",
             "removeDescription": "यह इस आइटम को आपके इतिहास से हटा देगा।",
             "removeButton": "हटाएं"
-        }
+        },
+        "clearAll": "Clear All",
+        "clearDescription": "All watched titles and saved playback progress will be permanently removed.",
+        "emptyTitle": "No watch history yet",
+        "emptyDescription": "Movies and TV episodes you watch will appear here so you can pick up right where you left off.",
+        "movieBadge": "Movie",
+        "watchedPercent": "{{pct}}% watched",
+        "removeTitle": "Remove from history?",
+        "removeDescription": "Remove \"{{title}}\" from your watch history?",
+        "removeAriaLabel": "Remove {{title}}"
     },
     "playback": {
         "title": "प्लेबैक",
-        "description": "प्लेबैक व्यवहार नियंत्रित करें",
+        "description": "Control how movies and episodes play across the video player.",
         "autoplayNext": {
             "label": "अगला एपिसोड ऑटोप्ले करें",
             "description": "उपलब्ध होने पर अगला एपिसोड स्वचालित रूप से चलाएं"
-        }
+        },
+        "autoplayNextDescription": "Automatically start the next episode in a series when the current one ends.",
+        "originalAudio": "Original Audio Priority",
+        "originalAudioInfo": "The player automatically selects the original language audio track when available. You can switch dubbing, audio tracks, and subtitles anytime inside the player settings."
     },
     "tmdb": {
         "title": "TMDB",
@@ -60,5 +72,33 @@
             "placeholder": "क्षेत्र चुनें",
             "info": "TMDB के \"Trending Now\" सेक्शन आदि को आपके चुने हुए क्षेत्र में बदल देगा। {{projectName}} आपकी ब्राउज़र सेटिंग्स के आधार पर आपका क्षेत्र अनुमान लगाने की कोशिश करता है। आपको शायद इसे बदलने की ज़रूरत नहीं होगी।"
         }
+    },
+    "sectionsAria": "Settings sections",
+    "languageRegion": {
+        "placeholderLanguage": "Select language",
+        "language": "Language",
+        "placeholderRegion": "Select region",
+        "region": "Region",
+        "global": "Global"
+    },
+    "storage": {
+        "title": "Storage & Reset",
+        "description": "Manage locally cached metadata or restore default preferences.",
+        "clearCachedData": "Clear Cached Data",
+        "clearCachedDataDescription": "Refresh movie & show listings without affecting your watch history or settings.",
+        "clearCache": "Clear Cache",
+        "cacheCleared": "Cached catalog data cleared.",
+        "resetAll": "Reset All Preferences",
+        "resetAllDescription": "Restore all settings to factory defaults and clear local browser storage.",
+        "resetDialogTitle": "Reset all preferences?",
+        "resetDialogDescription": "This will restore all settings to their default values and clear your local watch history.",
+        "resetButton": "Reset Settings"
+    },
+    "appearance": {
+        "description": "Personalize the interface mode and accent color across the app.",
+        "themeMode": "Theme Mode",
+        "themeModeInfo": "Choose between light, dark, or match your system preference.",
+        "accentColor": "Accent Color",
+        "accentColorInfo": "Applied to primary buttons, active indicators, and highlights."
     }
 }

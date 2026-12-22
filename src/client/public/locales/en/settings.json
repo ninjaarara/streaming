@@ -9,7 +9,7 @@
     },
     "appearance": {
         "title": "Appearance",
-        "description": "Customize the look and feel of the app",
+        "description": "Personalize the interface mode and accent color across the app.",
         "theme": {
             "label": "Theme",
             "info": "Choose between light and dark mode",
@@ -20,7 +20,11 @@
         "colorTheme": {
             "label": "Color Theme",
             "info": "Pick an accent color for the interface"
-        }
+        },
+        "themeMode": "Theme Mode",
+        "themeModeInfo": "Choose between light, dark, or match your system preference.",
+        "accentColor": "Accent Color",
+        "accentColorInfo": "Applied to primary buttons, active indicators, and highlights."
     },
     "general": {
         "title": "General",
@@ -41,7 +45,7 @@
     },
     "history": {
         "title": "Watch History",
-        "description": "Recently watched movies and episodes",
+        "description": "Recently watched movies and episodes saved in this browser.",
         "clear": {
             "title": "Clear watch history?",
             "description": "This will permanently remove your entire watch history.",
@@ -55,15 +59,27 @@
             "removeTitle": "Remove item?",
             "removeDescription": "This will remove this item from your history.",
             "removeButton": "Remove"
-        }
+        },
+        "clearAll": "Clear All",
+        "clearDescription": "All watched titles and saved playback progress will be permanently removed.",
+        "emptyTitle": "No watch history yet",
+        "emptyDescription": "Movies and TV episodes you watch will appear here so you can pick up right where you left off.",
+        "movieBadge": "Movie",
+        "watchedPercent": "{{pct}}% watched",
+        "removeTitle": "Remove from history?",
+        "removeDescription": "Remove \"{{title}}\" from your watch history?",
+        "removeAriaLabel": "Remove {{title}}"
     },
     "playback": {
         "title": "Playback",
-        "description": "Control playback behavior",
+        "description": "Control how movies and episodes play across the video player.",
         "autoplayNext": {
             "label": "Autoplay Next Episode",
             "description": "Automatically play next episode when available"
-        }
+        },
+        "autoplayNextDescription": "Automatically start the next episode in a series when the current one ends.",
+        "originalAudio": "Original Audio Priority",
+        "originalAudioInfo": "The player automatically selects the original language audio track when available. You can switch dubbing, audio tracks, and subtitles anytime inside the player settings."
     },
     "tmdb": {
         "title": "TMDB",
@@ -76,5 +92,26 @@
             "placeholder": "Select region",
             "info": "Will change TMDB's \"Trending Now\" Section etc. to your selected Region. {{projectName}} tries to guess your region based on your browser settings. You probably don't have to change this."
         }
+    },
+    "sectionsAria": "Settings sections",
+    "languageRegion": {
+        "placeholderLanguage": "Select language",
+        "language": "Language",
+        "placeholderRegion": "Select region",
+        "region": "Region",
+        "global": "Global"
+    },
+    "storage": {
+        "title": "Storage & Reset",
+        "description": "Manage locally cached metadata or restore default preferences.",
+        "clearCachedData": "Clear Cached Data",
+        "clearCachedDataDescription": "Refresh movie & show listings without affecting your watch history or settings.",
+        "clearCache": "Clear Cache",
+        "cacheCleared": "Cached catalog data cleared.",
+        "resetAll": "Reset All Preferences",
+        "resetAllDescription": "Restore all settings to factory defaults and clear local browser storage.",
+        "resetDialogTitle": "Reset all preferences?",
+        "resetDialogDescription": "This will restore all settings to their default values and clear your local watch history.",
+        "resetButton": "Reset Settings"
     }
 }

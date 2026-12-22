@@ -1,30 +1,9 @@
 import { useEffect, useRef, useState } from "react"
 import { SeasonalDecor } from "./SeasonalDecor"
 import type { SeasonalPickConfig } from "@/lib/seasonal-picks"
+import { useTranslation } from "react-i18next"
 import { Link } from "react-router-dom"
 import Favicon from "./Favicon"
-
-const EXPLORE_LINKS = [
-    { to: "/", label: "Home" },
-    { to: "/movies", label: "Movies" },
-    { to: "/shows", label: "TV Shows" },
-    { to: "/anime", label: "Anime" },
-    { to: "/discover", label: "Discover" },
-] as const
-
-const ACCOUNT_LINKS = [
-    { to: "/settings", label: "General Settings" },
-    { to: "/settings?tab=appearance", label: "Appearance" },
-    { to: "/settings?tab=playback", label: "Playback" },
-    { to: "/settings?tab=history", label: "Watch History" },
-] as const
-
-const RESOURCE_LINKS = [
-    { to: "/faq", label: "FAQ" },
-    { to: "/legal", label: "Legal & DMCA" },
-    { to: "/privacy", label: "Privacy Policy" },
-    { to: "/disclaimer", label: "Disclaimer" },
-] as const
 
 // Keep the trim out of the render tree until the footer approaches the viewport.
 function FooterTrim({ season }: { season: SeasonalPickConfig }) {
@@ -46,6 +25,30 @@ function FooterTrim({ season }: { season: SeasonalPickConfig }) {
 }
 
 export default function Footer({ season }: { season: SeasonalPickConfig | null }) {
+    const { t } = useTranslation("footer")
+
+    const EXPLORE_LINKS = [
+        { to: "/", label: t("explore.home") },
+        { to: "/movies", label: t("explore.movies") },
+        { to: "/shows", label: t("explore.tvShows") },
+        { to: "/anime", label: t("explore.anime") },
+        { to: "/discover", label: t("explore.discover") },
+    ]
+
+    const ACCOUNT_LINKS = [
+        { to: "/settings", label: t("preferences.generalSettings") },
+        { to: "/settings?tab=appearance", label: t("preferences.appearance") },
+        { to: "/settings?tab=playback", label: t("preferences.playback") },
+        { to: "/settings?tab=history", label: t("preferences.watchHistory") },
+    ]
+
+    const RESOURCE_LINKS = [
+        { to: "/faq", label: t("support.faq") },
+        { to: "/legal", label: t("support.legalDmca") },
+        { to: "/privacy", label: t("support.privacyPolicy") },
+        { to: "/disclaimer", label: t("support.disclaimer") },
+    ]
+
     return (
         <footer
             id="footer"
@@ -66,24 +69,24 @@ export default function Footer({ season }: { season: SeasonalPickConfig | null }
                             <Favicon className="h-10 w-10 transition-transform duration-200 group-hover:scale-105" />
                             <div className="flex flex-col">
                                 <span className="text-xl font-bold tracking-tight text-white">SuraWeb</span>
-                                <span className="text-[10px] font-semibold tracking-[0.2em] text-white/40 uppercase">Cinema Streaming</span>
+                                <span className="text-[10px] font-semibold tracking-[0.2em] text-white/40 uppercase">{t("brandSubtitle")}</span>
                             </div>
                         </Link>
 
                         <p className="mt-4 max-w-sm text-sm leading-relaxed text-white/55">
-                            Watch movies, TV series, and anime in crisp HD with original audio, synchronized subtitles, and zero intrusive ads.
+                            {t("description")}
                         </p>
 
                         <div className="mt-5 flex flex-wrap items-center gap-2 text-[11px] font-medium text-white/60">
-                            <span className="rounded-full border border-white/10 bg-white/4 px-2.5 py-1">HD &amp; Adaptive HLS</span>
-                            <span className="rounded-full border border-white/10 bg-white/4 px-2.5 py-1">Multi-Audio</span>
-                            <span className="rounded-full border border-white/10 bg-white/4 px-2.5 py-1">Sub Indo &amp; EN</span>
+                            <span className="rounded-full border border-white/10 bg-white/4 px-2.5 py-1">{t("badgeHd")}</span>
+                            <span className="rounded-full border border-white/10 bg-white/4 px-2.5 py-1">{t("badgeMultiAudio")}</span>
+                            <span className="rounded-full border border-white/10 bg-white/4 px-2.5 py-1">{t("badgeSubs")}</span>
                         </div>
                     </div>
 
                     {/* Explore */}
                     <div className="lg:col-span-2">
-                        <h3 className="mb-4 text-[11px] font-semibold tracking-[0.14em] text-white/40 uppercase">Explore</h3>
+                        <h3 className="mb-4 text-[11px] font-semibold tracking-[0.14em] text-white/40 uppercase">{t("exploreHeading")}</h3>
                         <ul className="space-y-2.5">
                             {EXPLORE_LINKS.map((item) => (
                                 <li key={item.to}>
@@ -100,7 +103,7 @@ export default function Footer({ season }: { season: SeasonalPickConfig | null }
 
                     {/* Preferences */}
                     <div className="lg:col-span-2">
-                        <h3 className="mb-4 text-[11px] font-semibold tracking-[0.14em] text-white/40 uppercase">Preferences</h3>
+                        <h3 className="mb-4 text-[11px] font-semibold tracking-[0.14em] text-white/40 uppercase">{t("preferencesHeading")}</h3>
                         <ul className="space-y-2.5">
                             {ACCOUNT_LINKS.map((item) => (
                                 <li key={item.to}>
@@ -117,7 +120,7 @@ export default function Footer({ season }: { season: SeasonalPickConfig | null }
 
                     {/* Support & Legal */}
                     <div className="col-span-2 sm:col-span-1 lg:col-span-3">
-                        <h3 className="mb-4 text-[11px] font-semibold tracking-[0.14em] text-white/40 uppercase">Support &amp; Legal</h3>
+                        <h3 className="mb-4 text-[11px] font-semibold tracking-[0.14em] text-white/40 uppercase">{t("supportHeading")}</h3>
                         <ul className="space-y-2.5">
                             {RESOURCE_LINKS.map((item) => (
                                 <li key={item.to}>
@@ -135,9 +138,9 @@ export default function Footer({ season }: { season: SeasonalPickConfig | null }
 
                 {/* Bottom bar */}
                 <div className="flex flex-col items-center justify-between gap-3 border-t border-white/10 pt-6 text-xs text-white/40 md:flex-row">
-                    <p>© {new Date().getFullYear()} SuraWeb. All rights reserved.</p>
+                    <p>{t("copyright", { year: new Date().getFullYear() })}</p>
                     <p className="text-center md:text-right">
-                        SuraWeb does not host any media files on its servers. All streams are indexed from third-party providers.
+                        {t("disclaimerBottom")}
                     </p>
                 </div>
             </div>

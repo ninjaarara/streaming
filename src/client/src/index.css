@@ -279,3 +279,14 @@
         cursor: pointer;
     }
 }
+
+/* Navigation progress bar (indeterminate slide) */
+@keyframes nav-progress {
+    0% { transform: translateX(-100%); }
+    50% { transform: translateX(0); }
+    100% { transform: translateX(100%); }
+}
+.nav-progress-bar {
+    width: 40%;
+    animation: nav-progress 1.2s ease-in-out infinite;
+}

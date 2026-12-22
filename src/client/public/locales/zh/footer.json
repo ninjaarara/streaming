@@ -8,5 +8,34 @@
         "git": "GitHub 仓库",
         "about": "关于项目",
         "report-issue": "报告问题"
-    }
+    },
+    "brandSubtitle": "影院流媒体",
+    "description": "以清晰 HD 画质观看电影、电视剧和动漫，配备原声音轨与同步字幕，完全没有干扰性广告。",
+    "badgeHd": "HD 与自适应 HLS",
+    "badgeMultiAudio": "多音轨",
+    "badgeSubs": "中英字幕",
+    "exploreHeading": "浏览",
+    "preferencesHeading": "偏好设置",
+    "supportHeading": "支持与法律",
+    "explore": {
+        "home": "首页",
+        "movies": "电影",
+        "tvShows": "电视剧",
+        "anime": "动漫",
+        "discover": "发现"
+    },
+    "preferences": {
+        "generalSettings": "常规设置",
+        "appearance": "外观",
+        "playback": "播放",
+        "watchHistory": "观看历史"
+    },
+    "support": {
+        "faq": "常见问题",
+        "legalDmca": "法律与 DMCA",
+        "privacyPolicy": "隐私政策",
+        "disclaimer": "免责声明"
+    },
+    "copyright": "© {{year}} SuraWeb。保留所有权利。",
+    "disclaimerBottom": "SuraWeb 不在其服务器上托管任何媒体文件。所有流均从第三方提供商标引获取。"
 }

@@ -25,7 +25,7 @@
     },
     "history": {
         "title": "시청 기록",
-        "description": "최근 시청한 영화 및 에피소드",
+        "description": "Recently watched movies and episodes saved in this browser.",
         "clear": {
             "title": "시청 기록을 지우시겠습니까?",
             "description": "이 작업은 전체 시청 기록을 영구적으로 삭제합니다.",
@@ -39,15 +39,27 @@
             "removeTitle": "항목을 삭제하시겠습니까?",
             "removeDescription": "이 항목이 시청 기록에서 삭제됩니다.",
             "removeButton": "삭제"
-        }
+        },
+        "clearAll": "Clear All",
+        "clearDescription": "All watched titles and saved playback progress will be permanently removed.",
+        "emptyTitle": "No watch history yet",
+        "emptyDescription": "Movies and TV episodes you watch will appear here so you can pick up right where you left off.",
+        "movieBadge": "Movie",
+        "watchedPercent": "{{pct}}% watched",
+        "removeTitle": "Remove from history?",
+        "removeDescription": "Remove \"{{title}}\" from your watch history?",
+        "removeAriaLabel": "Remove {{title}}"
     },
     "playback": {
         "title": "재생",
-        "description": "재생 동작 제어",
+        "description": "Control how movies and episodes play across the video player.",
         "autoplayNext": {
             "label": "다음 에피소드 자동 재생",
             "description": "다음 에피소드가 있을 때 자동으로 재생합니다"
-        }
+        },
+        "autoplayNextDescription": "Automatically start the next episode in a series when the current one ends.",
+        "originalAudio": "Original Audio Priority",
+        "originalAudioInfo": "The player automatically selects the original language audio track when available. You can switch dubbing, audio tracks, and subtitles anytime inside the player settings."
     },
     "tmdb": {
         "title": "TMDB",
@@ -60,5 +72,33 @@
             "placeholder": "지역 선택",
             "info": "TMDB의 \"지금 인기 있는 콘텐츠\" 섹션 등을 선택한 지역에 맞게 변경합니다. {{projectName}}은(는) 브라우저 설정을 기반으로 지역을 자동으로 감지하려 시도합니다. 대부분의 경우 변경할 필요가 없습니다."
         }
+    },
+    "sectionsAria": "Settings sections",
+    "languageRegion": {
+        "placeholderLanguage": "Select language",
+        "language": "Language",
+        "placeholderRegion": "Select region",
+        "region": "Region",
+        "global": "Global"
+    },
+    "storage": {
+        "title": "Storage & Reset",
+        "description": "Manage locally cached metadata or restore default preferences.",
+        "clearCachedData": "Clear Cached Data",
+        "clearCachedDataDescription": "Refresh movie & show listings without affecting your watch history or settings.",
+        "clearCache": "Clear Cache",
+        "cacheCleared": "Cached catalog data cleared.",
+        "resetAll": "Reset All Preferences",
+        "resetAllDescription": "Restore all settings to factory defaults and clear local browser storage.",
+        "resetDialogTitle": "Reset all preferences?",
+        "resetDialogDescription": "This will restore all settings to their default values and clear your local watch history.",
+        "resetButton": "Reset Settings"
+    },
+    "appearance": {
+        "description": "Personalize the interface mode and accent color across the app.",
+        "themeMode": "Theme Mode",
+        "themeModeInfo": "Choose between light, dark, or match your system preference.",
+        "accentColor": "Accent Color",
+        "accentColorInfo": "Applied to primary buttons, active indicators, and highlights."
     }
 }

@@ -22,6 +22,13 @@ const MediaDetailsPage = lazy(() => import("@/components/media/drawer/MediaDrawe
 
 import AppLayout from "@/app/AppLayout.tsx"
 import BlankLayout from "@/app/BlankLayout"
+import { registerPreloader } from "@/lib/route-preload"
+
+registerPreloader("/movies", () => import("@/pages/movies/Movies"))
+registerPreloader("/shows", () => import("@/pages/shows/Shows"))
+registerPreloader("/anime", () => import("@/pages/anime/Anime"))
+registerPreloader("/discover", () => import("@/pages/discover/Discover"))
+registerPreloader("/settings", () => import("@/pages/settings/Settings"))
 
 export default function App() {
     const isMobile = useIsMobile()

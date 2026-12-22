@@ -1,4 +1,5 @@
 import { useLocation } from "react-router-dom"
+import { useTranslation } from "react-i18next"
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react"
 import { toast } from "sonner"
 import { ChevronDownIcon, ShuffleIcon } from "lucide-react"
@@ -137,6 +138,7 @@ let lastVisit: {
 } | undefined
 
 export default function Discover() {
+    const { t } = useTranslation("common")
     const { key } = useLocation()
     const [saved] = useState(() => lastVisit?.key === key ? lastVisit : undefined)
     const restoreScroll = useRef(saved?.scrollY)
@@ -550,13 +552,13 @@ export default function Discover() {
 
                     <div className="flex items-center justify-center gap-4 pt-4">
                         <Button variant="outline" disabled={page <= 1} onClick={() => setPage((p) => Math.max(1, p - 1))}>
-                            Previous
+                            {t("pagination.previous")}
                         </Button>
                         <span className="text-sm text-muted-foreground">
-                            Page {page} of {totalPages}
+                            {t("pagination.pageOf", { page, totalPages })}
                         </span>
                         <Button variant="outline" disabled={page >= totalPages} onClick={() => setPage((p) => Math.min(totalPages, p + 1))}>
-                            Next
+                            {t("pagination.next")}
                         </Button>
                     </div>
                 </>

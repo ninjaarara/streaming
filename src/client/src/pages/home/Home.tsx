@@ -11,6 +11,7 @@ import { MovieRail, TvRail } from "@/components/media/MediaRail/TypedRails.tsx"
 import { WatchHistoryRail } from "@/components/media/MediaRail/WatchHistoryRail"
 import { ForYouRail } from "@/components/media/MediaRail/ForYouRail"
 import { getActiveSeasonalPick } from "@/lib/seasonal-picks"
+import { isJunkTvItem } from "@/lib/catalog-filter"
 import { firstUpcomingTheatricalDate } from "@/lib/cinema-release"
 import { cn } from "@/lib/utils"
 import type { CountryISO3166_1, MovieResultItem } from "@lorenzopant/tmdb"
@@ -133,14 +134,20 @@ function HomeContent({ scope, shared }: { scope: string; shared: boolean }) {
         [tmdb, seasonalPick]
     )
     const fetchTop10Movies = useCallback(() => catalog.read(data => data.trendingMovies, () => tmdb.trending.movies({ time_window: "day" })), [catalog, tmdb])
-    const fetchTrendingSeries = useCallback(() => catalog.read(data => data.trendingTv, () => tmdb.trending.tv({ time_window: "day" })), [catalog, tmdb])
+    const fetchTrendingSeries = useCallback(async () => {
+        const page = await tmdb.trending.tv({ time_window: "day" })
+        return { results: page.results.filter((show) => !isJunkTvItem(show)) }
+    }, [tmdb])
     const fetchTopRatedMovies = useCallback(() => catalog.read(data => data.rated, () => tmdb.movie_lists.top_rated()), [catalog, tmdb])
-    const fetchTopRatedTv = useCallback(() => tmdb.tv_lists.top_rated(), [tmdb])
+    const fetchTopRatedTv = useCallback(async () => {
+        const page = await tmdb.tv_lists.top_rated()
+        return { results: page.results.filter((show) => !isJunkTvItem(show)) }
+    }, [tmdb])
     const fetchTopRatedAnime = useCallback(() => tmdb.discover.tv({ with_genres: 16, with_origin_country: "JP" as CountryISO3166_1, "vote_count.gte": 200, sort_by: "vote_average.desc" }), [tmdb])
     const fetchPopularAnime = useCallback(() => catalog.read(data => data.anime, () => tmdb.discover.tv({ with_genres: 16, with_origin_country: "JP" as CountryISO3166_1, sort_by: "popularity.desc" })), [catalog, tmdb])
     const fetchTrendingAnime = useCallback(async () => {
         const pages = await Promise.all([1, 2, 3, 4, 5].map((page) => tmdb.trending.tv({ time_window: "day", page })))
-        return { results: pages.flatMap((page) => page.results).filter((show) => show.genre_ids?.includes(16) && show.original_language === "ja") }
+        return { results: pages.flatMap((page) => page.results).filter((show) => show.genre_ids?.includes(16) && show.original_language === "ja" && !isJunkTvItem(show)) }
     }, [tmdb])
     const fetchCinemaMovies = useCallback(async (kind: "now" | "upcoming") => catalog.cinema(kind, today, async () => {
         const results: MovieResultItem[] = []

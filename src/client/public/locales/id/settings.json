@@ -14,7 +14,7 @@
     },
     "appearance": {
         "title": "Tampilan",
-        "description": "Sesuaikan tampilan aplikasi",
+        "description": "Sesuaikan mode antarmuka dan warna aksen di seluruh aplikasi.",
         "theme": {
             "label": "Tema",
             "info": "Pilih mode terang atau gelap",
@@ -25,7 +25,11 @@
         "colorTheme": {
             "label": "Tema Warna",
             "info": "Pilih warna aksen antarmuka"
-        }
+        },
+        "themeMode": "Mode Tema",
+        "themeModeInfo": "Pilih mode terang, gelap, atau ikuti preferensi sistem Anda.",
+        "accentColor": "Warna Aksen",
+        "accentColorInfo": "Diterapkan pada tombol utama, indikator aktif, dan sorotan."
     },
     "general": {
         "title": "Umum",
@@ -46,7 +50,7 @@
     },
     "history": {
         "title": "Riwayat Tontonan",
-        "description": "Film dan episode yang baru ditonton",
+        "description": "Film dan episode yang baru ditonton, tersimpan di browser ini.",
         "clear": {
             "title": "Hapus riwayat tontonan?",
             "description": "Seluruh riwayat tontonan akan dihapus secara permanen.",
@@ -60,15 +64,27 @@
             "removeTitle": "Hapus item?",
             "removeDescription": "Item ini akan dihapus dari riwayat.",
             "removeButton": "Hapus"
-        }
+        },
+        "clearAll": "Hapus Semua",
+        "clearDescription": "Semua judul yang ditonton dan progres pemutaran yang tersimpan akan dihapus permanen.",
+        "emptyTitle": "Belum ada riwayat tontonan",
+        "emptyDescription": "Film dan episode TV yang Anda tonton akan muncul di sini agar Anda bisa melanjutkan dari tempat terakhir.",
+        "movieBadge": "Film",
+        "watchedPercent": "Ditonton {{pct}}%",
+        "removeTitle": "Hapus dari riwayat?",
+        "removeDescription": "Hapus \"{{title}}\" dari riwayat tontonan Anda?",
+        "removeAriaLabel": "Hapus {{title}}"
     },
     "playback": {
         "title": "Pemutaran",
-        "description": "Atur perilaku pemutaran",
+        "description": "Atur cara film dan episode diputar di dalam pemutar video.",
         "autoplayNext": {
             "label": "Putar Otomatis Episode Berikutnya",
             "description": "Putar episode berikutnya secara otomatis jika tersedia"
-        }
+        },
+        "autoplayNextDescription": "Otomatis memutar episode berikutnya dalam sebuah serial saat episode saat ini berakhir.",
+        "originalAudio": "Prioritas Audio Asli",
+        "originalAudioInfo": "Pemutar otomatis memilih trek audio bahasa asli jika tersedia. Anda dapat mengganti sulih suara, trek audio, dan subtitle kapan saja di pengaturan pemutar."
     },
     "tmdb": {
         "title": "TMDB",
@@ -88,6 +104,25 @@
         "display": "Bahasa Tampilan",
         "displayDescription": "Digunakan untuk menu, judul, dan sinopsis jika tersedia.",
         "contentRegion": "Wilayah Konten",
-        "contentDescription": "Pilih wilayah untuk katalog dan rilis bioskop, atau Global untuk semua wilayah."
+        "contentDescription": "Pilih wilayah untuk katalog dan rilis bioskop, atau Global untuk semua wilayah.",
+        "placeholderLanguage": "Pilih bahasa",
+        "language": "Bahasa",
+        "placeholderRegion": "Pilih wilayah",
+        "region": "Wilayah",
+        "global": "Global"
+    },
+    "sectionsAria": "Bagian pengaturan",
+    "storage": {
+        "title": "Penyimpanan & Atur Ulang",
+        "description": "Kelola metadata yang tersimpan di cache atau pulihkan preferensi bawaan.",
+        "clearCachedData": "Hapus Data Cache",
+        "clearCachedDataDescription": "Segarkan daftar film & serial tanpa memengaruhi riwayat tontonan atau pengaturan Anda.",
+        "clearCache": "Hapus Cache",
+        "cacheCleared": "Data katalog yang di-cache telah dihapus.",
+        "resetAll": "Atur Ulang Semua Preferensi",
+        "resetAllDescription": "Pulihkan semua pengaturan ke bawaan pabrik dan hapus penyimpanan lokal browser.",
+        "resetDialogTitle": "Atur ulang semua preferensi?",
+        "resetDialogDescription": "Semua pengaturan akan dikembalikan ke nilai bawaan dan riwayat tontonan lokal Anda akan dihapus.",
+        "resetButton": "Atur Ulang Pengaturan"
     }
 }
