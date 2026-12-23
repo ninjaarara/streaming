@@ -697,15 +697,10 @@ export function MediaPlayer() {
                                 )}
                             </h2>
                         )}
-                        <div className="mt-1.5 flex flex-wrap items-center gap-2 text-sm text-zinc-300 drop-shadow">
+                        <div className="mt-1.5 flex items-center gap-2 text-sm text-zinc-300 drop-shadow">
                             {media.releaseDate && <span>{new Date(media.releaseDate).getFullYear()}</span>}
                             {media.runtime ? <span>· {Math.floor(media.runtime / 60)}h {media.runtime % 60}m</span> : null}
-                            {has4kSupport && (
-                                <span className="inline-flex items-center rounded-full bg-[#3b82f6] px-2.5 py-0.5 text-[11px] font-extrabold tracking-wide text-black shadow-sm">
-                                    4K
-                                </span>
-                            )}
-                            {media.rating ? <span className="font-semibold text-amber-400">★ {media.rating.toFixed(1)}</span> : null}
+                            {media.rating ? <span>· ★ {media.rating.toFixed(1)}</span> : null}
                         </div>
                         {media.overview && (
                             <p className="mt-2 line-clamp-3 text-sm leading-relaxed text-zinc-100 drop-shadow-md">{media.overview}</p>

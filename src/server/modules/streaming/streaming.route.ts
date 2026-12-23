@@ -2,6 +2,8 @@ import { Agent as HttpAgent, request as httpRequest } from "node:http"
 import { Agent as HttpsAgent, request as httpsRequest } from "node:https"
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify"
 import { verifyBrowserRequest } from "../../infra/anti-scrape.js"
+import { CatalogCache } from "../../infra/catalog-cache.js"
+import { sharedCache } from "../../infra/shared-cache.js"
 import { segmentKey, VodCache } from "./vod-cache.js"
 
 const lightweightApiToken = process.env.LIGHTWEIGHT_API_TOKEN || "local-dev-admin-api-token-change-me-1234567890"
@@ -148,10 +150,52 @@ async function proxyToLightweightApi(request: FastifyRequest, reply: FastifyRepl
 
 export function registerStreamingRoutes(app: FastifyInstance) {
     const cache = process.env.VOD_CACHE_DISABLED === "true" ? undefined : new VodCache()
+    const qualityCache = new CatalogCache<{ has4k: boolean }>(1024, 6 * 60 * 60_000, 12, sharedCache(app))
+    const engineBase = (process.env.STREAMING_BASE_URL || "http://127.0.0.1:3001").replace(/\/$/, "")
+
     app.addHook("onClose", async () => {
         httpAgent.destroy()
         httpsAgent.destroy()
     })
+
+    // Lightweight 4K badge probe for movie detail pages (cached 6h in Redis + warms stream cache)
+    app.get<{ Params: { type: string; id: string } }>(
+        "/api/v1/quality/:type/:id",
+        { config: { rateLimit: { max: 30, timeWindow: "1 minute" } } },
+        async (request, reply) => {
+            if (!verifyBrowserRequest(request).ok) return reply.code(403).send({ error: "Forbidden" })
+            const { type, id } = request.params
+            if (type !== "movie" || !/^[1-9]\d{0,9}$/.test(id)) {
+                return reply.code(400).send({ error: "Invalid title" })
+            }
+            try {
+                const result = await qualityCache.get(`quality:4k:${type}:${id}`, async () => {
+                    const res = await fetch(`${engineBase}/api/stream/${type}/${id}`, {
+                        signal: AbortSignal.timeout(14_000),
+                    })
+                    if (!res.ok) throw new Error(`Engine HTTP ${res.status}`)
+                    const data = (await res.json()) as {
+                        streams?: Array<{ quality?: string | null; qualities?: Array<string | { label?: string; resolution?: string }> }>
+                    }
+                    const has4k = (data.streams ?? []).some((s) => {
+                        const labels = [
+                            s.quality,
+                            ...(Array.isArray(s.qualities) ? s.qualities.map((q) => (typeof q === "string" ? q : q?.label || q?.resolution)) : []),
+                        ]
+                            .filter(Boolean)
+                            .map(String)
+                        return labels.some((l) => l.includes("2160") || l.includes("3840") || /\b4k\b/i.test(l))
+                    })
+                    return { has4k }
+                })
+                reply.header("Cache-Control", "private, max-age=600")
+                return result
+            } catch {
+                reply.header("Cache-Control", "no-store")
+                return { has4k: false }
+            }
+        }
+    )
 
     app.all("/api/v1/streaming/*", { config: { rateLimit: { max: 20, timeWindow: "1 minute" } } }, async (request, reply) => {
         return proxyToLightweightApi(request, reply)

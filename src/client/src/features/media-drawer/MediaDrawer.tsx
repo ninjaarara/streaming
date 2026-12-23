@@ -19,7 +19,7 @@ import { StarRating } from "@/components/media/StarRating"
 import { useNavigate, useParams } from "react-router-dom"
 import { useMediaDrawer } from "@/features/media-drawer/hooks/useMediaDrawer.ts"
 import { resizeTmdbImage } from "@/lib/tmdb-image"
-import { hasKnown4kTitle } from "@/lib/quality-badge"
+import { hasKnown4kTitle, remember4kTitle } from "@/lib/quality-badge"
 import "./media-detail-layout.css"
 
 export function MediaDrawer({ payload }: { payload: MediaDrawerPayload }) {
@@ -61,6 +61,24 @@ function MediaDetailsContent({ payload, inDrawer = false }: { payload: MediaDraw
     const { t } = useTranslation("common")
     const { data, isLoading } = useMediaDetails(payload.type, payload.id)
     const navigate = useNavigate()
+    const [is4k, setIs4k] = useState(() => hasKnown4kTitle(payload.type, payload.id))
+
+    useEffect(() => {
+        const known = hasKnown4kTitle(payload.type, payload.id)
+        setIs4k(known)
+        if (known || payload.type !== "movie") return
+        const controller = new AbortController()
+        fetch(`/api/v1/quality/movie/${payload.id}`, { signal: controller.signal })
+            .then((r) => (r.ok ? r.json() : null))
+            .then((res: { has4k?: boolean } | null) => {
+                if (res?.has4k) {
+                    remember4kTitle("movie", payload.id)
+                    setIs4k(true)
+                }
+            })
+            .catch(() => undefined)
+        return () => controller.abort()
+    }, [payload.type, payload.id])
     const notReleased = isNotYetReleased(data?.releaseDate)
 
     const handlePlay = () => {
@@ -127,7 +145,7 @@ function MediaDetailsContent({ payload, inDrawer = false }: { payload: MediaDraw
 
                             {data.certification && <span className="detail-certification" title="US content rating">{data.certification}</span>}
 
-                            {hasKnown4kTitle(payload.type, payload.id) && (
+                            {is4k && (
                                 <span className="inline-flex items-center rounded-full bg-[#3b82f6] px-2.5 py-0.5 text-[11px] font-extrabold tracking-wide text-black shadow-sm">
                                     4K
                                 </span>
