@@ -10,6 +10,7 @@ import { onetouchtvExtract } from "./video/onetouchtv.js";
 import { netmirrorExtract } from "./video/netmirror.js";
 import { otakudesuExtract } from "./video/otakudesu.js";
 import { lk21Extract } from "./video/lk21.js";
+import { createCbExtractor } from "./video/cb-adapter.js";
 import {
   isCircuitOpen,
   recordProviderFailure,
@@ -77,7 +78,13 @@ const PROVIDERS = [
   { id: "vidprime", name: "VidPrime", tier: 1, extract: vidprimeExtract },
   { id: "xpass", name: "XPass", tier: 1, extract: xpassExtract },
   { id: "onetouchtv", name: "OneTouchTV", tier: 1, timeout: 15000, extract: onetouchtvExtract },
-  // Tier 2: Heavier / regional Indian fallback providers (bounded concurrency)
+  { id: "play4u", name: "Play4u", tier: 1, timeout: 14000, extract: createCbExtractor("play4u.js", ["movie", "tv"]) },
+  { id: "4khdhub", name: "4KHDHub", tier: 1, timeout: 15000, extract: createCbExtractor("4khdhub.js", ["movie", "tv"]) },
+  // Tier 2: Heavier / multi-hop 4K & regional fallback providers (bounded concurrency)
+  { id: "dahmermovies", name: "DahmerMovies", tier: 2, timeout: 15000, extract: createCbExtractor("dahmermovies.js", ["movie"]) },
+  { id: "dahmermovies-tv", name: "DahmerMoviesTV", tier: 2, timeout: 15000, extract: createCbExtractor("dahmermovies-4k.js", ["tv"]) },
+  { id: "hdhub4u", name: "HDHub4u", tier: 2, timeout: 15000, extract: createCbExtractor("hdhub4u.js", ["movie", "tv"]) },
+  { id: "moviesdrive", name: "MoviesDrive", tier: 2, timeout: 15000, extract: createCbExtractor("moviesdrive.js", ["movie", "tv"]) },
   { id: "castletv", name: "CastleTV", tier: 2, timeout: 15000, extract: castletvExtract },
   { id: "netmirror", name: "NetMirror", tier: 2, timeout: 15000, extract: netmirrorExtract },
 ];
