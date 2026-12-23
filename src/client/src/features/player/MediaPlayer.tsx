@@ -176,9 +176,11 @@ export function MediaPlayer() {
                     const hls = new Hls({
                         enableWorker: true,
                         lowLatencyMode: false,
-                        // Start directly on 4K (2160p) when available while staying in Auto ABR mode
-                        // so slower connections can still step down smoothly without buffering stalls.
+                        // Start directly on 4K (2160p) when available while staying in Auto ABR mode:
+                        // disable testBandwidth so hls.js doesn't waste a 720p probe fragment and
+                        // downgrade initial resolution before 4K even starts.
                         startLevel: -1,
+                        testBandwidth: false,
                         abrEwmaDefaultEstimate: 25_000_000,
                         abrBandWidthFactor: 0.9,
                         abrBandWidthUpFactor: 0.7,
@@ -274,7 +276,22 @@ export function MediaPlayer() {
                         if (isPlaying) video.play().catch(() => setIsPlaying(false))
                         syncQualityLevels()
                         syncAudioTracks()
-                        if (hls.currentLevel >= 0 && hls.levels[hls.currentLevel]) {
+                        // In Auto mode, start loading from the highest resolution (e.g. 2160p)
+                        // while keeping ABR adaptive if bandwidth later drops.
+                        if (hls.levels.length > 1) {
+                            let bestIdx = 0
+                            let bestScore = -1
+                            hls.levels.forEach((lvl, idx) => {
+                                const info = formatLevelLabel(lvl)
+                                const score = info.height * 1_000_000_000 + (lvl.bitrate ?? 0)
+                                if (score > bestScore) {
+                                    bestScore = score
+                                    bestIdx = idx
+                                }
+                            })
+                            hls.nextLoadLevel = bestIdx
+                            setAutoQualityLabel(formatLevelLabel(hls.levels[bestIdx]).label)
+                        } else if (hls.currentLevel >= 0 && hls.levels[hls.currentLevel]) {
                             setAutoQualityLabel(formatLevelLabel(hls.levels[hls.currentLevel]).label)
                         }
                         setIsLoading(false)
@@ -300,30 +317,27 @@ export function MediaPlayer() {
                         setCurrentAudioTrack(data.id)
                     })
 
-                    // Stall watchdog: nudge the loader after 5s of waiting; if it stalls again
-                    // for another 7s without recovering (>12s stuck), auto-failover to the next server.
+                    // Gentle stall watchdog: only nudge the loader if genuinely stuck for >10s
+                    // with <0.5s buffered ahead — never switch servers mid-playback (which causes skips).
                     let stallNudge: number | undefined
-                    let consecutiveStalls = 0
                     const onWaiting = () => {
                         if (stallNudge) clearTimeout(stallNudge)
-                        const delay = consecutiveStalls === 0 ? 5000 : 7000
                         stallNudge = window.setTimeout(() => {
                             if (cancelled || video.paused || video.readyState >= 3) return
-                            consecutiveStalls += 1
-                            if (consecutiveStalls >= 2) {
-                                const allSources = media?.playback.sources ?? []
-                                const currentIdx = allSources.findIndex((s) => s.url === source.url)
-                                const nextSource = currentIdx >= 0 ? allSources[currentIdx + 1] : undefined
-                                if (nextSource) {
-                                    selectSource(nextSource)
-                                    return
+                            let bufferedAhead = 0
+                            for (let i = 0; i < video.buffered.length; i++) {
+                                const start = video.buffered.start(i)
+                                const end = video.buffered.end(i)
+                                if (video.currentTime >= start - 0.5 && video.currentTime <= end) {
+                                    bufferedAhead = Math.max(bufferedAhead, end - video.currentTime)
                                 }
                             }
-                            try { hls.startLoad() } catch { /* already loading */ }
-                        }, delay)
+                            if (bufferedAhead < 0.5) {
+                                try { hls.startLoad() } catch { /* already loading */ }
+                            }
+                        }, 10000)
                     }
                     const onPlaybackHealthy = () => {
-                        consecutiveStalls = 0
                         if (stallNudge) { clearTimeout(stallNudge); stallNudge = undefined }
                     }
                     video.addEventListener("waiting", onWaiting)
