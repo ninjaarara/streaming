@@ -1,31 +1,13 @@
-import { lazy, useEffect } from "react"
+import { useEffect } from "react"
 import { Toaster } from "@/components/ui/sonner"
 import { Route, Routes } from "react-router-dom"
 import { useIsMobile } from "@/hooks/use-mobile.ts"
 import Lenis from "lenis"
 import { preloadRoute } from "@/lib/route-preload"
 import { setupAntiDevTools } from "@/lib/anti-devtools"
+import { lazyRetry } from "@/lib/chunk-recovery"
 
 import HomePage from "@/pages/home/Home"
-
-// Deployments rename hashed chunks, so a page kept open across a deploy asks for
-// chunks that no longer exist ("Failed to fetch dynamically imported module").
-// Clear stale caches and reload once — the user just sees the new version appear.
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-function lazyRetry<T extends React.ComponentType<any>>(importer: () => Promise<{ default: T }>) {
-    return lazy(() =>
-        importer().catch((error) => {
-            const w = window as typeof window & { __chunkRetry?: boolean }
-            if (!w.__chunkRetry) {
-                w.__chunkRetry = true
-                if ("caches" in window) void caches.keys().then(keys => keys.forEach(key => void caches.delete(key)))
-                void navigator.serviceWorker?.getRegistrations?.().then(regs => regs.forEach(r => void r.unregister()))
-                window.location.reload()
-            }
-            throw error
-        }),
-    )
-}
 
 const MoviesPage = lazyRetry(() => import("@/pages/movies/Movies"))
 const ShowsPage = lazyRetry(() => import("@/pages/shows/Shows"))
@@ -65,6 +47,8 @@ export default function App() {
         const idle = "requestIdleCallback" in window ? window.requestIdleCallback : (cb: () => void) => setTimeout(cb, 1500)
         const handle = idle(() => {
             for (const path of ["/movies", "/shows", "/anime", "/discover", "/settings"]) preloadRoute(path)
+            // Keep MediaDrawer warm in memory so pressing Back from Watch -> Details is always instant
+            void import("@/features/media-drawer/MediaDrawer").catch(() => undefined)
         })
         return () => "cancelIdleCallback" in window && handle !== undefined ? window.cancelIdleCallback(handle as number) : undefined
     }, [])

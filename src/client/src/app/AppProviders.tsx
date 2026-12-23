@@ -5,6 +5,7 @@ import { ThemeProvider } from "@/app/providers/theme-provider"
 import { ColorThemeProvider } from "@/app/providers/color-theme-provider"
 import { HistoryProvider } from "@/app/providers/history-provider"
 import { MediaDrawerProvider } from "@/features/media-drawer"
+import { RouteErrorBoundary } from "@/components/layout/RouteErrorBoundary"
 import "@/app/i18n/i18n"
 import "lenis/dist/lenis.css"
 import { createBrowserRouter, RouterProvider } from "react-router-dom"
@@ -14,7 +15,14 @@ import { useMemo } from "react"
 // (useNavigation / useRouterState) that the top progress bar relies on.
 export default function AppProviders({ children }: { children: ReactNode }) {
     const router = useMemo(
-        () => createBrowserRouter([{ path: "*", element: <MediaDrawerProvider>{children}</MediaDrawerProvider> }]),
+        () =>
+            createBrowserRouter([
+                {
+                    path: "*",
+                    element: <MediaDrawerProvider>{children}</MediaDrawerProvider>,
+                    errorElement: <RouteErrorBoundary />,
+                },
+            ]),
         [children],
     )
     return (

@@ -3,6 +3,13 @@ import "@/index.css"
 import App from "@/app/App"
 import AppProviders from "@/app/AppProviders"
 import { AppSettingsProvider } from "@/app/providers/settings-provider.tsx"
+import { recoverFromChunkError } from "@/lib/chunk-recovery"
+
+// Handle Vite's built-in preload error event (fired when a stale tab requests a renamed chunk after deploy)
+window.addEventListener("vite:preloadError", (event) => {
+    event.preventDefault()
+    recoverFromChunkError()
+})
 
 // Route TMDB API calls through our own same-origin server-side proxy (/api/v1/tmdb/*)
 // with Redis caching, so the shared TMDB key is never exposed to the browser and many
