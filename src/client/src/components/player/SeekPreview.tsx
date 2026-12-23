@@ -96,6 +96,15 @@ export function SeekPreview({ src, time, duration, thumbnails }: { src: string; 
             paintedRef.current = true
             setReady(true)
             setFailed(false)
+            // Remember this frame — hovering the same spot again is instant.
+            const map = thumbnails?.current
+            if (map && Number.isFinite(video.currentTime)) {
+                map.set(video.currentTime, canvas.toDataURL("image/jpeg", 0.5))
+                if (map.size > 600) {
+                    const firstKey = map.keys().next().value
+                    if (firstKey !== undefined) map.delete(firstKey)
+                }
+            }
             if (repaint) window.clearInterval(repaint)
         }
         // Poll until the first frame is painted — data may take a moment to stream in.
