@@ -113,12 +113,45 @@ const cache = new Map();
 const inFlight = new Map();
 const runScrape = createWorkLimit(4, 12);
 
-// Adaptive early-return: once >= 2 validated streams are ready, return after a short 3.5s
-// grace window instead of making viewers wait the full 12s ceiling. Slower providers keep
-// running in the background and appear on the next poll.
+// Smart 4K Grace Window:
+// - Normal early-return: 3.5s once >= 2 validated streams are ready.
+// - If a 4K-capable provider (vidprime / xpass) is still running and no 4K stream has arrived yet,
+//   wait up to 6.5s so viewers start directly on 4K (2160p) whenever available.
+// - As soon as 4K arrives OR both 4K providers finish, return immediately after the 3.5s window.
 const EARLY_RETURN_MIN_STREAMS = 2;
 const EARLY_RETURN_GRACE_MS = 3500;
+const BEST_QUALITY_GRACE_MS = 6500;
 const MAX_WAIT_MS = 12000;
+const FOUR_K_PROVIDERS = ["vidprime", "xpass"];
+
+function is4kStream(stream) {
+  const labels = [
+    stream.quality,
+    ...(Array.isArray(stream.qualities) ? stream.qualities.map((q) => (typeof q === "string" ? q : q?.label || q?.resolution)) : []),
+  ]
+    .filter(Boolean)
+    .map(String);
+  return labels.some((l) => l.includes("2160") || l.includes("3840") || /\b4k\b/i.test(l));
+}
+
+function promoteHighestQuality(stream) {
+  if (!Array.isArray(stream.qualities) || !stream.qualities.length) return stream;
+  let bestHeight = 0;
+  let bestLabel = null;
+  for (const q of stream.qualities) {
+    const label = typeof q === "string" ? q : q?.label;
+    const parsed = parseInt(String(label || ""), 10);
+    if (Number.isFinite(parsed) && parsed > bestHeight) {
+      bestHeight = parsed;
+      bestLabel = `${parsed}p`;
+    }
+  }
+  const current = parseInt(String(stream.quality || ""), 10);
+  if (bestLabel && (!Number.isFinite(current) || bestHeight > current)) {
+    return { ...stream, quality: bestLabel };
+  }
+  return stream;
+}
 
 async function scrape(type, tmdbId, season, episode) {
   const key = [type, tmdbId, season, episode].join(":");
@@ -126,8 +159,17 @@ async function scrape(type, tmdbId, season, episode) {
   if (hit && Date.now() - hit.at < hit.ttl) return { streams: hit.streams, status: "complete" };
   let state = inFlight.get(key);
   if (!state) {
-    state = { partial: [], startedAt: Date.now(), listeners: new Set(), job: null };
+    state = {
+      partial: [],
+      startedAt: Date.now(),
+      pending4k: new Set(FOUR_K_PROVIDERS),
+      listeners: new Set(),
+      job: null,
+    };
     const current = state;
+    const notifyAll = () => {
+      for (const notify of current.listeners) notify();
+    };
     current.job = runScrape(async () => {
       const tasks = [...PROVIDERS, ...pstreamTasks(type)];
       let expectedSeconds = null;
@@ -140,19 +182,30 @@ async function scrape(type, tmdbId, season, episode) {
         ]);
         if (details && typeof details.runtime === "number" && details.runtime > 0) expectedSeconds = details.runtime * 60;
       } catch { /* Keep sources when metadata is unavailable. */ }
-      const streams = await scrapeAll(type, tmdbId, season, episode, tasks, expectedSeconds, (ready) => {
-        let added = false;
-        for (const stream of ready) {
-          if (!current.partial.some((existing) => existing.url === stream.url && JSON.stringify(existing.headers || {}) === JSON.stringify(stream.headers || {}))) {
-            current.partial.push(stream);
-            added = true;
-          }
-        }
-        if (added && current.partial.length >= EARLY_RETURN_MIN_STREAMS) {
-          for (const notify of current.listeners) notify();
-        }
-      });
-      const enriched = await Promise.all(streams.map(addQualities));
+      const streams = await scrapeAll(
+        type,
+        tmdbId,
+        season,
+        episode,
+        tasks,
+        expectedSeconds,
+        (ready) => {
+          void Promise.all(ready.map(async (s) => promoteHighestQuality(await addQualities(s)))).then((enrichedBatch) => {
+            let added = false;
+            for (const stream of enrichedBatch) {
+              if (!current.partial.some((existing) => existing.url === stream.url && JSON.stringify(existing.headers || {}) === JSON.stringify(stream.headers || {}))) {
+                current.partial.push(stream);
+                added = true;
+              }
+            }
+            if (added) notifyAll();
+          });
+        },
+        (providerId) => {
+          if (current.pending4k.delete(providerId)) notifyAll();
+        },
+      );
+      const enriched = (await Promise.all(streams.map(addQualities))).map(promoteHighestQuality);
       cache.delete(key);
       cache.set(key, { at: Date.now(), streams: enriched, ttl: enriched.length ? CACHE_TTL : 30000 });
       if (cache.size > CACHE_MAX) cache.delete(cache.keys().next().value);
@@ -163,15 +216,19 @@ async function scrape(type, tmdbId, season, episode) {
   }
   let maxTimer;
   let earlyTimer;
-  let onReady;
+  let onUpdate;
   try {
     const earlyReady = new Promise((resolve) => {
       const schedule = () => {
-        if (earlyTimer || state.partial.length < EARLY_RETURN_MIN_STREAMS) return;
-        const remaining = Math.max(0, EARLY_RETURN_GRACE_MS - (Date.now() - state.startedAt));
+        if (state.partial.length < EARLY_RETURN_MIN_STREAMS) return;
+        const has4k = state.partial.some(is4kStream);
+        const waitingFor4k = !has4k && state.pending4k.size > 0;
+        const targetGrace = waitingFor4k ? BEST_QUALITY_GRACE_MS : EARLY_RETURN_GRACE_MS;
+        const remaining = Math.max(0, targetGrace - (Date.now() - state.startedAt));
+        clearTimeout(earlyTimer);
         earlyTimer = setTimeout(() => resolve(null), remaining);
       };
-      onReady = schedule;
+      onUpdate = schedule;
       state.listeners.add(schedule);
       schedule();
     });
@@ -182,11 +239,11 @@ async function scrape(type, tmdbId, season, episode) {
     ]);
     if (done) return done;
   } finally {
-    if (onReady) state.listeners.delete(onReady);
+    if (onUpdate) state.listeners.delete(onUpdate);
     clearTimeout(earlyTimer);
     clearTimeout(maxTimer);
   }
-  return { streams: state.partial.slice().map((stream) => ({ ...stream, qualities: [], quality: stream.quality || null })), status: "collecting" };
+  return { streams: state.partial.slice(), status: "collecting" };
 }
 
 async function subsourceProvider(type, id, season, episode) {

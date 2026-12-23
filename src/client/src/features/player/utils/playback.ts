@@ -41,6 +41,12 @@ export function getPreferredSource(sources: NormalizedSource[], originalLanguage
     const origCode = (originalLanguage || "").toLowerCase().split("-")[0]
     const isIndianTitle = INDIAN_ISO_CODES.has(origCode)
 
+    // 0. If a healthy 4K (2160p) Original stream is available, prefer it immediately
+    const fourKOriginals = sources.filter((s) => isOriginalSource(s) && qualityScore(s.quality) >= 2160)
+    if (fourKOriginals.length > 0) {
+        return fourKOriginals.find((s) => s.type === "hls") ?? fourKOriginals[0]
+    }
+
     // 1. LK21 (Original audio + synced Sub Indo) is preferred only when its own
     //    quality is decent — its streams are often low-res CAM rips that stall;
     //    otherwise the viewer starts on a dead/bad server while a healthy 1080p

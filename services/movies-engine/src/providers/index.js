@@ -176,8 +176,11 @@ export async function isAlive(stream, expectedSeconds) {
   }
 }
 
-async function runProviderTask(p, type, tmdbId, season, episode, expectedSeconds, onProgress) {
-  if (p.id && isCircuitOpen(p.id)) return [];
+async function runProviderTask(p, type, tmdbId, season, episode, expectedSeconds, onProgress, onDone) {
+  if (p.id && isCircuitOpen(p.id)) {
+    if (p.id && onDone) onDone(p.id);
+    return [];
+  }
   let timedOut = false;
   let timer;
   const run = Promise.resolve()
@@ -209,7 +212,10 @@ async function runProviderTask(p, type, tmdbId, season, episode, expectedSeconds
     }, p.timeout ?? PROVIDER_TIMEOUT);
   });
 
-  const res = await Promise.race([run, timeoutPromise]).finally(() => clearTimeout(timer));
+  const res = await Promise.race([run, timeoutPromise]).finally(() => {
+    clearTimeout(timer);
+    if (p.id && onDone) onDone(p.id);
+  });
   return timedOut ? [] : res;
 }
 
@@ -228,12 +234,12 @@ async function runWithConcurrency(items, limit, worker) {
 
 // Collect every provider that completes within its timeout. Each returned stream
 // must pass a playback check, and no early response discards slower providers.
-export async function scrapeAll(type, tmdbId, season, episode, tasks = PROVIDERS, expectedSeconds = null, onProgress = null) {
+export async function scrapeAll(type, tmdbId, season, episode, tasks = PROVIDERS, expectedSeconds = null, onProgress = null, onProviderDone = null) {
   const tier1 = tasks.filter((p) => (p.tier ?? 1) === 1);
   const tier2 = tasks.filter((p) => (p.tier ?? 1) > 1);
   const [r1, r2] = await Promise.all([
-    Promise.all(tier1.map((p) => runProviderTask(p, type, tmdbId, season, episode, expectedSeconds, onProgress))),
-    runWithConcurrency(tier2, 4, (p) => runProviderTask(p, type, tmdbId, season, episode, expectedSeconds, onProgress)),
+    Promise.all(tier1.map((p) => runProviderTask(p, type, tmdbId, season, episode, expectedSeconds, onProgress, onProviderDone))),
+    runWithConcurrency(tier2, 4, (p) => runProviderTask(p, type, tmdbId, season, episode, expectedSeconds, onProgress, onProviderDone)),
   ]);
   const seen = new Set();
   const streams = [...r1, ...r2].flat().filter((stream) => {
