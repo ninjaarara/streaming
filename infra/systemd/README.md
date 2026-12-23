@@ -23,10 +23,11 @@ MemoryMax=512M
 WantedBy=multi-user.target
 ```
 
-## 2. `/etc/systemd/system/sura-streaming-api.service`
+## 2. `/etc/systemd/system/sura-streaming-api@.service` (Multi-Node Template)
+All Rust proxy nodes share the same `MEDIA_SIGN_KEY` from `/opt/streaming/.env`, so signed `/media?token=...` URLs work identically across every node.
 ```ini
 [Unit]
-Description=SuraWeb Streaming API (Rust release)
+Description=SuraWeb Streaming API Node (Rust release on port %i)
 After=network-online.target postgresql.service sura-movies-engine.service
 
 [Service]
@@ -34,9 +35,9 @@ Type=simple
 WorkingDirectory=/opt/streaming/services/streaming-api
 EnvironmentFile=/opt/streaming/.env
 Environment=APP_HOST=127.0.0.1
-Environment=APP_PORT=8081
+Environment=APP_PORT=%i
 Environment=ADMIN_APP_HOST=127.0.0.1
-Environment=ADMIN_APP_PORT=8084
+Environment=ADMIN_APP_PORT=1%i
 Environment=STREAMING_BASE_URL=http://127.0.0.1:3001
 ExecStart=/opt/streaming/services/streaming-api/target/release/lightweight-api
 Restart=always
@@ -51,7 +52,7 @@ WantedBy=multi-user.target
 ```ini
 [Unit]
 Description=SuraWeb BFF (Fastify + React SPA)
-After=network-online.target redis-server.service sura-streaming-api.service
+After=network-online.target redis-server.service
 
 [Service]
 Type=simple
@@ -60,7 +61,7 @@ EnvironmentFile=/opt/streaming/.env
 Environment=NODE_ENV=production
 Environment=PORT=5183
 Environment=TRUST_PROXY=true
-Environment=LIGHTWEIGHT_API_URL=http://127.0.0.1:8081
+Environment=LIGHTWEIGHT_API_URLS=http://127.0.0.1:8081,http://127.0.0.1:8082
 ExecStart=/usr/bin/node build/server/index.js
 Restart=always
 RestartSec=2
@@ -70,10 +71,10 @@ MemoryMax=512M
 WantedBy=multi-user.target
 ```
 
-## 4. Enable & Monitor
+## 4. Enable & Monitor (Example: 2 Rust Proxy Nodes on 8081 & 8082)
 ```bash
 sudo systemctl daemon-reload
-sudo systemctl enable --now sura-movies-engine sura-streaming-api sura-web
+sudo systemctl enable --now sura-movies-engine sura-streaming-api@8081 sura-streaming-api@8082 sura-web
 
 # Deep stack health probe (localhost or Bearer ADMIN_API_TOKEN):
 curl -s http://127.0.0.1:5183/api/health/stack | jq

@@ -4,6 +4,7 @@
 import { timingSafeEqual } from "node:crypto"
 import type { FastifyInstance, FastifyRequest } from "fastify"
 import { sharedCache } from "../../infra/shared-cache.js"
+import { parseUpstreamNodes } from "../streaming/streaming.route.js"
 
 type CheckResult = { ok: boolean; latencyMs: number; detail?: string }
 
@@ -45,10 +46,10 @@ export async function registerHealthRoutes(app: FastifyInstance) {
         }
 
         const redis = sharedCache(app)
-        const streamingUrl = (process.env.LIGHTWEIGHT_API_URL || "http://127.0.0.1:8081").replace(/\/$/, "")
+        const streamingNodes = parseUpstreamNodes(process.env.LIGHTWEIGHT_API_URLS, process.env.LIGHTWEIGHT_API_URL)
         const engineUrl = (process.env.STREAMING_BASE_URL || "http://127.0.0.1:3001").replace(/\/$/, "")
 
-        const [redisCheck, subtitleWorker, streamingApi, moviesEngine] = await Promise.all([
+        const [redisCheck, subtitleWorker, streamingApiNodes, moviesEngine] = await Promise.all([
             (async (): Promise<CheckResult> => {
                 if (!redis) return { ok: false, latencyMs: 0, detail: "REDIS_URL not configured" }
                 const started = performance.now()
@@ -69,12 +70,23 @@ export async function registerHealthRoutes(app: FastifyInstance) {
                     return { ok: false, latencyMs: Math.round(performance.now() - started), detail: error instanceof Error ? error.message : "error" }
                 }
             })(),
-            probeHttp(`${streamingUrl}/health`),
+            Promise.all(
+                streamingNodes.map(async (node) => ({
+                    node: node.origin,
+                    ...(await probeHttp(`${node.origin}/health`)),
+                }))
+            ),
             probeHttp(`${engineUrl}/health`),
         ])
 
+        const healthyNodes = streamingApiNodes.filter((n) => n.ok).length
+        const streamingApi: CheckResult = {
+            ok: healthyNodes > 0,
+            latencyMs: Math.min(...streamingApiNodes.map((n) => n.latencyMs)),
+            detail: `${healthyNodes}/${streamingApiNodes.length} nodes healthy`,
+        }
         const coreOk = streamingApi.ok && moviesEngine.ok
-        const allOk = coreOk && redisCheck.ok
+        const allOk = coreOk && redisCheck.ok && healthyNodes === streamingApiNodes.length
         reply.header("Cache-Control", "no-store")
         return reply.code(coreOk ? 200 : 503).send({
             status: allOk ? "ok" : coreOk ? "degraded" : "unhealthy",
@@ -85,6 +97,7 @@ export async function registerHealthRoutes(app: FastifyInstance) {
                 redis: redisCheck,
                 subtitleWorker,
                 streamingApi,
+                streamingApiNodes,
                 moviesEngine,
             },
         })

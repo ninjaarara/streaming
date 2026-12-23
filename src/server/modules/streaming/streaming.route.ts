@@ -4,18 +4,68 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify"
 import { verifyBrowserRequest } from "../../infra/anti-scrape.js"
 import { segmentKey, VodCache } from "./vod-cache.js"
 
-const lightweightApiTarget = new URL(process.env.LIGHTWEIGHT_API_URL || "http://127.0.0.1:8080")
 const lightweightApiToken = process.env.LIGHTWEIGHT_API_TOKEN || "local-dev-admin-api-token-change-me-1234567890"
-if (!["http:", "https:"].includes(lightweightApiTarget.protocol)) throw new Error("Invalid LIGHTWEIGHT_API_URL protocol")
 if (process.env.NODE_ENV === "production" && (!process.env.LIGHTWEIGHT_API_TOKEN || process.env.LIGHTWEIGHT_API_TOKEN.length < 32)) {
     throw new Error("LIGHTWEIGHT_API_TOKEN must contain at least 32 characters in production")
 }
 
-// Reuse TCP connections to the upstream Streaming API so HLS segment bursts don't churn sockets
-const upstreamAgent =
-    lightweightApiTarget.protocol === "https:"
-        ? new HttpsAgent({ keepAlive: true, keepAliveMsecs: 30_000, maxSockets: 64, maxFreeSockets: 16 })
-        : new HttpAgent({ keepAlive: true, keepAliveMsecs: 30_000, maxSockets: 64, maxFreeSockets: 16 })
+export function parseUpstreamNodes(rawList?: string, fallbackUrl?: string): URL[] {
+    const raw = (rawList || fallbackUrl || "http://127.0.0.1:8080")
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean)
+    const nodes = raw.map((item) => {
+        const url = new URL(item)
+        if (!["http:", "https:"].includes(url.protocol)) {
+            throw new Error(`Invalid LIGHTWEIGHT_API_URL protocol: ${item}`)
+        }
+        return url
+    })
+    if (!nodes.length) throw new Error("At least one Streaming API upstream node is required")
+    return nodes
+}
+
+export class UpstreamPool {
+    private cursor = 0
+    private unhealthyUntil = new Map<string, number>()
+
+    constructor(
+        readonly nodes: URL[],
+        private cooldownMs = 10_000
+    ) {}
+
+    pick(now = Date.now()): URL {
+        const total = this.nodes.length
+        for (let i = 0; i < total; i++) {
+            const idx = (this.cursor + i) % total
+            const node = this.nodes[idx]!
+            const until = this.unhealthyUntil.get(node.origin) ?? 0
+            if (until <= now) {
+                this.cursor = (idx + 1) % total
+                return node
+            }
+        }
+        // All nodes are in cooldown: pick the next one in round-robin order to probe recovery.
+        const fallback = this.nodes[this.cursor % total]!
+        this.cursor = (this.cursor + 1) % total
+        return fallback
+    }
+
+    markUnhealthy(node: URL, now = Date.now()) {
+        if (this.nodes.length <= 1) return
+        this.unhealthyUntil.set(node.origin, now + this.cooldownMs)
+    }
+
+    markHealthy(node: URL) {
+        this.unhealthyUntil.delete(node.origin)
+    }
+}
+
+const upstreamPool = new UpstreamPool(parseUpstreamNodes(process.env.LIGHTWEIGHT_API_URLS, process.env.LIGHTWEIGHT_API_URL))
+
+// Reuse TCP connections across all Rust Streaming API proxy nodes so HLS segment bursts don't churn sockets
+const httpAgent = new HttpAgent({ keepAlive: true, keepAliveMsecs: 30_000, maxSockets: 64, maxFreeSockets: 16 })
+const httpsAgent = new HttpsAgent({ keepAlive: true, keepAliveMsecs: 30_000, maxSockets: 64, maxFreeSockets: 16 })
 
 async function proxyToLightweightApi(request: FastifyRequest, reply: FastifyReply, cache?: VodCache) {
     const check = verifyBrowserRequest(request)
@@ -40,25 +90,31 @@ async function proxyToLightweightApi(request: FastifyRequest, reply: FastifyRepl
         res.end(hit.body)
         return
     }
+
+    const target = upstreamPool.pick()
     const headers: Record<string, string | string[] | undefined> = {
-        host: lightweightApiTarget.host,
+        host: target.host,
         authorization: `Bearer ${lightweightApiToken}`,
     }
     for (const name of ["range", "if-range", "if-none-match", "if-modified-since", "accept", "content-type", "content-length"]) {
         if (req.headers[name]) headers[name] = req.headers[name]
     }
 
-    const requestUpstream = lightweightApiTarget.protocol === "https:" ? httpsRequest : httpRequest
+    const isHttps = target.protocol === "https:"
+    const requestUpstream = isHttps ? httpsRequest : httpRequest
     const upstream = requestUpstream(
         {
-            agent: upstreamAgent,
-            hostname: lightweightApiTarget.hostname,
-            port: lightweightApiTarget.port || (lightweightApiTarget.protocol === "https:" ? 443 : 80),
+            agent: isHttps ? httpsAgent : httpAgent,
+            hostname: target.hostname,
+            port: target.port || (isHttps ? 443 : 80),
             path: req.url,
             method: req.method,
             headers,
         },
         (upstreamRes) => {
+            if ((upstreamRes.statusCode ?? 502) < 500) {
+                upstreamPool.markHealthy(target)
+            }
             if (key && cache?.capture(key, upstreamRes, started)) {
                 if (job?.release) upstreamRes.once("close", job.release)
             } else job?.release?.()
@@ -78,6 +134,7 @@ async function proxyToLightweightApi(request: FastifyRequest, reply: FastifyRepl
     })
 
     upstream.on("error", () => {
+        upstreamPool.markUnhealthy(target)
         job?.release?.()
         if (res.destroyed || res.writableEnded) return
         if (res.headersSent) return res.destroy()
@@ -92,7 +149,8 @@ async function proxyToLightweightApi(request: FastifyRequest, reply: FastifyRepl
 export function registerStreamingRoutes(app: FastifyInstance) {
     const cache = process.env.VOD_CACHE_DISABLED === "true" ? undefined : new VodCache()
     app.addHook("onClose", async () => {
-        upstreamAgent.destroy()
+        httpAgent.destroy()
+        httpsAgent.destroy()
     })
 
     app.all("/api/v1/streaming/*", { config: { rateLimit: { max: 20, timeWindow: "1 minute" } } }, async (request, reply) => {

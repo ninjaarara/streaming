@@ -2,10 +2,17 @@
 # Replace example.com with your domain.
 
 example.com {
-    # 1. Bypass Node.js for HLS media segments -> straight to Rust streaming-api:8081
+    # 1. Bypass Node.js for HLS media segments -> load-balanced across Rust streaming-api nodes
+    #    (all nodes must share the same MEDIA_SIGN_KEY in .env)
     @media path /media /media/*
     handle @media {
-        reverse_proxy 127.0.0.1:8081 {
+        reverse_proxy 127.0.0.1:8081 127.0.0.1:8082 {
+            lb_policy least_conn
+            health_uri /health
+            health_interval 10s
+            health_timeout 3s
+            fail_duration 10s
+            max_fails 2
             flush_interval -1
             transport http {
                 keepalive 30s
