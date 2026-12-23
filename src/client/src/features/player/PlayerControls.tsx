@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState, type WheelEventHandler } from "react"
-import { Play, Pause, Maximize, Minimize, Volume2, VolumeX, Undo, Redo, PictureInPicture, PictureInPicture2 } from "lucide-react"
+import { Play, Pause, Maximize, Minimize, Volume2, VolumeX, Undo, Redo, PictureInPicture, PictureInPicture2, Expand, Shrink } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { Button } from "@/components/ui/button"
@@ -19,6 +19,8 @@ interface PlayerControlsProps {
     volume: number
     isMuted: boolean
     isFullscreen: boolean
+    isFilled?: boolean
+    onToggleVideoFit?: () => void
     onTogglePlay: () => void
     onSeek: (time: number[]) => void
     onToggleMute: () => void
@@ -62,6 +64,8 @@ export function PlayerControls({
     volume,
     isMuted,
     isFullscreen,
+    isFilled = false,
+    onToggleVideoFit,
     onTogglePlay,
     onSeek,
     onToggleMute,
@@ -250,6 +254,18 @@ export function PlayerControls({
                         <Button variant="ghost" size="icon" onClick={onTogglePiP} className="hidden text-white hover:bg-white/20 sm:inline-flex" title={isPiP ? "Exit Picture in Picture" : "Picture in Picture"}>
                             {isPiP ? <PictureInPicture2 className="h-5 w-5" /> : <PictureInPicture className="h-5 w-5" />}
                         </Button>
+
+                        {onToggleVideoFit && (
+                            <Button
+                                variant="ghost"
+                                size="icon"
+                                onClick={onToggleVideoFit}
+                                className={`size-11 hover:bg-white/20 sm:size-9 ${isFilled ? "text-primary" : "text-white"}`}
+                                title={isFilled ? "Fit video (original framing)" : "Fill screen (crop black bars)"}
+                            >
+                                {isFilled ? <Shrink className="h-5 w-5" /> : <Expand className="h-5 w-5" />}
+                            </Button>
+                        )}
 
                         <Button
                             variant="ghost"

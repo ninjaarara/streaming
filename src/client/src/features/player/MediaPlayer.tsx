@@ -30,6 +30,9 @@ export function MediaPlayer() {
 
     useEffect(() => {
         setIntro([])
+        setAutoLetterbox(false)
+        setVideoFitMode("auto")
+        letterboxCheckedForRef.current = null
         if (!media || media.type !== "tv" || !/^\d+$/.test(media.id) || media.seasonNumber === undefined || media.episodeNumber === undefined || !Number.isFinite(duration) || duration <= 0) return
         const controller = new AbortController()
         const params = new URLSearchParams({ tmdb_id: media.id, season: String(media.seasonNumber), episode: String(media.episodeNumber), duration_ms: String(Math.round(duration * 1000)) })
@@ -54,6 +57,9 @@ export function MediaPlayer() {
     const [showControls, setShowControls] = useState(true)
     const [screenLocked, setScreenLocked] = useState(false)
     const [isSeeking, setIsSeeking] = useState(false)
+    const [videoFitMode, setVideoFitMode] = useState<"auto" | "contain" | "cover">("auto")
+    const [autoLetterbox, setAutoLetterbox] = useState(false)
+    const letterboxCheckedForRef = useRef<string | null>(null)
     // Pre-warm the pause-overlay logo as soon as media is known — otherwise the
     // <img> mounts only on first pause and visibly loads over the paused frame.
     useEffect(() => {
@@ -381,6 +387,52 @@ export function MediaPlayer() {
                 lastSavedTimeRef.current = now
                 updateProgress(historyKey, now, dur)
             }
+            // One-shot lightweight letterbox detector (<0.5ms on a 64x36 canvas):
+            // If a 16:9 encode has baked-in top/bottom black bars (like cinema 2.39:1 in 16:9),
+            // automatically switch to object-cover so it fills wide viewports cleanly like 1080p cropped encodes.
+            const srcKey = selectedSource?.url ?? null
+            if (srcKey && letterboxCheckedForRef.current !== srcKey && now >= 2 && videoRef.current.readyState >= 2 && videoRef.current.videoWidth > 0) {
+                const vw = videoRef.current.videoWidth
+                const vh = videoRef.current.videoHeight
+                const aspect = vw / vh
+                if (aspect >= 1.65 && aspect <= 1.85) {
+                    try {
+                        const c = document.createElement("canvas")
+                        c.width = 64
+                        c.height = 36
+                        const ctx = c.getContext("2d", { willReadFrequently: true })
+                        if (ctx) {
+                            ctx.drawImage(videoRef.current, 0, 0, 64, 36)
+                            const { data } = ctx.getImageData(0, 0, 64, 36)
+                            const bandLuma = (yStart: number, yEnd: number) => {
+                                let sum = 0
+                                let count = 0
+                                for (let y = yStart; y < yEnd; y++) {
+                                    for (let x = 4; x < 60; x += 2) {
+                                        const idx = (y * 64 + x) * 4
+                                        sum += 0.299 * data[idx]! + 0.587 * data[idx + 1]! + 0.114 * data[idx + 2]!
+                                        count++
+                                    }
+                                }
+                                return count ? sum / count : 0
+                            }
+                            const midLuma = bandLuma(11, 25)
+                            // Only decide once a non-black scene frame is visible (skip dark studio intros)
+                            if (midLuma > 18) {
+                                letterboxCheckedForRef.current = srcKey
+                                const topLuma = bandLuma(0, 4)
+                                const botLuma = bandLuma(32, 36)
+                                setAutoLetterbox(topLuma < 12 && botLuma < 12)
+                            }
+                        }
+                    } catch {
+                        letterboxCheckedForRef.current = srcKey
+                    }
+                } else {
+                    letterboxCheckedForRef.current = srcKey
+                }
+            }
+
             // Client-side thumbnail cache: grab a small frame from the main video
             // every ~15s — already decoded, zero extra bandwidth. Hover previews
             // use these instantly; untouched regions fall back to live-seek/backdrop.
@@ -504,6 +556,9 @@ export function MediaPlayer() {
             />
         )
 
+    const isFilled = videoFitMode === "cover" || (videoFitMode === "auto" && autoLetterbox)
+    const toggleVideoFit = () => setVideoFitMode(isFilled ? "contain" : "cover")
+
     return (
         <div ref={containerRef} className="group relative h-dvh w-full overflow-hidden bg-black" onMouseMove={handleMouseMove} onMouseLeave={() => setShowControls(false)}>
             {/* Screen lock: swallow every interaction while locked */}
@@ -536,7 +591,7 @@ export function MediaPlayer() {
 
             <video
                 ref={videoRef}
-                className="absolute inset-0 h-full w-full object-contain"
+                className={`absolute inset-0 h-full w-full ${isFilled ? "object-cover" : "object-contain"}`}
                 onTimeUpdate={handleTimeUpdate}
                 onLoadedMetadata={handleLoadedMetadata}
                 onDurationChange={event => setDuration(event.currentTarget.duration)}
@@ -661,6 +716,8 @@ export function MediaPlayer() {
                 volume={volume}
                 isMuted={isMuted}
                 isFullscreen={isFullscreen}
+                isFilled={isFilled}
+                onToggleVideoFit={toggleVideoFit}
                 onTogglePlay={togglePlay}
                 onSeek={handleSeek}
                 onToggleMute={toggleMute}
