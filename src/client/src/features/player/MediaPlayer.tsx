@@ -547,6 +547,17 @@ export function MediaPlayer() {
         }
     }
 
+    const has4kSupport = Boolean(
+        media?.playback?.sources?.some((s) => /2160|4k/i.test(s.quality || "")) ||
+            qualities.some((q) => q.height >= 2160 || /2160|4k/i.test(q.label))
+    )
+
+    useEffect(() => {
+        if (has4kSupport && media?.id && media?.type) {
+            remember4kTitle(media.type, media.id)
+        }
+    }, [has4kSupport, media?.id, media?.type])
+
     if (!selectedSource)
         return (
             <LoadingState
@@ -558,17 +569,6 @@ export function MediaPlayer() {
                 }
             />
         )
-
-    const has4kSupport = Boolean(
-        media?.playback?.sources?.some((s) => /2160|4k/i.test(s.quality || "")) ||
-            qualities.some((q) => q.height >= 2160 || /2160|4k/i.test(q.label))
-    )
-
-    useEffect(() => {
-        if (has4kSupport && media?.id && media?.type) {
-            remember4kTitle(media.type, media.id)
-        }
-    }, [has4kSupport, media?.id, media?.type])
 
     const syncBuffered = () => {
         const video = videoRef.current
