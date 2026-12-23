@@ -166,8 +166,8 @@ export function SeekPreview({ src, time, duration, thumbnails }: { src: string; 
     const [failed, setFailed] = useState(false)
 
     return (
-        <div className="pointer-events-none absolute bottom-full left-0 mb-2 flex -translate-x-1/2 flex-col items-center gap-1">
-            <div className="relative w-[120px] overflow-hidden rounded-md border border-white/15 bg-black shadow-xl sm:w-[160px] sm:rounded-lg">
+        <div className="pointer-events-none absolute bottom-full left-0 mb-2 -translate-x-1/2">
+            <div className="relative w-[120px] overflow-hidden rounded-md border border-white/25 bg-black shadow-xl sm:w-[160px] sm:rounded-lg">
                 <video ref={videoRef} muted playsInline preload="auto" className="hidden" />
                 <img
                     src={media?.backdropUrl?.replace("w300", "w780") || ""}
@@ -175,10 +175,10 @@ export function SeekPreview({ src, time, duration, thumbnails }: { src: string; 
                     className={`absolute inset-0 h-full w-full bg-black object-cover ${ready ? "opacity-0" : "opacity-100"}`}
                 />
                 <canvas ref={canvasRef} width={160} height={90} className={`relative block h-auto w-full bg-black transition-opacity ${ready ? "opacity-100" : "opacity-0"}`} />
+                <span className="absolute bottom-1.5 left-1/2 -translate-x-1/2 rounded-md bg-black/85 px-2 py-0.5 text-[11px] font-semibold tabular-nums text-white sm:text-xs">
+                    {formatTime(time)}
+                </span>
             </div>
-            <span className="rounded bg-black/80 px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-white shadow sm:px-2 sm:text-xs">
-                {formatTime(time)}
-            </span>
         </div>
     )
 }
