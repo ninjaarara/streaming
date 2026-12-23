@@ -5,7 +5,7 @@ import { Slider as SliderPrimitive } from "radix-ui"
 
 import { cn } from "@/lib/utils"
 
-function Slider({ className, defaultValue, value, min = 0, max = 100, ...props }: React.ComponentProps<typeof SliderPrimitive.Root>) {
+function Slider({ className, defaultValue, value, min = 0, max = 100, buffered, ...props }: React.ComponentProps<typeof SliderPrimitive.Root> & { buffered?: number }) {
     const _values = React.useMemo(() => (Array.isArray(value) ? value : Array.isArray(defaultValue) ? defaultValue : [min, max]), [value, defaultValue, min, max])
 
     return (
@@ -25,6 +25,13 @@ function Slider({ className, defaultValue, value, min = 0, max = 100, ...props }
                 data-slot="slider-track"
                 className="relative grow overflow-hidden rounded-full bg-muted data-horizontal:h-1.5 data-horizontal:w-full data-vertical:h-full data-vertical:w-1.5"
             >
+                {!!buffered && buffered > 0 && buffered < 100 && (
+                    <div
+                        data-slot="slider-buffer"
+                        className="absolute top-0 h-full rounded-full bg-white/35 select-none"
+                        style={{ width: `${Math.min(100, buffered)}%` }}
+                    />
+                )}
                 <SliderPrimitive.Range data-slot="slider-range" className="absolute bg-primary select-none data-horizontal:h-full data-vertical:w-full" />
             </SliderPrimitive.Track>
             {Array.from({ length: _values.length }, (_, index) => (

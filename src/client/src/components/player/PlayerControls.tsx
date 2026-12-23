@@ -30,6 +30,7 @@ interface PlayerControlsProps {
     ref: React.RefObject<HTMLDivElement | null>
     thumbnails: React.RefObject<Map<number, string>>
     warmTime: number
+    buffered?: number
     isPiP: boolean
     onTogglePiP: () => void
     playbackRate: number
@@ -72,6 +73,7 @@ export function PlayerControls({
     ref,
     thumbnails,
     warmTime,
+    buffered,
     isPiP,
     onTogglePiP,
     playbackRate,
@@ -89,7 +91,7 @@ export function PlayerControls({
     // Host for the settings popover portal — must live INSIDE the player DOM so
     // the panel also renders in fullscreen (a body portal is invisible there).
     const settingsHostRef = useRef<HTMLDivElement>(null)
-    const [hover, setHover] = useState<{ x: number; time: number } | null>(null)
+    const [hover, setHover] = useState<{ x: number; time: number; width: number } | null>(null)
     useEffect(() => {
         const handleKeyDown = (e: KeyboardEvent) => {
             // Ignore when typing in inputs/textareas
@@ -166,12 +168,15 @@ export function PlayerControls({
                     onMouseMove={(e) => {
                         const rect = e.currentTarget.getBoundingClientRect()
                         const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width))
-                        setHover({ x: ratio * rect.width, time: ratio * duration })
+                        setHover({ x: ratio * rect.width, time: ratio * duration, width: rect.width })
                     }}
                     onMouseLeave={() => setHover(null)}
                 >
                     {previewSourceUrl && duration > 0 && (
-                        <div style={hover ? { left: hover.x } : undefined} className={hover ? "absolute" : "hidden"}>
+                        <div
+                            style={hover ? { left: Math.min(Math.max(hover.x, 88), hover.width - 88) } : undefined}
+                            className={hover ? "absolute" : "hidden"}
+                        >
                             {/* Always mounted: without hover it pre-warms the low-quality
                                 preview stream around the playhead so the first hover near
                                 the current position needs no segment download. */}
@@ -183,6 +188,7 @@ export function PlayerControls({
                         max={duration}
                         step={1}
                         onValueChange={onSeek}
+                        buffered={buffered}
                         className="cursor-pointer [&_[data-slot=slider-thumb]]:transition-shadow hover:[&_[data-slot=slider-thumb]]:shadow-[0_0_0_6px_rgba(255,255,255,0.25),0_0_18px_rgba(255,255,255,0.8)]"
                     />
                 </div>

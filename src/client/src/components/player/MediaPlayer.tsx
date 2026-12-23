@@ -601,6 +601,16 @@ export function MediaPlayer() {
                 previewSourceUrl={media?.playback?.selectedSource?.url}
                 thumbnails={thumbnailsRef}
                 warmTime={Math.floor(currentTime / 10) * 10}
+                buffered={(() => {
+                    const video = videoRef.current
+                    if (!video || !duration) return 0
+                    for (let i = 0; i < video.buffered.length; i++) {
+                        const start = video.buffered.start(i)
+                        const end = video.buffered.end(i)
+                        if (currentTime >= start - 1 && end > currentTime) return (end / duration) * 100
+                    }
+                    return 0
+                })()}
                 onDoubleClick={toggleFullscreen}
                 onWheel={(e: React.WheelEvent<HTMLDivElement>) => {
                     // scroll up = increase volume
