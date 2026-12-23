@@ -12,9 +12,20 @@ class UpstreamError extends Error {
     constructor(readonly status: number) { super("TMDB unavailable") }
 }
 
+const dynamicRoots = new Set(["search", "discover", "trending"])
+const dynamicSubpaths = new Set(["now_playing", "popular", "upcoming", "top_rated", "on_the_air", "airing_today"])
+
+function isStaticTmdbPath(parts: string[]): boolean {
+    if (dynamicRoots.has(parts[0]!)) return false
+    if ((parts[0] === "movie" || parts[0] === "tv") && parts[1] && dynamicSubpaths.has(parts[1])) return false
+    return true
+}
+
 export function registerTmdb(app: FastifyInstance) {
     const token = app.config.TMDB_API_KEY || app.config.VITE_TMDB_API_KEY
-    const cache = new CatalogCache<unknown>(512, 15 * 60_000, 16, sharedCache(app))
+    const redis = sharedCache(app)
+    const staticCache = new CatalogCache<unknown>(2048, 6 * 60 * 60_000, 24, redis)
+    const dynamicCache = new CatalogCache<unknown>(512, 15 * 60_000, 16, redis)
     app.get<{ Params: { "*": string } }>("/api/v1/tmdb/*", {
         config: { rateLimit: { max: 120, timeWindow: "1 minute" } },
     }, async (request, reply) => {
@@ -28,6 +39,8 @@ export function registerTmdb(app: FastifyInstance) {
         }
         for (const key of [...url.searchParams.keys()]) if (privateParams.test(key)) url.searchParams.delete(key)
         url.searchParams.sort()
+        const isStatic = isStaticTmdbPath(parts)
+        const cache = isStatic ? staticCache : dynamicCache
         const key = "tmdb:" + createHash("sha256").update(path + "?" + url.searchParams.toString()).digest("hex")
         try {
             const data = await cache.get(key, async () => {
@@ -43,7 +56,7 @@ export function registerTmdb(app: FastifyInstance) {
                 }
                 return readCatalogJson(response)
             })
-            return reply.header("Cache-Control", "private, max-age=120, stale-while-revalidate=300").send(data)
+            return reply.header("Cache-Control", isStatic ? "private, max-age=600, stale-while-revalidate=3600" : "private, max-age=120, stale-while-revalidate=300").send(data)
         } catch (error) {
             return reply.code(error instanceof UpstreamError ? error.status : 503).send({ error: "Catalog unavailable" })
         }

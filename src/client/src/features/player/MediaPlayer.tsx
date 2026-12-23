@@ -560,14 +560,23 @@ export function MediaPlayer() {
                 </button>
             )}
 
-            {/* Pause info overlay: title, meta and synopsis while paused (like Netflix) */}
-            {!isPlaying && !isLoading && media && duration > 0 && (
-                <div className="pointer-events-none absolute bottom-16 left-0 z-20 max-w-[92%] px-4 pb-1 sm:bottom-20 sm:max-w-2xl sm:px-6">
+            {/* Pause info overlay: kept mounted so the title logo stays decoded in GPU memory
+                and shows instantaneously (0ms, no reload/flicker) on every pause */}
+            {media && (
+                <div
+                    aria-hidden={isPlaying || isLoading || duration <= 0}
+                    className={`pointer-events-none absolute bottom-16 left-0 z-20 max-w-[92%] px-4 pb-1 transition-opacity duration-200 sm:bottom-20 sm:max-w-2xl sm:px-6 ${
+                        !isPlaying && !isLoading && duration > 0 ? "opacity-100 visible" : "opacity-0 invisible"
+                    }`}
+                >
                     <div className="relative">
                         {media.logoUrl ? (
                             <img
                                 src={media.logoUrl.startsWith("http") ? media.logoUrl : `https://image.tmdb.org/t/p/w500${media.logoUrl}`}
                                 alt={media.title}
+                                loading="eager"
+                                decoding="sync"
+                                fetchPriority="high"
                                 className="max-h-24 max-w-[320px] object-contain object-left drop-shadow-lg"
                             />
                         ) : (
