@@ -167,14 +167,14 @@ export function SeekPreview({ src, time, duration, thumbnails }: { src: string; 
 
     return (
         <div className="pointer-events-none absolute bottom-full left-0 mb-2 -translate-x-1/2 rounded-lg border border-white/15 bg-black/90 p-1 shadow-xl">
-            <div className="relative">
+            <div className="relative overflow-hidden rounded-lg">
                 <video ref={videoRef} muted playsInline preload="auto" className="hidden" />
                 <img
                     src={media?.backdropUrl?.replace("w300", "w780") || ""}
                     alt=""
-                    className={`absolute inset-0 h-[90px] w-[160px] rounded-md bg-black object-cover ${ready ? "opacity-0" : "opacity-100"}`}
+                    className={`absolute inset-0 h-full w-full rounded-lg bg-black object-cover ${ready ? "opacity-0" : "opacity-100"}`}
                 />
-                <canvas ref={canvasRef} width={160} height={90} className={`relative block rounded-md bg-black transition-opacity ${ready ? "opacity-100" : "opacity-0"}`} />
+                <canvas ref={canvasRef} width={160} height={90} className={`relative block rounded-lg bg-black transition-opacity ${ready ? "opacity-100" : "opacity-0"}`} />
                 <span className="absolute bottom-1 left-1/2 -translate-x-1/2 rounded bg-black/80 px-2 py-0.5 text-xs font-semibold tabular-nums text-white">
                     {formatTime(time)}
                 </span>
