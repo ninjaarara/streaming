@@ -134,8 +134,30 @@ function is4kStream(stream) {
   return labels.some((l) => l.includes("2160") || l.includes("3840") || /\b4k\b/i.test(l));
 }
 
-function sort4kFirst(streams) {
-  return [...streams].sort((a, b) => Number(is4kStream(b)) - Number(is4kStream(a)));
+const REGIONAL_DUB_RE = /\b(hindi|tamil|telugu|bengali|malayalam|kannada|marathi|punjabi|gujarati|urdu)\b/i
+
+function qualityRank(stream) {
+  if (is4kStream(stream)) return 2160;
+  let best = parseInt(String(stream.quality || ""), 10) || 0;
+  if (Array.isArray(stream.qualities)) {
+    for (const q of stream.qualities) {
+      const parsed = parseInt(String(typeof q === "string" ? q : q?.label || ""), 10);
+      if (Number.isFinite(parsed) && parsed > best) best = parsed;
+    }
+  }
+  return best || 600;
+}
+
+function isRegionalDub(stream) {
+  return REGIONAL_DUB_RE.test(String(stream.language || stream.lang || ""));
+}
+
+function sortBestQualityFirst(streams) {
+  return [...streams].sort((a, b) => {
+    const dubDiff = Number(isRegionalDub(a)) - Number(isRegionalDub(b));
+    if (dubDiff !== 0) return dubDiff;
+    return qualityRank(b) - qualityRank(a);
+  });
 }
 
 function promoteHighestQuality(stream) {
@@ -209,7 +231,7 @@ async function scrape(type, tmdbId, season, episode) {
           if (current.pending4k.delete(providerId)) notifyAll();
         },
       );
-      const enriched = sort4kFirst((await Promise.all(streams.map(addQualities))).map(promoteHighestQuality));
+      const enriched = sortBestQualityFirst((await Promise.all(streams.map(addQualities))).map(promoteHighestQuality));
       cache.delete(key);
       cache.set(key, { at: Date.now(), streams: enriched, ttl: enriched.length ? CACHE_TTL : 30000 });
       if (cache.size > CACHE_MAX) cache.delete(cache.keys().next().value);
@@ -247,7 +269,7 @@ async function scrape(type, tmdbId, season, episode) {
     clearTimeout(earlyTimer);
     clearTimeout(maxTimer);
   }
-  return { streams: sort4kFirst(state.partial), status: "collecting" };
+  return { streams: sortBestQualityFirst(state.partial), status: "collecting" };
 }
 
 async function subsourceProvider(type, id, season, episode) {

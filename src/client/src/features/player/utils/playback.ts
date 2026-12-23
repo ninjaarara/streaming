@@ -5,13 +5,31 @@ function qualityScore(quality: string): number {
     if (lower === "4k" || lower.includes("2160")) return 2160
     const parsed = parseInt(lower, 10)
     if (Number.isFinite(parsed) && parsed > 0) return parsed
-    // Adaptive HLS "auto" streams typically include 720p/1080p variants
-    if (lower === "auto") return 900
+    // Unknown adaptive HLS "auto" ranks below confirmed 720p/1080p/2160p streams
+    if (lower === "auto") return 600
     return 0
 }
 
 const INDIAN_LANG_RE = /\b(india|hindi|tamil|telugu|bengali|malayalam|kannada|marathi|punjabi|gujarati|urdu|bhojpuri)\b/i
 const INDIAN_ISO_CODES = new Set(["hi", "ta", "te", "bn", "ml", "kn", "mr", "pa", "gu", "ur"])
+const ORIG_LANG_PATTERNS: Record<string, RegExp> = {
+    en: /\b(en|eng|english)\b/i,
+    ja: /\b(ja|jp|jpn|japanese)\b/i,
+    ko: /\b(ko|kr|kor|korean)\b/i,
+    id: /\b(id|ind|indonesia|indonesian)\b/i,
+    zh: /\b(zh|cn|chinese|mandarin|cantonese)\b/i,
+    es: /\b(es|spa|spanish|español|castellano)\b/i,
+    fr: /\b(fr|fra|french)\b/i,
+    de: /\b(de|ger|german)\b/i,
+    it: /\b(it|ita|italian)\b/i,
+    pt: /\b(pt|por|portuguese)\b/i,
+    ru: /\b(ru|rus|russian)\b/i,
+    th: /\b(th|tha|thai)\b/i,
+    vi: /\b(vi|vie|vietnamese)\b/i,
+    hi: /\b(hi|hin|hindi)\b/i,
+    ta: /\b(ta|tam|tamil)\b/i,
+    te: /\b(te|tel|telugu)\b/i,
+}
 
 export function isLk21SubIndoSource(source: NormalizedSource): boolean {
     return (
@@ -25,14 +43,23 @@ export function isIndianAudioSource(source: NormalizedSource): boolean {
     )
 }
 
-export function isOriginalSource(source: NormalizedSource): boolean {
+function matchesOriginalLanguage(source: NormalizedSource, originalLanguage?: string): boolean {
+    if (!originalLanguage || !source.audioTracks?.length) return false
+    const code = originalLanguage.toLowerCase().split("-")[0]
+    const pattern = ORIG_LANG_PATTERNS[code]
+    if (!pattern) return false
+    return source.audioTracks.some((t) => pattern.test(`${t.label || ""} ${t.language || ""}`))
+}
+
+export function isOriginalSource(source: NormalizedSource, originalLanguage?: string): boolean {
     if (isLk21SubIndoSource(source)) return true
+    if (matchesOriginalLanguage(source, originalLanguage)) return true
     if (isIndianAudioSource(source)) return false
     return !source.audioTracks || source.audioTracks.length === 0
 }
 
-export function isDubbedSource(source: NormalizedSource): boolean {
-    return !isOriginalSource(source) && Boolean(source.audioTracks?.[0]?.label?.trim())
+export function isDubbedSource(source: NormalizedSource, originalLanguage?: string): boolean {
+    return !isOriginalSource(source, originalLanguage) && Boolean(source.audioTracks?.[0]?.label?.trim())
 }
 
 export function getPreferredSource(sources: NormalizedSource[], originalLanguage?: string): NormalizedSource | undefined {
@@ -42,33 +69,25 @@ export function getPreferredSource(sources: NormalizedSource[], originalLanguage
     const isIndianTitle = INDIAN_ISO_CODES.has(origCode)
 
     // 0. If a healthy 4K (2160p) Original stream is available, prefer it immediately
-    const fourKOriginals = sources.filter((s) => isOriginalSource(s) && qualityScore(s.quality) >= 2160)
+    const fourKOriginals = sources.filter((s) => isOriginalSource(s, originalLanguage) && qualityScore(s.quality) >= 2160)
     if (fourKOriginals.length > 0) {
         return fourKOriginals.find((s) => s.type === "hls") ?? fourKOriginals[0]
     }
 
-    // 1. LK21 (Original audio + synced Sub Indo) is preferred only when its own
-    //    quality is decent — its streams are often low-res CAM rips that stall;
-    //    otherwise the viewer starts on a dead/bad server while a healthy 1080p
-    //    source exists.
-    if (origCode !== "ja") {
-        const lk21 = sources.find(isLk21SubIndoSource)
-        if (lk21 && qualityScore(lk21.quality) >= 720) return lk21
-    }
-
-    // 2. For non-Indian titles, never start with Indian-dubbed streams if any other stream exists
+    // 1. For non-Indian titles, never start with Indian-dubbed streams if any other stream exists
     const nonIndianPool = !isIndianTitle ? sources.filter((s) => !isIndianAudioSource(s)) : sources
     const safePool = nonIndianPool.length > 0 ? nonIndianPool : sources
 
-    // 3. Always prefer Original audio streams over dubbed streams by default
-    const originals = safePool.filter(isOriginalSource)
+    // 2. Always prefer Original audio streams (including labeled streams matching originalLanguage) over dubs
+    const originals = safePool.filter((s) => isOriginalSource(s, originalLanguage))
     const pool = originals.length > 0 ? originals : safePool
 
-    const sorted = [...pool].sort((a, b) => qualityScore(b.quality) - qualityScore(a.quality))
-
-    // Prefer HLS for adaptive streaming if available
-    const hls = sorted.find((s) => s.type === "hls")
-    if (hls) return hls
+    // 3. Pick highest confirmed quality (2160p > 1080p > 720p > auto > 480p > 360p), preferring HLS on ties
+    const sorted = [...pool].sort((a, b) => {
+        const diff = qualityScore(b.quality) - qualityScore(a.quality)
+        if (diff !== 0) return diff
+        return Number(b.type === "hls") - Number(a.type === "hls")
+    })
 
     return sorted[0]
 }

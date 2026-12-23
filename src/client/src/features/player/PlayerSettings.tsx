@@ -83,10 +83,11 @@ export function PlayerSettings({
     }, [state.media?.playback.sources])
 
     const selectedSource = state.media?.playback.selectedSource
+    const originalLanguage = state.media?.originalLanguage
     const preferredOriginalSource = useMemo(() => {
-        const originals = sources.filter(isOriginalSource)
-        return originals.length > 0 ? getPreferredSource(originals) : undefined
-    }, [sources])
+        const originals = sources.filter((s) => isOriginalSource(s, originalLanguage))
+        return originals.length > 0 ? getPreferredSource(originals, originalLanguage) : undefined
+    }, [sources, originalLanguage])
 
     const dubbedSources = useMemo(() => {
         const labelCounts: Record<string, number> = {}
@@ -94,7 +95,7 @@ export function PlayerSettings({
         for (const source of sources) {
             // Sources with original audio and built-in subtitles belong to Original,
             // not the dubbing list, or both rows appear selected at once.
-            if (!isDubbedSource(source)) continue
+            if (!isDubbedSource(source, originalLanguage)) continue
             const label = source.audioTracks?.[0]?.label?.trim()
             if (!label) continue
             const key = label.toLowerCase()
@@ -107,7 +108,7 @@ export function PlayerSettings({
             })
         }
         return list
-    }, [sources])
+    }, [sources, originalLanguage])
 
     const groupedSources = useMemo(() => {
         return sources.reduce<Record<string, typeof sources>>((acc, source) => {
@@ -306,7 +307,7 @@ export function PlayerSettings({
                                             <button
                                                 onClick={() => selectSource(preferredOriginalSource)}
                                                 className={`flex w-full items-center justify-between rounded-md px-2.5 py-2 transition-colors ${
-                                                    selectedSource && isOriginalSource(selectedSource) ? "bg-primary/20 text-primary" : "text-zinc-300 hover:bg-zinc-800"
+                                                    selectedSource && isOriginalSource(selectedSource, originalLanguage) ? "bg-primary/20 text-primary" : "text-zinc-300 hover:bg-zinc-800"
                                                 }`}
                                             >
                                                 <div className="flex items-center gap-2">
@@ -315,7 +316,7 @@ export function PlayerSettings({
                                                         {normalizeQuality(preferredOriginalSource.quality)}
                                                     </Badge>
                                                 </div>
-                                                {selectedSource && isOriginalSource(selectedSource) && <Check className="size-4 shrink-0" />}
+                                                {selectedSource && isOriginalSource(selectedSource, originalLanguage) && <Check className="size-4 shrink-0" />}
                                             </button>
                                         )}
                                         {dubbedSources.map(({ displayLabel, source }, idx) => {
