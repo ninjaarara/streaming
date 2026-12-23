@@ -1,11 +1,11 @@
 import { useEffect } from "react"
 import { Toaster } from "@/components/ui/sonner"
-import { Route, Routes } from "react-router-dom"
+import { Route, Routes, useLocation } from "react-router-dom"
 import { useIsMobile } from "@/hooks/use-mobile.ts"
 import Lenis from "lenis"
 import { preloadRoute } from "@/lib/route-preload"
 import { setupAntiDevTools } from "@/lib/anti-devtools"
-import { lazyRetry } from "@/lib/chunk-recovery"
+import { isVersionSkewed, lazyRetry, recoverFromChunkError } from "@/lib/chunk-recovery"
 
 import HomePage from "@/pages/home/Home"
 
@@ -36,6 +36,16 @@ registerPreloader("/settings", () => import("@/pages/settings/Settings"))
 
 export default function App() {
     const isMobile = useIsMobile()
+    const location = useLocation()
+
+    // Version Skew Protection: if a new deployment was detected via X-App-Version while
+    // the user was watching a video, upgrade cleanly on the next route transition
+    // (including pressing Back) BEFORE React Router can request a stale renamed chunk.
+    useEffect(() => {
+        if (isVersionSkewed()) {
+            recoverFromChunkError()
+        }
+    }, [location.pathname])
 
     // Production-only Anti-DevTools deterrent (blocks inspect shortcuts, context menu,
     // and pauses playback if docked DevTools is detected).

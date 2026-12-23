@@ -4,6 +4,16 @@ import type React from "react"
 const RELOAD_STORAGE_KEY = "sura:chunk-recovery-at"
 const RELOAD_COOLDOWN_MS = 15_000
 
+let versionSkewed = false
+
+export function markVersionSkewed() {
+    versionSkewed = true
+}
+
+export function isVersionSkewed(): boolean {
+    return versionSkewed
+}
+
 export function isChunkLoadError(error: unknown): boolean {
     const msg = error instanceof Error ? error.message : String(error ?? "")
     return /Failed to fetch dynamically imported module|Importing a module script failed|error loading dynamically imported module|ChunkLoadError|Unable to preload CSS/i.test(msg)

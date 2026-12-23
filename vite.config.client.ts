@@ -34,8 +34,11 @@ function translations(language: string) {
     ]))
 }
 
+const BUILD_ID = process.env.APP_BUILD_ID || Date.now().toString(36)
+
 export default defineConfig({
     define: {
+        __APP_BUILD_ID__: JSON.stringify(BUILD_ID),
         __HOME_TRANSLATIONS__: JSON.stringify({ en: translations("en"), id: translations("id") }),
         // In server mode the TMDB credential stays on the server.
         ...(process.env.VITE_STANDALONE === "true" ? {} : { "import.meta.env.VITE_TMDB_API_KEY": JSON.stringify("") }),
@@ -55,7 +58,9 @@ export default defineConfig({
             apply: "build",
             // Vite resolves lazy imports during generateBundle. Compress only the final bytes.
             writeBundle({ dir }, bundle) {
-                if (!dir || process.env.VITE_STANDALONE === "true") return
+                if (!dir) return
+                writeFileSync(resolve(dir, "version.json"), JSON.stringify({ buildId: BUILD_ID }))
+                if (process.env.VITE_STANDALONE === "true") return
                 for (const file of Object.values(bundle)) {
                     if (!/^assets\/.+\.(js|css)$/.test(file.fileName)) continue
                     const path = resolve(dir, file.fileName)
