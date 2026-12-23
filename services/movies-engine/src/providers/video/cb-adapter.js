@@ -92,6 +92,7 @@ function loadCbProvider(filename) {
     atob,
     btoa,
     process,
+    crypto,
   };
   sandbox.globalThis = sandbox;
   sandbox.global = sandbox;
@@ -126,7 +127,7 @@ function parseLanguage(title) {
   return "";
 }
 
-function normalizeCbStreams(rawList) {
+function normalizeCbStreams(rawList, options = {}) {
   if (!Array.isArray(rawList)) return [];
   const seen = new Set();
   const out = [];
@@ -141,10 +142,11 @@ function normalizeCbStreams(rawList) {
     const isHls = /\.m3u8(\?|$)/i.test(url) || item.type === "hls";
     const title = `${item.name || ""} ${item.title || ""}`.trim();
     const quality = parseQuality(item.quality, title);
-    const language = parseLanguage(title);
+    const language = parseLanguage(title) || options.defaultLanguage || "";
     const headers = item.headers && typeof item.headers === "object" ? item.headers : undefined;
 
     out.push({
+      ...(options.providerId ? { provider: options.providerId } : {}),
       url,
       type: isHls ? "hls" : "file",
       ...(quality ? { quality } : {}),
@@ -155,12 +157,13 @@ function normalizeCbStreams(rawList) {
   return out;
 }
 
-export function createCbExtractor(filename, supportedTypes = ["movie", "tv"]) {
+export function createCbExtractor(filename, supportedTypes = ["movie", "tv"], options = {}) {
+  const providerId = options.providerId || path.basename(filename, ".js");
   return async function cbExtract(type, tmdbId, season, episode) {
     if (!supportedTypes.includes(type)) return [];
     const getStreams = loadCbProvider(filename);
     const mediaType = type === "tv" ? "tv" : "movie";
     const result = await getStreams(String(tmdbId), mediaType, season, episode);
-    return normalizeCbStreams(result);
+    return normalizeCbStreams(result, { ...options, providerId });
   };
 }
