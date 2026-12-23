@@ -182,7 +182,7 @@ export function PlayerSettings({
                                     ) })()}
                                     <div className={allGroups.length > 1 ? "mt-1 space-y-1" : "space-y-1"}>
                                         {providerSources.map((source, idx) => {
-                                            const isSelected = selectedSource === source
+                                            const isSelected = Boolean(selectedSource && (selectedSource === source || selectedSource.url === source.url))
                                             const qualityLabel = normalizeQuality(source.quality)
                                             return (
                                                 <button
@@ -320,7 +320,7 @@ export function PlayerSettings({
                                             </button>
                                         )}
                                         {dubbedSources.map(({ displayLabel, source }, idx) => {
-                                            const isSelected = selectedSource === source
+                                            const isSelected = Boolean(selectedSource && (selectedSource === source || selectedSource.url === source.url))
                                             return (
                                                 <button
                                                     key={`dub-${displayLabel}-${idx}`}

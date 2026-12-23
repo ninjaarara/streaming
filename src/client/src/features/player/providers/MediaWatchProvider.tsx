@@ -70,9 +70,21 @@ export function MediaWatchProvider({ children }: { children: React.ReactNode }) 
         setState((prev) => {
             if (!prev.media) return prev
             const currentSelected = prev.media.playback.selectedSource
-            const matchingCurrent = currentSelected
-                ? incoming.sources.find((s) => s.url === currentSelected.url) ?? currentSelected
-                : undefined
+
+            // Rust Streaming API mints a fresh signed /media?token=... URL on every poll,
+            // so match by exact URL first, then fall back to quality + type + audio track.
+            let matchedIdx = currentSelected
+                ? incoming.sources.findIndex((s) => s.url === currentSelected.url)
+                : -1
+            if (matchedIdx < 0 && currentSelected) {
+                const currentLang = (currentSelected.audioTracks?.[0]?.label ?? "").toLowerCase()
+                matchedIdx = incoming.sources.findIndex(
+                    (s) =>
+                        s.quality === currentSelected.quality &&
+                        s.type === currentSelected.type &&
+                        (s.audioTracks?.[0]?.label ?? "").toLowerCase() === currentLang
+                )
+            }
 
             // Smoothly upgrade to a newly arrived higher-resolution source (e.g. 1080p/4K over 720p)
             // only if the viewer hasn't manually switched servers and is still in the initial 10s.
@@ -81,12 +93,30 @@ export function MediaWatchProvider({ children }: { children: React.ReactNode }) 
                 !userSelectedSource.current &&
                 prev.currentTime < 10 &&
                 candidate &&
-                matchingCurrent &&
-                candidate.url !== matchingCurrent.url &&
-                qualityScore(candidate.quality) > qualityScore(matchingCurrent.quality)
+                currentSelected &&
+                candidate.url !== currentSelected.url &&
+                qualityScore(candidate.quality) > qualityScore(currentSelected.quality)
             )
 
-            const nextSelectedSource = shouldUpgrade ? candidate : (matchingCurrent ?? candidate)
+            const mergedSources = [...incoming.sources]
+            let nextSelectedSource = currentSelected
+            if (shouldUpgrade && candidate) {
+                nextSelectedSource = candidate
+            } else if (currentSelected) {
+                if (matchedIdx >= 0) {
+                    // Keep the active URL on the matched slot so the active server stays
+                    // highlighted in the UI without reloading the video element.
+                    mergedSources[matchedIdx] = {
+                        ...mergedSources[matchedIdx],
+                        url: currentSelected.url,
+                    }
+                } else {
+                    mergedSources.unshift(currentSelected)
+                }
+            } else {
+                nextSelectedSource = candidate
+            }
+
             let nextSelectedSubtitle = prev.media.playback.selectedSubtitle
             if (shouldUpgrade && nextSelectedSource) {
                 if (isLk21SubIndoSource(nextSelectedSource) || explicitlyOff.current) {
@@ -105,7 +135,7 @@ export function MediaWatchProvider({ children }: { children: React.ReactNode }) 
                     ...prev.media,
                     playback: {
                         ...prev.media.playback,
-                        sources: incoming.sources,
+                        sources: mergedSources,
                         subtitles: incoming.subtitles.length > 0 ? incoming.subtitles : prev.media.playback.subtitles,
                         selectedSource: nextSelectedSource,
                         selectedSubtitle: nextSelectedSubtitle,
@@ -148,14 +178,14 @@ export function MediaWatchProvider({ children }: { children: React.ReactNode }) 
     }, [])
 
     const selectSource = useCallback((source: NormalizedSource) => {
-        if (source === state.media?.playback.selectedSource) return
+        if (source === state.media?.playback.selectedSource || source.url === state.media?.playback.selectedSource?.url) return
         userSelectedSource.current = true
         const disabled = explicitlyOff.current
         setManual(false)
         setSubtitleOffsetState(subtitleOffsets.current.get(source.url) ?? 0)
         setState((prev) => {
             if (!prev.media) return prev
-            if (prev.media.playback.selectedSource === source) return prev
+            if (prev.media.playback.selectedSource === source || prev.media.playback.selectedSource?.url === source.url) return prev
             const isHardsub = isLk21SubIndoSource(source)
             let nextSubtitle = prev.media.playback.selectedSubtitle
             if (isHardsub || disabled) {
