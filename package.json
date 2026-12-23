@@ -6,7 +6,7 @@
     "scripts": {
         "dev": "tsx src/server/index.ts --dev",
         "start": "cross-env NODE_ENV=production node build/server/index.js",
-        "build": "npm run build:client && npm run build:server",
+        "build": "npm run build:client && npm run build:server && sh scripts/prune-assets.sh",
         "build:client": "node ./node_modules/dotenv-cli/cli.js -e .env -- node ./node_modules/vite/bin/vite.js build --configLoader runner",
         "format": "prettier --write .",
         "build:server": "node -e \"require('node:fs').rmSync('tsconfig.server.tsbuildinfo', { force: true })\" && node ./node_modules/dotenv-cli/cli.js -e .env -- node ./node_modules/typescript/bin/tsc -p tsconfig.server.json",

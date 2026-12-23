@@ -293,7 +293,12 @@ export default defineConfig({
     },
 
     build: {
-        emptyOutDir: true,
+        // Keep OLD hashed chunks on disk. A page left open across a deploy (or a
+        // stale PWA service worker) still references its original chunk names —
+        // if the deploy wiped them, back-navigation crashes with "Failed to fetch
+        // dynamically imported module". Old files are pruned by scripts/prune-assets
+        // instead (14-day retention), so stale bundles stay resolvable.
+        emptyOutDir: false,
 
         outDir: resolve(import.meta.dirname, "build", "client"),
 
