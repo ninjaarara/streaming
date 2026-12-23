@@ -140,7 +140,7 @@ export function PlayerSettings({
                     <Settings className="h-5 w-5" />
                 </Button>
             </PopoverTrigger>
-            <PopoverContent ref={ref} align="end" className="w-full max-w-[calc(100vw-1rem)] bg-black/50 backdrop-blur-md">
+            <PopoverContent ref={ref} align="end" className="z-50 w-[min(420px,calc(100vw-1.5rem))] bg-zinc-950/90 backdrop-blur-md">
                 <Tabs defaultValue="source" className="w-full" onValueChange={tab => { if (tab === "subtitles") requestLanguages() }}>
                     <TabsList className="w-full justify-start overflow-x-auto p-0">
                         <TabsTrigger value="source">
