@@ -91,7 +91,7 @@ export function PlayerControls({
     // Host for the settings popover portal — must live INSIDE the player DOM so
     // the panel also renders in fullscreen (a body portal is invisible there).
     const settingsHostRef = useRef<HTMLDivElement>(null)
-    const [hover, setHover] = useState<{ x: number; time: number; width: number } | null>(null)
+    const [hover, setHover] = useState<{ x: number; time: number; width: number; margin: number } | null>(null)
     useEffect(() => {
         const handleKeyDown = (e: KeyboardEvent) => {
             // Ignore when typing in inputs/textareas
@@ -168,13 +168,14 @@ export function PlayerControls({
                     onMouseMove={(e) => {
                         const rect = e.currentTarget.getBoundingClientRect()
                         const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width))
-                        setHover({ x: ratio * rect.width, time: ratio * duration, width: rect.width })
+                        const margin = matchMedia("(min-width: 640px)").matches ? 100 : 72
+                        setHover({ x: ratio * rect.width, time: ratio * duration, width: rect.width, margin })
                     }}
                     onMouseLeave={() => setHover(null)}
                 >
                     {previewSourceUrl && duration > 0 && (
                         <div
-                            style={hover ? { left: Math.min(Math.max(hover.x, 100), hover.width - 100) } : undefined}
+                            style={hover ? { left: Math.min(Math.max(hover.x, hover.margin), hover.width - hover.margin) } : undefined}
                             className={hover ? "absolute" : "hidden"}
                         >
                             {/* Always mounted: without hover it pre-warms the low-quality
