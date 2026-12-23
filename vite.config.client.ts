@@ -124,30 +124,30 @@ export default defineConfig({
 
                 screenshots: [
                     {
-                        src: "/images/home.png",
+                        src: "/images/home.webp",
                         sizes: "1920x1440",
-                        type: "image/png",
+                        type: "image/webp",
                         form_factor: "wide",
                     },
 
                     {
-                        src: "/images/phone.png",
+                        src: "/images/phone.webp",
                         sizes: "1920x1440",
-                        type: "image/png",
+                        type: "image/webp",
                         form_factor: "wide",
                     },
 
                     {
-                        src: "/images/drawer.png",
+                        src: "/images/drawer.webp",
                         sizes: "1920x1440",
-                        type: "image/png",
+                        type: "image/webp",
                         form_factor: "wide",
                     },
 
                     {
-                        src: "/images/player.png",
+                        src: "/images/player.webp",
                         sizes: "1920x1440",
-                        type: "image/png",
+                        type: "image/webp",
                         form_factor: "wide",
                     },
                 ],
