@@ -18,6 +18,7 @@ export function useMediaSources(id: string, type: MediaType, season?: number, ep
         let active = true
 
         async function fetchSources() {
+            const attempt = (fetchSources as typeof fetchSources & { __retried?: boolean })
             setIsLoading(true)
             setError(undefined)
             try {
@@ -30,8 +31,19 @@ export function useMediaSources(id: string, type: MediaType, season?: number, ep
 
                 if (active) setSources(res)
             } catch (e) {
+                // Long cold resolves can be dropped mid-flight (tunnel/proxy
+                // timeout) — the browser shows this as TypeError "Failed to
+                // fetch". Retry once instead of surfacing a dead end; the
+                // backend caches partial results, so the retry is usually fast.
                 if (!active || controller.signal.aborted) return
-                setError(e instanceof Error ? e.message : String(e))
+                const message = e instanceof Error ? e.message : String(e)
+                if (message === "Failed to fetch" && !attempt.__retried) {
+                    attempt.__retried = true
+                    await new Promise((resolve) => setTimeout(resolve, 2000))
+                    if (!active || controller.signal.aborted) return
+                    return fetchSources()
+                }
+                setError(message)
             } finally {
                 if (active) setIsLoading(false)
             }
