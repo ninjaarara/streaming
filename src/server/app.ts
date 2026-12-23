@@ -30,6 +30,11 @@ export async function buildApp() {
 
     // Catch-all route for SPA (issues signed HttpOnly session cookie for browser viewers)
     app.get("*", (request, reply) => {
+        // Never fall through missing static chunks to the SPA HTML shell (prevents MIME-type JS errors)
+        if (request.url.startsWith("/assets/")) {
+            reply.header("Cache-Control", "no-store")
+            return reply.code(404).send("Not found")
+        }
         reply.header("Cache-Control", "private, no-store")
         ensureSessionCookie(request, reply)
         return reply.html()
