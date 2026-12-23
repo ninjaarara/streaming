@@ -131,6 +131,26 @@ export function durationMatches(playlist, expectedSeconds) {
   return !duration || (duration >= expectedSeconds * 0.75 && duration <= expectedSeconds * 1.35);
 }
 
+function pickHighestVariantRef(masterText) {
+  const lines = masterText.split("\n").map((l) => l.trim());
+  let bestRef = null;
+  let bestScore = -1;
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    if (!line.startsWith("#EXT-X-STREAM-INF:")) continue;
+    const ref = lines.slice(i + 1).find((l) => l && !l.startsWith("#"));
+    if (!ref) continue;
+    const res = line.match(/(?:[:,])RESOLUTION=(\d+)x(\d+)/i);
+    const bw = Number(line.match(/(?:[:,])BANDWIDTH=(\d+)/i)?.[1] || 0);
+    const score = res ? Math.max(Number(res[1]), Number(res[2])) * 1e9 + bw : bw;
+    if (score > bestScore) {
+      bestScore = score;
+      bestRef = ref;
+    }
+  }
+  return bestRef || lines.find((l) => l && !l.startsWith("#")) || null;
+}
+
 export async function isAlive(stream, expectedSeconds) {
   const signal = AbortSignal.timeout(CHECK_TIMEOUT);
   const get = (url, extra) => fetch(url, { headers: { ...upstreamHeaders(url, stream.headers), ...extra }, signal });
@@ -146,20 +166,23 @@ export async function isAlive(stream, expectedSeconds) {
       const r = await get(url);
       const text = r.ok ? await r.text() : "";
       if (!text.trimStart().startsWith("#EXTM3U")) return false;
-      if (text.includes("#EXT-X-STREAM-INF")) {
+      const isMaster = text.includes("#EXT-X-STREAM-INF");
+      if (isMaster) {
         variants = text.split("\n").filter((line) => line.startsWith("#EXT-X-STREAM-INF:")).map((line) => {
           const resolution = line.match(/(?:[:,])RESOLUTION=(\d+x\d+)/i)?.[1];
           const codecs = line.match(/(?:[:,])CODECS="([^"]+)"/i)?.[1];
           return resolution ? `${resolution}:${codecs || ""}` : line.trim();
         }).sort().join("|");
       }
-      const ref = text
-        .split("\n")
-        .map((l) => l.trim())
-        .find((l) => l && !l.startsWith("#"));
+      const ref = isMaster
+        ? pickHighestVariantRef(text)
+        : text
+            .split("\n")
+            .map((l) => l.trim())
+            .find((l) => l && !l.startsWith("#"));
       if (!ref) return false;
       const next = childUrl(ref, r.url || url, new URL(url).searchParams.get("token"));
-      if (!text.includes("#EXT-X-STREAM-INF")) {
+      if (!isMaster) {
         if (!durationMatches(text, expectedSeconds)) return false;
         const media = await looksLikeMedia(await get(next));
         if (!media) return false;
