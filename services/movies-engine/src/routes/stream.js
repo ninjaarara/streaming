@@ -1,13 +1,13 @@
 import { Router } from "express";
-import { tmdb } from "../tmdb.js";
-import { fetchSubtitles } from "../subtitles.js";
-import { fetchSubsource } from "../subsource.js";
-import { fetchSubtitleCat } from "../subtitlecat.js";
-import { fetchSubdl } from "../subdl.js";
-import { addQualities } from "../qualities.js";
-import { PROVIDERS, scrapeAll } from "../providers.js";
-import { listPstream, pstreamTasks } from "../pstream.js";
-import { createWorkLimit } from "../work-limit.js";
+import { tmdb } from "../core/tmdb.js";
+import { fetchSubtitles } from "../providers/subtitles/subtitles.js";
+import { fetchSubsource } from "../providers/subtitles/subsource.js";
+import { fetchSubtitleCat } from "../providers/subtitles/subtitlecat.js";
+import { fetchSubdl } from "../providers/subtitles/subdl.js";
+import { addQualities } from "../core/qualities.js";
+import { PROVIDERS, scrapeAll } from "../providers/index.js";
+import { listPstream, pstreamTasks } from "../providers/video/pstream.js";
+import { createWorkLimit } from "../core/work-limit.js";
 
 const router = Router();
 

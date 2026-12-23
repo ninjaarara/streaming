@@ -1,4 +1,4 @@
-import { tmdb } from "../tmdb.js";
+import { tmdb } from "../../core/tmdb.js";
 
 const PLATFORM_ORDER = ["netflix", "primevideo", "hotstar"];
 const PLATFORM_MAP = {

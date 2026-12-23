@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { setTimeout as delay } from "node:timers/promises";
-import { playlistQualities, dimensionsFromFfmpeg, addQualities } from "./src/qualities.js";
-import { scrapeAll } from "./src/providers.js";
+import { playlistQualities, dimensionsFromFfmpeg, addQualities } from "./src/core/qualities.js";
+import { scrapeAll } from "./src/providers/index.js";
 
 test("parses manifest and probed cropped dimensions", () => {
   assert.deepEqual(playlistQualities("#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=1,RESOLUTION=1920x800\nx\n"), [{label:"1080p", resolution:"1920x800"}]);

@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { durationMatches, scrapeAll } from "../src/providers.js";
-import { isCircuitOpen } from "../src/ext/circuit.js";
+import { durationMatches, scrapeAll } from "../src/providers/index.js";
+import { isCircuitOpen } from "../src/core/circuit.js";
 
 test("missing titles do not open the provider circuit", async () => {
   const provider = { id: "test-missing-title", extract: async () => [] };

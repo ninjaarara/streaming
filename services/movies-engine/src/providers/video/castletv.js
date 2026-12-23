@@ -1,5 +1,5 @@
 import { createDecipheriv } from "node:crypto";
-import { tmdb } from "../tmdb.js";
+import { tmdb } from "../../core/tmdb.js";
 
 const CASTLE_BASE = "https://api.hlowb.com";
 const PKG = "com.external.castle";

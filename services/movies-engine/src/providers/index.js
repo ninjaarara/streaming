@@ -1,20 +1,20 @@
 import { createHash } from "node:crypto";
-import { cinesrcExtract } from "./cinesrc.js";
-import { vixsrcExtract } from "./vixsrc.js";
-import { vidzeeExtract } from "./vidzee.js";
-import { vidrockExtract } from "./vidrock.js";
-import { vidprimeExtract } from "./vidprime.js";
-import { xpassExtract } from "./xpass.js";
-import { castletvExtract } from "./ext/castletv.js";
-import { onetouchtvExtract } from "./ext/onetouchtv.js";
-import { netmirrorExtract } from "./ext/netmirror.js";
-import { otakudesuExtract } from "./ext/otakudesu.js";
-import { lk21Extract } from "./ext/lk21.js";
+import { cinesrcExtract } from "./video/cinesrc.js";
+import { vixsrcExtract } from "./video/vixsrc.js";
+import { vidzeeExtract } from "./video/vidzee.js";
+import { vidrockExtract } from "./video/vidrock.js";
+import { vidprimeExtract } from "./video/vidprime.js";
+import { xpassExtract } from "./video/xpass.js";
+import { castletvExtract } from "./video/castletv.js";
+import { onetouchtvExtract } from "./video/onetouchtv.js";
+import { netmirrorExtract } from "./video/netmirror.js";
+import { otakudesuExtract } from "./video/otakudesu.js";
+import { lk21Extract } from "./video/lk21.js";
 import {
   isCircuitOpen,
   recordProviderFailure,
   recordProviderSuccess,
-} from "./ext/circuit.js";
+} from "../core/circuit.js";
 
 const UA =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";

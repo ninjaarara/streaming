@@ -2,8 +2,8 @@ import {
   makeProviders,
   makeStandardFetcher,
   targets,
-} from "../node_modules/@p-stream/providers/src/index.ts";
-import { tmdb } from "./tmdb.js";
+} from "../../../node_modules/@p-stream/providers/src/index.ts";
+import { tmdb } from "../../core/tmdb.js";
 
 const providers = makeProviders({
   fetcher: makeStandardFetcher(fetch),

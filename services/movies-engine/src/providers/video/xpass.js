@@ -4,7 +4,7 @@
 // player script; it rotates with player builds, so it is re-scraped on failure. The decrypted
 // list names per-server playlist.json files ({ playlist: [{ sources: [{ file, type }] }] }).
 import vm from "node:vm";
-import { RotatingKey } from "./keys.js";
+import { RotatingKey } from "../../core/keys.js";
 
 const UA =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";

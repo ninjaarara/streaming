@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { parseSubsourceList } from "../src/subsource.js";
+import { parseSubsourceList } from "../src/providers/subtitles/subsource.js";
 
 function page(items) {
   const payload = JSON.stringify(items);

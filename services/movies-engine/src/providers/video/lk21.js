@@ -1,4 +1,4 @@
-import { tmdb } from "../tmdb.js";
+import { tmdb } from "../../core/tmdb.js";
 
 const LK21_BASE = "https://tv13.lk21official.cc";
 const NONTONDRAMA_BASE = "https://tv1.nontondrama.vip";

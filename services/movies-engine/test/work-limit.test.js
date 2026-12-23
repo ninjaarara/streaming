@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createWorkLimit } from "../src/work-limit.js";
+import { createWorkLimit } from "../src/core/work-limit.js";
 
 test("limits active work and rejects a full queue", async () => {
   const run = createWorkLimit(1, 1);

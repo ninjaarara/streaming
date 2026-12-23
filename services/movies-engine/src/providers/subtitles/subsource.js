@@ -1,4 +1,4 @@
-import { tmdb } from "./tmdb.js";
+import { tmdb } from "../../core/tmdb.js";
 
 const BASE = "https://subsource.net";
 const API = "https://api.subsource.net";

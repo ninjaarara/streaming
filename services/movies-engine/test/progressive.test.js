@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { scrapeAll } from '../src/providers.js';
+import { scrapeAll } from '../src/providers/index.js';
 test('reports validated early sources while slow providers continue', async () => {
  const fetchBefore=globalThis.fetch;
  globalThis.fetch=async (url)=>new Response(new URL(url).pathname.endsWith('.m3u8') ? '#EXTM3U\n#EXTINF:10,\nsegment.ts\n#EXT-X-ENDLIST\n' : Buffer.alloc(4096,42));

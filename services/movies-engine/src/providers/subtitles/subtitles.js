@@ -1,4 +1,4 @@
-import { tmdb } from "./tmdb.js";
+import { tmdb } from "../../core/tmdb.js";
 
 const LANGUAGES = {
   eng: "en", spa: "es", spl: "es", por: "pt", pob: "pt-BR", fre: "fr", fra: "fr",

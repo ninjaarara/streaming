@@ -1,4 +1,4 @@
-import { upstreamHeaders } from "./providers.js";
+import { upstreamHeaders } from "../providers/index.js";
 
 function qualityFromDimensions(width, height) {
   const label = width >= 3840 ? "2160p" : width >= 1920 ? "1080p" : width >= 1280 ? "720p" : width >= 800 ? "480p" : width >= 640 ? "360p" : `${height}p`;

@@ -1,5 +1,5 @@
 import { createDecipheriv } from "node:crypto";
-import { tmdb } from "../tmdb.js";
+import { tmdb } from "../../core/tmdb.js";
 
 const MAIN_URL = "https://api3.devcorp.me";
 const AES_KEY = Buffer.from("im72charPasswordofdInitVectorStm", "utf8");
