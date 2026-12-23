@@ -4,6 +4,7 @@ import { fetchSubtitles } from "../providers/subtitles/subtitles.js";
 import { fetchSubsource } from "../providers/subtitles/subsource.js";
 import { fetchSubtitleCat } from "../providers/subtitles/subtitlecat.js";
 import { fetchSubdl } from "../providers/subtitles/subdl.js";
+import { fetchGestdown } from "../providers/subtitles/gestdown.js";
 import { addQualities } from "../core/qualities.js";
 import { PROVIDERS, scrapeAll } from "../providers/index.js";
 import { listPstream, pstreamTasks } from "../providers/video/pstream.js";
@@ -301,6 +302,7 @@ async function collectStreamsWithSubtitles(type, id, season, episode) {
       subsourceProvider(type, id, season, episode),
       fetchSubtitles(type, id, season, episode),
       fetchSubtitleCat(type, id, season, episode),
+      fetchGestdown(type, id, season, episode),
     ]).then((results) => {
       const available = results.filter((result) => result.status === "fulfilled");
       if (!available.length) throw new Error("subtitle services unavailable");
