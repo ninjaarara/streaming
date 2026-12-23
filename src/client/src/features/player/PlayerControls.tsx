@@ -46,6 +46,7 @@ interface PlayerControlsProps {
     }[]
 
     currentQuality: number
+    autoQualityLabel?: string
     onQualityChange: (level: number) => void
 
     hlsAudioTracks: {
@@ -85,6 +86,7 @@ export function PlayerControls({
     onPlaybackRateChange,
     qualities,
     currentQuality,
+    autoQualityLabel,
     previewSourceUrl,
     onQualityChange,
     hlsAudioTracks,
@@ -244,6 +246,7 @@ export function PlayerControls({
                                 onPlaybackRateChange={onPlaybackRateChange}
                                 qualities={qualities}
                                 currentQuality={currentQuality}
+                                autoQualityLabel={autoQualityLabel}
                                 onQualityChange={onQualityChange}
                                 hlsAudioTracks={hlsAudioTracks}
                                 currentAudioTrack={currentAudioTrack}

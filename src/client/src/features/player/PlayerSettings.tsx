@@ -26,6 +26,7 @@ interface PlayerSettingsProps {
     }[]
 
     currentQuality: number
+    autoQualityLabel?: string
     onQualityChange: (level: number) => void
 
     hlsAudioTracks: {
@@ -43,6 +44,7 @@ export function PlayerSettings({
     onPlaybackRateChange,
     qualities,
     currentQuality,
+    autoQualityLabel,
     onQualityChange,
     hlsAudioTracks,
     currentAudioTrack,
@@ -386,7 +388,9 @@ export function PlayerSettings({
                                 onClick={() => onQualityChange(-1)}
                                 className={`flex w-full items-center justify-between rounded-md px-2 py-2 transition-colors ${currentQuality === -1 ? "bg-primary/20 text-primary" : ""}`}
                             >
-                                <span className="text-sm font-medium">Auto</span>
+                                <span className="text-sm font-medium">
+                                    {autoQualityLabel ? `Auto (${autoQualityLabel})` : "Auto"}
+                                </span>
 
                                 {currentQuality === -1 && <Check className="" />}
                             </button>

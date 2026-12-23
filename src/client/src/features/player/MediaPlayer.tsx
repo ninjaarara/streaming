@@ -91,6 +91,7 @@ export function MediaPlayer() {
     >([])
 
     const [currentQuality, setCurrentQuality] = useState(-1)
+    const [autoQualityLabel, setAutoQualityLabel] = useState("")
     const [hlsAudioTracks, setHlsAudioTracks] = useState<{ index: number; label: string; lang?: string }[]>([])
     const [currentAudioTrack, setCurrentAudioTrack] = useState(-1)
     const pendingResumeTimeRef = useRef<number | null>(null)
@@ -143,6 +144,9 @@ export function MediaPlayer() {
         }
 
         setIsLoading(true)
+        setQualities([])
+        setCurrentQuality(-1)
+        setAutoQualityLabel("")
         setHlsAudioTracks([])
         setCurrentAudioTrack(-1)
         userPickedAudioRef.current = false
@@ -172,8 +176,12 @@ export function MediaPlayer() {
                     const hls = new Hls({
                         enableWorker: true,
                         lowLatencyMode: false,
-                        // Start sharp (1080p/2160p) instead of HLS.js's 500kbps default which starts on blurry 360p
-                        abrEwmaDefaultEstimate: 6_000_000,
+                        // Start directly on 4K (2160p) when available while staying in Auto ABR mode
+                        // so slower connections can still step down smoothly without buffering stalls.
+                        startLevel: -1,
+                        abrEwmaDefaultEstimate: 25_000_000,
+                        abrBandWidthFactor: 0.9,
+                        abrBandWidthUpFactor: 0.7,
                         capLevelToPlayerSize: false,
                     })
                     hls.loadSource(source.url)
@@ -257,7 +265,19 @@ export function MediaPlayer() {
                         if (isPlaying) video.play().catch(() => setIsPlaying(false))
                         syncQualityLevels()
                         syncAudioTracks()
+                        if (hls.currentLevel >= 0 && hls.levels[hls.currentLevel]) {
+                            setAutoQualityLabel(formatLevelLabel(hls.levels[hls.currentLevel]).label)
+                        }
                         setIsLoading(false)
+                    })
+
+                    hls.on(Hls.Events.LEVEL_SWITCHED, (_, data) => {
+                        if (cancelled) return
+                        const lvl = hls.levels[data.level]
+                        if (lvl) {
+                            const label = formatLevelLabel(lvl).label
+                            if (label) setAutoQualityLabel(label)
+                        }
                     })
 
                     // Some manifests report levels only after details load — refresh.
@@ -763,6 +783,7 @@ export function MediaPlayer() {
                 onPlaybackRateChange={setPlaybackRate}
                 qualities={qualities}
                 currentQuality={currentQuality}
+                autoQualityLabel={autoQualityLabel}
                 onQualityChange={handleQualityChange}
                 hlsAudioTracks={hlsAudioTracks}
                 currentAudioTrack={currentAudioTrack}
