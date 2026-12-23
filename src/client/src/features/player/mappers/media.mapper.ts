@@ -1,9 +1,10 @@
 import type { MovieDetails, TVSeriesDetails, TVEpisode } from "@lorenzopant/tmdb"
 import type { UnifiedMedia } from "../types/media.types"
 import type { PlaybackBundle } from "../types/player.types"
+import { selectBestLogo, type TmdbLogoCandidate } from "@/lib/tmdb-logo"
 
 export function mapMovieToUnified(movie: MovieDetails, playback: PlaybackBundle): UnifiedMedia {
-    const extra = movie as unknown as { images?: { logos?: { file_path: string | null; iso_639_1?: string | null }[] } }
+    const extra = movie as unknown as { images?: { logos?: TmdbLogoCandidate[] } }
     return {
         id: movie.id.toString(),
         type: "movie",
@@ -14,14 +15,14 @@ export function mapMovieToUnified(movie: MovieDetails, playback: PlaybackBundle)
         releaseDate: movie.release_date,
         originalLanguage: movie.original_language,
         rating: movie.vote_average,
-        logoUrl: (extra.images?.logos ?? []).find(l => l.file_path)?.file_path ?? undefined,
+        logoUrl: selectBestLogo(extra.images?.logos),
         runtime: movie.runtime,
         playback,
     }
 }
 
 export function mapTvEpisodeToUnified(show: TVSeriesDetails, episode: TVEpisode, playback: PlaybackBundle): UnifiedMedia {
-    const extra = show as unknown as { images?: { logos?: { file_path: string | null; iso_639_1?: string | null }[] } }
+    const extra = show as unknown as { images?: { logos?: TmdbLogoCandidate[] } }
     return {
         id: show.id.toString(),
         type: "tv",
@@ -32,7 +33,7 @@ export function mapTvEpisodeToUnified(show: TVSeriesDetails, episode: TVEpisode,
         releaseDate: episode.air_date,
         originalLanguage: show.original_language,
         rating: show.vote_average,
-        logoUrl: (extra.images?.logos ?? []).find(l => l.file_path)?.file_path ?? undefined,
+        logoUrl: selectBestLogo(extra.images?.logos),
         seasonNumber: episode.season_number,
         episodeNumber: episode.episode_number,
         episodeTitle: episode.name,

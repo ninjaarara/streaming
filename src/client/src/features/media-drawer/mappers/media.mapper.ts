@@ -2,6 +2,7 @@ import type { MovieDetailsWithAppends, TVDetailsWithAppends, TVSeason } from "@l
 import { MOVIE_APPENDS, TV_APPENDS } from "../constants/tmdb"
 import type { MediaCast, MediaEpisode, MediaNormalized, MediaRecommendation } from "../types/media.types"
 import { resizeTmdbImage } from "@/lib/tmdb-image"
+import { selectBestLogo } from "@/lib/tmdb-logo"
 
 export const mapMedia = (data: MovieDetailsWithAppends<typeof MOVIE_APPENDS> | TVDetailsWithAppends<typeof TV_APPENDS>, type: "movie" | "tv"): MediaNormalized => {
     const isMovie = type === "movie"
@@ -56,7 +57,7 @@ export const mapMedia = (data: MovieDetailsWithAppends<typeof MOVIE_APPENDS> | T
         genres: data.genres.map((g) => g.name),
         backdropUrl: data.backdrop_path ?? "/favicon.svg",
         posterUrl: data.poster_path ?? "/favicon.svg",
-        logoUrl: data.images?.logos[0]?.file_path,
+        logoUrl: selectBestLogo(data.images?.logos) ?? null,
         trailers,
         status: extra.status,
         languages: (extra.spoken_languages ?? []).map((language) => language.english_name || language.name || "").filter(Boolean),
