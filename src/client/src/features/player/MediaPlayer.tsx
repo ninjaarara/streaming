@@ -183,6 +183,15 @@ export function MediaPlayer() {
                         abrBandWidthFactor: 0.9,
                         abrBandWidthUpFactor: 0.7,
                         capLevelToPlayerSize: false,
+                        // Smooth playback buffer + next-segment prefetching to eliminate micro-stutters
+                        startFragPrefetch: true,
+                        maxBufferLength: 60,
+                        maxMaxBufferLength: 120,
+                        backBufferLength: 30,
+                        fragLoadingMaxRetry: 4,
+                        fragLoadingRetryDelay: 500,
+                        manifestLoadingMaxRetry: 3,
+                        levelLoadingMaxRetry: 3,
                     })
                     hls.loadSource(source.url)
                     hls.attachMedia(video)
@@ -291,25 +300,39 @@ export function MediaPlayer() {
                         setCurrentAudioTrack(data.id)
                     })
 
-                    // Seek-stall watchdog: if the video keeps waiting 5s after a seek
-                    // (some embed CDNs drop segment requests), restart the loader.
+                    // Stall watchdog: nudge the loader after 5s of waiting; if it stalls again
+                    // for another 7s without recovering (>12s stuck), auto-failover to the next server.
                     let stallNudge: number | undefined
+                    let consecutiveStalls = 0
                     const onWaiting = () => {
                         if (stallNudge) clearTimeout(stallNudge)
+                        const delay = consecutiveStalls === 0 ? 5000 : 7000
                         stallNudge = window.setTimeout(() => {
-                            if (!video.paused && video.readyState < 3) {
-                                try { hls.startLoad() } catch { /* already loading */ }
+                            if (cancelled || video.paused || video.readyState >= 3) return
+                            consecutiveStalls += 1
+                            if (consecutiveStalls >= 2) {
+                                const allSources = media?.playback.sources ?? []
+                                const currentIdx = allSources.findIndex((s) => s.url === source.url)
+                                const nextSource = currentIdx >= 0 ? allSources[currentIdx + 1] : undefined
+                                if (nextSource) {
+                                    selectSource(nextSource)
+                                    return
+                                }
                             }
-                        }, 5000)
+                            try { hls.startLoad() } catch { /* already loading */ }
+                        }, delay)
                     }
-                    const onProgress = () => {
+                    const onPlaybackHealthy = () => {
+                        consecutiveStalls = 0
                         if (stallNudge) { clearTimeout(stallNudge); stallNudge = undefined }
                     }
                     video.addEventListener("waiting", onWaiting)
-                    video.addEventListener("progress", onProgress)
+                    video.addEventListener("playing", onPlaybackHealthy)
+                    video.addEventListener("timeupdate", onPlaybackHealthy)
                     cleanupVideoListenersRef.current = () => {
                         video.removeEventListener("waiting", onWaiting)
-                        video.removeEventListener("progress", onProgress)
+                        video.removeEventListener("playing", onPlaybackHealthy)
+                        video.removeEventListener("timeupdate", onPlaybackHealthy)
                         if (stallNudge) clearTimeout(stallNudge)
                     }
 

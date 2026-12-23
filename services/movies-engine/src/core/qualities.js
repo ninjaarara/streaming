@@ -76,6 +76,7 @@ async function probeQualities(stream) {
 export async function addQualities(stream) {
   const qualities = [];
   let fps = typeof stream.fps === "number" ? stream.fps : null;
+  let bitrate = typeof stream.bitrate === "number" && stream.bitrate > 0 ? stream.bitrate : null;
   if (stream.type === "hls") {
     try {
       const response = await fetch(stream.url, { headers: upstreamHeaders(stream.url, stream.headers), signal: AbortSignal.timeout(5000) });
@@ -92,6 +93,10 @@ export async function addQualities(stream) {
         await reader.cancel().catch(() => {});
         const text = new TextDecoder().decode(Buffer.concat(chunks));
         qualities.push(...playlistQualities(text));
+        const bandwidths = [...text.matchAll(/(?:[:,])(?:AVERAGE-)?BANDWIDTH=(\d+)/gi)]
+          .map((match) => Number(match[1]))
+          .filter((bw) => Number.isFinite(bw) && bw > 0);
+        if (bandwidths.length) bitrate = Math.max(bitrate || 0, ...bandwidths);
         const rates = [...text.matchAll(/(?:[:,])FRAME-RATE=(\d+(?:\.\d+)?)/gi)].map((match) => Number(match[1])).filter((rate) => rate > 0 && rate < 250);
         if (rates.length && rates.every((rate) => Math.abs(rate - rates[0]) < 0.03)) fps = rates[0];
       }
@@ -101,5 +106,5 @@ export async function addQualities(stream) {
   if (!qualities.length && typeof stream.quality === "string" && stream.quality.trim()) {
     qualities.push({ label: stream.quality, resolution: null });
   }
-  return { ...stream, fps, quality: qualities.length > 1 ? "auto" : (qualities[0]?.label ?? null), qualities };
+  return { ...stream, fps, ...(bitrate ? { bitrate } : {}), quality: qualities.length > 1 ? "auto" : (qualities[0]?.label ?? null), qualities };
 }

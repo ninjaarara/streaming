@@ -187,6 +187,7 @@ export async function isAlive(stream, expectedSeconds) {
       if (totalBytes !== null) {
         const minBytes = expectedSeconds ? Math.max(MIN_FILE_BYTES, Math.round(expectedSeconds * 20_000)) : MIN_FILE_BYTES;
         if (totalBytes < minBytes) return false;
+        stream.bitrate = expectedSeconds > 0 ? Math.round((totalBytes * 8) / expectedSeconds) : Math.round((totalBytes * 8) / 5400);
       }
       return true;
     }

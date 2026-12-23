@@ -157,7 +157,9 @@ function sortBestQualityFirst(streams) {
   return [...streams].sort((a, b) => {
     const dubDiff = Number(isRegionalDub(a)) - Number(isRegionalDub(b));
     if (dubDiff !== 0) return dubDiff;
-    return qualityRank(b) - qualityRank(a);
+    const qDiff = qualityRank(b) - qualityRank(a);
+    if (qDiff !== 0) return qDiff;
+    return (Number(b.bitrate) || 0) - (Number(a.bitrate) || 0);
   });
 }
 
