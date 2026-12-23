@@ -85,6 +85,9 @@ const PROVIDERS = [
   { id: "4khdhub", name: "4KHDHub", tier: 1, timeout: 15000, extract: createCbExtractor("4khdhub.js", ["movie", "tv"], { providerId: "4khdhub" }) },
   // Tier 2: Heavier / multi-hop 4K & regional fallback providers (bounded concurrency)
   { id: "pusatfilm", name: "PusatFilm21", tier: 2, timeout: 15000, extract: createCbExtractor("pusatfilm.js", ["movie", "tv"], { providerId: "pusatfilm", defaultLanguage: "Sub Indo" }) },
+  { id: "anizone", name: "AniZone", tier: 2, timeout: 14000, extract: createCbExtractor("anizone.js", ["movie", "tv"], { providerId: "anizone" }) },
+  { id: "anikoto", name: "Anikoto", tier: 2, timeout: 14000, extract: createCbExtractor("anikoto.js", ["movie", "tv"], { providerId: "anikoto" }) },
+  { id: "anizen", name: "AniZen", tier: 2, timeout: 14000, extract: createCbExtractor("anizen.js", ["movie", "tv"], { providerId: "anizen" }) },
   { id: "dahmermovies", name: "DahmerMovies", tier: 2, timeout: 15000, extract: createCbExtractor("dahmermovies.js", ["movie"], { providerId: "dahmermovies" }) },
   { id: "dahmermovies-tv", name: "DahmerMoviesTV", tier: 2, timeout: 15000, extract: createCbExtractor("dahmermovies-4k.js", ["tv"], { providerId: "dahmermovies-tv" }) },
   { id: "hdhub4u", name: "HDHub4u", tier: 2, timeout: 15000, extract: createCbExtractor("hdhub4u.js", ["movie", "tv"], { providerId: "hdhub4u" }) },
