@@ -53,6 +53,14 @@ export function MediaPlayer() {
 
     const [showControls, setShowControls] = useState(true)
     const [screenLocked, setScreenLocked] = useState(false)
+    // Pre-warm the pause-overlay logo as soon as media is known — otherwise the
+    // <img> mounts only on first pause and visibly loads over the paused frame.
+    useEffect(() => {
+        if (!media?.logoUrl) return
+        const src = media.logoUrl.startsWith("http") ? media.logoUrl : `https://image.tmdb.org/t/p/w500${media.logoUrl}`
+        const img = new Image()
+        img.src = src
+    }, [media?.logoUrl])
     const thumbnailsRef = useRef<Map<number, string>>(new Map())
     const thumbCanvasRef = useRef<HTMLCanvasElement | null>(null)
     const lastThumbRef = useRef(0)
