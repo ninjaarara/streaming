@@ -122,7 +122,7 @@ const EARLY_RETURN_MIN_STREAMS = 2;
 const EARLY_RETURN_GRACE_MS = 3500;
 const BEST_QUALITY_GRACE_MS = 6500;
 const MAX_WAIT_MS = 12000;
-const FOUR_K_PROVIDERS = ["vidprime", "xpass"];
+const FOUR_K_PROVIDERS = ["cinesrc", "vidprime", "xpass"];
 
 function is4kStream(stream) {
   const labels = [
@@ -132,6 +132,10 @@ function is4kStream(stream) {
     .filter(Boolean)
     .map(String);
   return labels.some((l) => l.includes("2160") || l.includes("3840") || /\b4k\b/i.test(l));
+}
+
+function sort4kFirst(streams) {
+  return [...streams].sort((a, b) => Number(is4kStream(b)) - Number(is4kStream(a)));
 }
 
 function promoteHighestQuality(stream) {
@@ -205,7 +209,7 @@ async function scrape(type, tmdbId, season, episode) {
           if (current.pending4k.delete(providerId)) notifyAll();
         },
       );
-      const enriched = (await Promise.all(streams.map(addQualities))).map(promoteHighestQuality);
+      const enriched = sort4kFirst((await Promise.all(streams.map(addQualities))).map(promoteHighestQuality));
       cache.delete(key);
       cache.set(key, { at: Date.now(), streams: enriched, ttl: enriched.length ? CACHE_TTL : 30000 });
       if (cache.size > CACHE_MAX) cache.delete(cache.keys().next().value);
@@ -243,7 +247,7 @@ async function scrape(type, tmdbId, season, episode) {
     clearTimeout(earlyTimer);
     clearTimeout(maxTimer);
   }
-  return { streams: state.partial.slice(), status: "collecting" };
+  return { streams: sort4kFirst(state.partial), status: "collecting" };
 }
 
 async function subsourceProvider(type, id, season, episode) {

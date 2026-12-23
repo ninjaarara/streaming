@@ -90,10 +90,29 @@ function normalizeSourceType(type?: string, url?: string): SourceType {
 }
 
 function extractQuality(stream: LightweightStream): string {
+    let bestHeight = 0
+    let bestLabel = ""
+    const consider = (raw?: string | null) => {
+        if (!raw || raw === "auto") return
+        const lower = raw.toLowerCase()
+        if (lower === "4k" || lower.includes("2160") || lower.includes("3840")) {
+            if (2160 > bestHeight) { bestHeight = 2160; bestLabel = "2160p" }
+            return
+        }
+        const parsed = parseInt(lower, 10)
+        if (Number.isFinite(parsed) && parsed > bestHeight) {
+            bestHeight = parsed
+            bestLabel = `${parsed}p`
+        }
+    }
+    consider(stream.quality)
+    if (Array.isArray(stream.qualities)) {
+        for (const q of stream.qualities) {
+            consider(typeof q === "string" ? q : q?.label || q?.resolution)
+        }
+    }
+    if (bestLabel) return bestLabel
     if (stream.quality && stream.quality !== "auto") return stream.quality
-    const first = stream.qualities?.[0]
-    if (typeof first === "string" && first) return first
-    if (first && typeof first === "object" && first.label) return first.label
     return "auto"
 }
 
