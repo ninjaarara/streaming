@@ -164,6 +164,9 @@ export function MediaPlayer() {
                     const hls = new Hls({
                         enableWorker: true,
                         lowLatencyMode: false,
+                        // Start sharp (1080p/2160p) instead of HLS.js's 500kbps default which starts on blurry 360p
+                        abrEwmaDefaultEstimate: 6_000_000,
+                        capLevelToPlayerSize: false,
                     })
                     hls.loadSource(source.url)
                     hls.attachMedia(video)
