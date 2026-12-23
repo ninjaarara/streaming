@@ -1,6 +1,6 @@
 import { strict as assert } from "node:assert"
 import { test } from "node:test"
-import { parseGuidance } from "./parental-guidance.js"
+import { parseGuidance } from "./parental-guidance.service.js"
 
 const html = `<h1><span>Parents' Guide to </span><span>Example: Movie</span></h1><div>Movie 2026 PG-13</div><li><h3>Parents Need to Know</h3><div><p>Parents should know that <em>this film</em> contains action &amp; peril.</p></div></li>`
 test("matches title and year before extracting guidance", () => {

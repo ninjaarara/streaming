@@ -1,7 +1,7 @@
 import { createDecipheriv, createHash } from "node:crypto"
 import type { FastifyInstance } from "fastify"
-import { verifyBrowserRequest } from "../services/anti-scrape.js"
-import { sharedCache } from "../services/shared-cache.js"
+import { verifyBrowserRequest } from "../../infra/anti-scrape.js"
+import { sharedCache } from "../../infra/shared-cache.js"
 
 const prefix = "sura:subs:v2:"
 const digest = (s: string) => createHash("sha256").update(s).digest("hex")

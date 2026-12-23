@@ -9,6 +9,7 @@ import { PlayerSettings } from "./PlayerSettings"
 import { PlayerEpisodeControls } from "./PlayerEpisodePicker"
 import { SeekPreview } from "./SeekPreview"
 import { usePlayerState } from "./hooks/usePlayerState"
+import { useIsTouch } from "@/hooks/use-mobile"
 
 interface PlayerControlsProps {
     isPlaying: boolean
@@ -88,6 +89,7 @@ export function PlayerControls({
 }: PlayerControlsProps) {
     const { t } = useTranslation("player")
     const { media } = usePlayerState()
+    const isTouch = useIsTouch()
     // Host for the settings popover portal — must live INSIDE the player DOM so
     // the panel also renders in fullscreen (a body portal is invisible there).
     const settingsHostRef = useRef<HTMLDivElement>(null)
@@ -139,7 +141,7 @@ export function PlayerControls({
 
     return (
         <div
-            className={`absolute inset-0 z-10 flex flex-col justify-between bg-linear-to-t from-black/80 via-transparent to-black/60 px-4 pt-4 pb-3 transition-opacity duration-300 ${
+            className={`absolute inset-0 z-10 flex flex-col justify-between bg-linear-to-t from-black/80 via-transparent to-black/60 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] pt-[max(1rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))] transition-opacity duration-300 ${
                 show ? "opacity-100" : "pointer-events-none opacity-0"
             }`}
             onClick={onDivClick}
@@ -173,14 +175,13 @@ export function PlayerControls({
                     }}
                     onMouseLeave={() => setHover(null)}
                 >
-                    {previewSourceUrl && duration > 0 && (
+                    {previewSourceUrl && duration > 0 && (!isTouch || hover) && (
                         <div
                             style={hover ? { left: Math.min(Math.max(hover.x, hover.margin), hover.width - hover.margin) } : undefined}
                             className={hover ? "absolute" : "hidden"}
                         >
-                            {/* Always mounted: without hover it pre-warms the low-quality
-                                preview stream around the playhead so the first hover near
-                                the current position needs no segment download. */}
+                            {/* On desktop, stay mounted to pre-warm the low-quality preview stream around the playhead.
+                                On touch devices, skip background pre-warm to save mobile bandwidth, battery, and GPU. */}
                             <SeekPreview src={previewSourceUrl} time={hover ? hover.time : warmTime} duration={duration} thumbnails={thumbnails} />
                         </div>
                     )}
@@ -196,15 +197,15 @@ export function PlayerControls({
 
                 <div className="flex items-center justify-between gap-2 sm:gap-4">
                     <div className="flex items-center gap-1 sm:gap-2">
-                        <Button variant="ghost" size="icon" onClick={() => onSeek([Math.max(0, currentTime - 10)])} title={t("controls.back")}>
+                        <Button variant="ghost" size="icon" className="size-11 text-white hover:bg-white/20 sm:size-9" onClick={() => onSeek([Math.max(0, currentTime - 10)])} title={t("controls.back")}>
                             <Undo width={20} height={20} />
                         </Button>
 
-                        <Button variant="ghost" size="icon" onClick={onTogglePlay} className="text-white hover:bg-white/20" title={isPlaying ? t("controls.pause") : t("controls.play")}>
+                        <Button variant="ghost" size="icon" onClick={onTogglePlay} className="size-11 text-white hover:bg-white/20 sm:size-9" title={isPlaying ? t("controls.pause") : t("controls.play")}>
                             {isPlaying ? <Pause className="h-6 w-6 fill-current" /> : <Play className="h-6 w-6 fill-current" />}
                         </Button>
 
-                        <Button variant="ghost" size="icon" onClick={() => onSeek([Math.min(duration, currentTime + 10)])} className="text-white hover:bg-white/20" title={t("controls.forward")}>
+                        <Button variant="ghost" size="icon" onClick={() => onSeek([Math.min(duration, currentTime + 10)])} className="size-11 text-white hover:bg-white/20 sm:size-9" title={t("controls.forward")}>
                             <Redo width={20} height={20} />
                         </Button>
 
@@ -224,7 +225,7 @@ export function PlayerControls({
                             </div>
                         </div>
 
-                        <div className="ml-2 hidden text-sm font-medium text-white/90 tabular-nums sm:ml-4 sm:block">
+                        <div className="ml-1 text-xs font-medium text-white/90 tabular-nums sm:ml-4 sm:text-sm">
                             {formatTime(currentTime)} / {formatTime(duration)}
                         </div>
                     </div>
@@ -254,7 +255,7 @@ export function PlayerControls({
                             variant="ghost"
                             size="icon"
                             onClick={onToggleFullscreen}
-                            className="text-white hover:bg-white/20"
+                            className="size-11 text-white hover:bg-white/20 sm:size-9"
                             title={isFullscreen ? t("controls.exitFullscreen") : t("controls.fullscreen")}
                         >
                             {isFullscreen ? <Minimize className="h-5 w-5" /> : <Maximize className="h-5 w-5" />}

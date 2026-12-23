@@ -4,7 +4,7 @@
 import type { FastifyInstance } from "fastify"
 import rateLimit from "@fastify/rate-limit"
 import { isIP } from "node:net"
-import { sharedCache } from "../services/shared-cache.js"
+import { sharedCache } from "../infra/shared-cache.js"
 
 export async function registerRateLimitPlugin(app: FastifyInstance) {
     const redis = sharedCache(app)

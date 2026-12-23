@@ -3,6 +3,7 @@ import type { SeasonalPickConfig } from "@/lib/seasonal-picks"
 import { lazy, Suspense, useEffect, useId, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { useElementSize } from "@/hooks/use-element-size"
+import { useIsTouch, useViewport } from "@/hooks/use-mobile"
 import { LucideSearch, Settings2 } from "lucide-react"
 import { Link, useLocation } from "react-router-dom"
 import { useTranslation } from "react-i18next"
@@ -56,17 +57,22 @@ export default function Header({ season }: { season: SeasonalPickConfig | null }
         if (needsSearch) setLoadedSearch(true)
     }, [needsSearch])
 
+    const viewport = useViewport()
+    const isTouch = useIsTouch()
+    const useSvgGlass = viewport === "desktop" && !isTouch
     const [glassRef, { width: glassWidth, height: glassHeight }] = useElementSize<HTMLDivElement>()
     const filterId = `header-glass-${useId().replace(/:/g, "")}`
-    const hasGlassSize = glassWidth > 0 && glassHeight > 0
+    const hasGlassSize = useSvgGlass && glassWidth > 0 && glassHeight > 0
 
     return (
         <>
-            <header className="fixed top-0 left-0 z-19 flex w-full justify-center py-4">
+            <header className="fixed top-0 left-0 z-19 flex w-full justify-center px-3 pt-[max(1rem,env(safe-area-inset-top))] pb-3 sm:px-0">
                 <div
                     ref={glassRef}
                     data-season={season?.id}
-                    className="relative inline-flex w-[calc(100%-1.5rem)] items-center justify-between gap-1 overflow-hidden rounded-full bg-black/20 px-1.5 py-1.5 shadow-[inset_0_0_0_0.5px_rgba(255,255,255,0.1),0_4px_16px_rgba(0,0,0,0.1),0_8px_24px_rgba(0,0,0,0.08)] transition-opacity duration-[260ms] ease-out sm:w-auto sm:justify-start sm:px-2"
+                    className={`relative inline-flex w-full max-w-full items-center justify-between gap-1 overflow-hidden rounded-full px-1.5 py-1.5 shadow-[inset_0_0_0_0.5px_rgba(255,255,255,0.1),0_4px_16px_rgba(0,0,0,0.1),0_8px_24px_rgba(0,0,0,0.08)] transition-opacity duration-[260ms] ease-out sm:w-auto sm:justify-start sm:px-2 ${
+                        useSvgGlass ? "bg-black/20" : "bg-black/60 backdrop-blur-md"
+                    }`}
                     style={hasGlassSize ? { backdropFilter: `url(#${filterId}) saturate(1)` } : undefined}
                 >
                     {season && <><Crown season={season} /><SeasonalDecor season={season} /></>}

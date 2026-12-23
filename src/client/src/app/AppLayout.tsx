@@ -6,8 +6,7 @@ import Header from "@/components/layout/Header"
 import Footer from "@/components/layout/Footer"
 import NavigationProgress from "@/components/layout/NavigationProgress"
 import StartupOverlay from "@/components/animations/StartupOverlay.tsx"
-import { MediaDrawerRoot } from "@/components/media/drawer/MediaDrawerRoot"
-import { useMediaDrawer } from "@/components/media/drawer/hooks/useMediaDrawer.ts"
+import { MediaDrawerRoot, useMediaDrawer } from "@/features/media-drawer"
 
 const PAGE_FALLBACK = (
     <div className="flex min-h-screen w-full items-center justify-center">

@@ -4,11 +4,11 @@
  */
 import Fastify from "fastify"
 import { registerPlugins } from "./plugins/index.js"
-import { registerHealthRoutes } from "./routes/health.js"
+import { registerHealthRoutes } from "./modules/health/health.route.js"
 import { requestLogger } from "./plugins/logger.js"
 import "./types/index.js"
 import { registerApiRoutes } from "./routes/api.js"
-import { ensureSessionCookie } from "./services/anti-scrape.js"
+import { ensureSessionCookie } from "./infra/anti-scrape.js"
 
 export async function buildApp() {
     const app = Fastify({

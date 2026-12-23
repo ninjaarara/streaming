@@ -1,4 +1,4 @@
-import { sharedWork } from "./shared-work.js"
+import { sharedWork } from "../../infra/shared-work.js"
 
 const runLookup = sharedWork<Rating[]>(16)
 type Rating = { source: "imdb" | "tomatoes" | "popcorn"; value: number }

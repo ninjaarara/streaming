@@ -1,9 +1,9 @@
-import { readCatalogJson } from "../services/catalog-json.js"
+import { readCatalogJson } from "../../infra/catalog-json.js"
 import { createHash } from "node:crypto"
 import type { FastifyInstance } from "fastify"
-import { CatalogCache } from "../services/catalog-cache.js"
-import { sharedCache } from "../services/shared-cache.js"
-import { verifyBrowserRequest } from "../services/anti-scrape.js"
+import { CatalogCache } from "../../infra/catalog-cache.js"
+import { sharedCache } from "../../infra/shared-cache.js"
+import { verifyBrowserRequest } from "../../infra/anti-scrape.js"
 
 const publicRoots = new Set(["movie", "tv", "search", "discover", "genre", "trending", "watch", "person", "collection", "keyword", "network", "company", "configuration", "certification", "credit", "find"])
 const privateParams = /^(api_key|session_id|guest_session_id|access_token|request_token)$/i
@@ -14,7 +14,7 @@ class UpstreamError extends Error {
 
 export function registerTmdb(app: FastifyInstance) {
     const token = app.config.TMDB_API_KEY || app.config.VITE_TMDB_API_KEY
-    const cache = new CatalogCache<unknown>(128, 5 * 60_000, 16, sharedCache(app))
+    const cache = new CatalogCache<unknown>(512, 15 * 60_000, 16, sharedCache(app))
     app.get<{ Params: { "*": string } }>("/api/v1/tmdb/*", {
         config: { rateLimit: { max: 120, timeWindow: "1 minute" } },
     }, async (request, reply) => {
@@ -43,7 +43,7 @@ export function registerTmdb(app: FastifyInstance) {
                 }
                 return readCatalogJson(response)
             })
-            return reply.header("Cache-Control", "private, max-age=60").send(data)
+            return reply.header("Cache-Control", "private, max-age=120, stale-while-revalidate=300").send(data)
         } catch (error) {
             return reply.code(error instanceof UpstreamError ? error.status : 503).send({ error: "Catalog unavailable" })
         }

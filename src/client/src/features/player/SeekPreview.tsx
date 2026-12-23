@@ -46,7 +46,6 @@ export function SeekPreview({ src, time, duration, thumbnails }: { src: string; 
                 ctx.drawImage(img, 0, 0, canvas.width, canvas.height)
                 paintedRef.current = true
                 setReady(true)
-                setFailed(false)
             }
             img.src = url
         }
@@ -95,7 +94,6 @@ export function SeekPreview({ src, time, duration, thumbnails }: { src: string; 
             ctx.drawImage(video, 0, 0, canvas.width, canvas.height)
             paintedRef.current = true
             setReady(true)
-            setFailed(false)
             // Remember this frame — hovering the same spot again is instant.
             const map = thumbnails?.current
             if (map && Number.isFinite(video.currentTime)) {
@@ -109,10 +107,9 @@ export function SeekPreview({ src, time, duration, thumbnails }: { src: string; 
         }
         // Poll until the first frame is painted — data may take a moment to stream in.
         repaint = window.setInterval(draw, 200)
-        // Show the backdrop image behind the canvas while loading; if no frame
-        // arrives within 10s, keep the backdrop as the permanent visual.
+        // Stop polling if no frame arrives within 10s; backdrop remains visible while !ready.
         const giveUp = window.setTimeout(() => {
-            if (!paintedRef.current) setFailed(true)
+            if (!paintedRef.current && repaint) window.clearInterval(repaint)
         }, 10000)
         video.addEventListener("seeked", draw)
         video.addEventListener("loadeddata", draw)
@@ -162,8 +159,6 @@ export function SeekPreview({ src, time, duration, thumbnails }: { src: string; 
             hlsRef.current = null
         }
     }, [src])
-
-    const [failed, setFailed] = useState(false)
 
     return (
         <div className="pointer-events-none absolute bottom-full left-0 mb-2 -translate-x-1/2">

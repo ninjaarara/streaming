@@ -60,7 +60,7 @@ export default defineConfig({
                     if (!/^assets\/.+\.(js|css)$/.test(file.fileName)) continue
                     const path = resolve(dir, file.fileName)
                     const data = readFileSync(path)
-                    if (data.length < 4096) continue
+                    if (data.length < 1024) continue
                     const br = brotliCompressSync(data, { params: { [constants.BROTLI_PARAM_QUALITY]: 9 } })
                     writeFileSync(path + ".br", br)
                     writeFileSync(path + ".gz", gzipSync(data, { level: 9 }))

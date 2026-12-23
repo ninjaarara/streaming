@@ -16,8 +16,10 @@ export async function registerVitePlugin(app: FastifyInstance) {
         fastifyStaticOptions: {
             preCompressed: true,
             setHeaders(reply, path) {
-                if (/[\\/]assets[\\/][^\\/]+-[\w-]{8}\.(js|css)(\.(br|gz))?$/.test(path)) {
+                if (/[\\/]assets[\\/][^\\/]+-[\w-]{8}\.(js|css|woff2)(\.(br|gz))?$/.test(path)) {
                     reply.header("Cache-Control", "public, max-age=31536000, immutable")
+                } else if (/[\\/](flags|images|seasonal|locales)[\\/]/.test(path)) {
+                    reply.header("Cache-Control", "public, max-age=86400, stale-while-revalidate=604800")
                 }
             },
         },

@@ -10,7 +10,8 @@ import HomePage from "@/pages/home/Home"
 // Deployments rename hashed chunks, so a page kept open across a deploy asks for
 // chunks that no longer exist ("Failed to fetch dynamically imported module").
 // Clear stale caches and reload once — the user just sees the new version appear.
-function lazyRetry<T extends { default: React.ComponentType<unknown> }>(importer: () => Promise<T>) {
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function lazyRetry<T extends React.ComponentType<any>>(importer: () => Promise<{ default: T }>) {
     return lazy(() =>
         importer().catch((error) => {
             const w = window as typeof window & { __chunkRetry?: boolean }
@@ -38,7 +39,7 @@ const Disclaimer = lazyRetry(() => import("@/pages/disclaimer/Disclaimer"))
 const FaqPage = lazyRetry(() => import("@/pages/faq/Faq"))
 const LegalPage = lazyRetry(() => import("@/pages/legal/Legal"))
 const PrivacyPage = lazyRetry(() => import("@/pages/privacy/Privacy"))
-const MediaDetailsPage = lazyRetry(() => import("@/components/media/drawer/MediaDrawer").then(({ MediaDetailsPage }) => ({ default: MediaDetailsPage })))
+const MediaDetailsPage = lazyRetry(() => import("@/features/media-drawer/MediaDrawer").then(({ MediaDetailsPage }) => ({ default: MediaDetailsPage })))
 
 import AppLayout from "@/app/AppLayout.tsx"
 import BlankLayout from "@/app/BlankLayout"

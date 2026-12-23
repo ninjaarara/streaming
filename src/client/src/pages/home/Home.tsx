@@ -100,8 +100,8 @@ function HomeContent({ scope, shared, standalone, tmdbApiKey }: { scope: string;
     const { region, locale } = useAppSettings()
     const cinemaRegion = region ?? "global"
     const catalog = useMemo(
-        () => createCatalog(locale, cinemaRegion, shared, createEnglishTitleFallbackPatcher(tmdbApiKey, { language: locale, region: cinemaRegion }, !standalone && !tmdbApiKey ? window.location.origin : undefined)),
-        [locale, cinemaRegion, shared, standalone, tmdbApiKey]
+        () => createCatalog(locale, cinemaRegion, shared, createEnglishTitleFallbackPatcher(tmdbApiKey, { language: locale, region }, !standalone && !tmdbApiKey ? window.location.origin : undefined)),
+        [locale, region, cinemaRegion, shared, standalone, tmdbApiKey]
     )
     const [today, setToday] = useState(localDay)
     useEffect(() => {

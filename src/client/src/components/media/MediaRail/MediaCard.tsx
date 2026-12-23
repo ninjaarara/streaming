@@ -67,7 +67,7 @@ export const MediaCard = React.memo(
 
         return (
             <div ref={ref} className={cn("group", className)}>
-                <Link to={`/${type}/${id}`} onPointerDown={() => import("@/components/media/drawer/MediaDrawer")} aria-label={title} className="block space-y-2">
+                <Link to={`/${type}/${id}`} onPointerDown={() => import("@/features/media-drawer/MediaDrawer")} aria-label={title} className="block space-y-2">
                     <div className={cn("relative overflow-hidden rounded-xl bg-muted", isPortrait ? "aspect-2/3" : "aspect-video")}>
                         <CardArtwork key={JSON.stringify([imagePath, fallbackImagePath, isPortrait])} imagePath={imagePath} fallbackImagePath={fallbackImagePath} title={imageAlt || title} portrait={isPortrait} />
 

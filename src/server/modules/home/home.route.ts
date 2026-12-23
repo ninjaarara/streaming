@@ -1,8 +1,8 @@
-import { readCatalogJson } from "../services/catalog-json.js"
+import { readCatalogJson } from "../../infra/catalog-json.js"
 import type { FastifyInstance } from "fastify"
 import type { MovieResultItem, TVSeriesResultItem, PaginatedResponse } from "@lorenzopant/tmdb"
-import { CatalogCache } from "../services/catalog-cache.js"
-import { sharedCache } from "../services/shared-cache.js"
+import { CatalogCache } from "../../infra/catalog-cache.js"
+import { sharedCache } from "../../infra/shared-cache.js"
 
 type Releases = { results: { iso_3166_1: string; release_dates: { type: number; release_date: string }[] }[] }
 type Query = { language: string; region: string; section: "main" | "now" | "upcoming" }

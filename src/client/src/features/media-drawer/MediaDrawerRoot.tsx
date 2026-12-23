@@ -1,5 +1,5 @@
 import React, { Suspense, lazy } from "react"
-import { useMediaDrawer } from "@/components/media/drawer/hooks/useMediaDrawer"
+import { useMediaDrawer } from "@/features/media-drawer/hooks/useMediaDrawer"
 
 // Performance reason: MediaDrawer pulls in the vaul drawer plus cast/episodes/
 // recommendations/trailer UI, none of which is needed until a card is opened. Loading it
@@ -8,7 +8,8 @@ import { useMediaDrawer } from "@/components/media/drawer/hooks/useMediaDrawer"
 // Deployments rename hashed chunks, so a page kept open across a deploy asks for
 // chunks that no longer exist ("Failed to fetch dynamically imported module").
 // Clear stale caches and reload once — the user just sees the new version appear.
-function lazyRetry<T extends { default: React.ComponentType<unknown> }>(importer: () => Promise<T>) {
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function lazyRetry<T extends React.ComponentType<any>>(importer: () => Promise<{ default: T }>) {
     return lazy(() =>
         importer().catch((error) => {
             const w = window as typeof window & { __chunkRetry?: boolean }
@@ -23,7 +24,7 @@ function lazyRetry<T extends { default: React.ComponentType<unknown> }>(importer
     )
 }
 
-const MediaDrawer = lazyRetry(() => import("@/components/media/drawer/MediaDrawer").then((m) => ({ default: m.MediaDrawer })))
+const MediaDrawer = lazyRetry(() => import("@/features/media-drawer/MediaDrawer").then((m) => ({ default: m.MediaDrawer })))
 
 export const MediaDrawerRoot: React.FC = () => {
     const { legacyMedia } = useMediaDrawer()

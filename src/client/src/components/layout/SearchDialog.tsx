@@ -10,7 +10,7 @@ import { useTranslation } from "react-i18next"
 import { useAppSettings } from "@/hooks/use-appsettings.ts"
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group.tsx"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu.tsx"
-import { useMediaDrawer } from "@/components/media/drawer/hooks/useMediaDrawer.ts"
+import { useMediaDrawer } from "@/features/media-drawer"
 import { StarRating } from "@/components/media/StarRating"
 
 type MediaFilter = "all" | "movie" | "tv"

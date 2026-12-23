@@ -17,7 +17,7 @@ import type {
 import { supportedRegions, useTmdb } from "@/hooks/use-tmdb"
 import { useDebouncedValue } from "@/hooks/use-debounce"
 import { useAppSettings } from "@/hooks/use-appsettings.ts"
-import { useMediaDrawer } from "@/components/media/drawer/hooks/useMediaDrawer"
+import { useMediaDrawer } from "@/features/media-drawer"
 import { MediaCard } from "@/components/media/MediaRail/MediaCard.tsx"
 import { resizeTmdbImage } from "@/lib/tmdb-image"
 import { Button } from "@/components/ui/button"

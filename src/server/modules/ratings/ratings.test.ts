@@ -1,6 +1,6 @@
 import { strict as assert } from "node:assert"
 import { test } from "node:test"
-import { parseDatasetRating, parseImdb, parseRottenTomatoes } from "./ratings.js"
+import { parseDatasetRating, parseImdb, parseRottenTomatoes } from "./ratings.service.js"
 
 test("accepts a dataset rating only for the requested IMDb ID", () => {
     const json = '[{"imdbId":"tt21357150","rating":6.9},{"imdbId":"tt0000000","rating":null}]'

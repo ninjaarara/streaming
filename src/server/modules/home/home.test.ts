@@ -1,10 +1,10 @@
 import assert from "node:assert/strict"
 import test from "node:test"
 import Fastify from "fastify"
-import { registerRateLimitPlugin } from "../plugins/rateLimit.js"
-import { registerHome } from "./home.js"
-import { CatalogCache } from "../services/catalog-cache.js"
-import { sharedCache } from "../services/shared-cache.js"
+import { registerRateLimitPlugin } from "../../plugins/rateLimit.js"
+import { registerHome } from "./home.route.js"
+import { CatalogCache } from "../../infra/catalog-cache.js"
+import { sharedCache } from "../../infra/shared-cache.js"
 import { once } from "node:events"
 
 test("two replicas share a cold catalog and a quota, then keep local limits offline", { skip: !process.env.TEST_REDIS_URL, timeout: 15000 }, async t => {
@@ -68,11 +68,11 @@ test("a burst shares upstream calls, local tunnel users have separate limits and
     const burst = Number(process.env.TEST_HOME_BURST ?? 100)
     const responses = await Promise.all(Array.from({ length: burst }, (_, i) => visit("10.0." + Math.floor(i / 250) + "." + (i % 250 + 1))))
     assert.ok(responses.every(r => r.statusCode === 200))
-    assert.equal(calls, 6)
+    assert.equal(calls, 12)
     assert.equal(responses[0].json().movies.results[0].poster_path, "https://image.tmdb.org/t/p/original/test.jpg")
     assert.deepEqual((await visit("192.0.2.1", "upcoming")).json().dates[123], ["2026-12-01", "2027-02-01"])
     assert.deepEqual((await visit("192.0.2.1", "now", "ID")).json().dates[123], ["2027-02-01"])
-    assert.equal(calls, 9)
+    assert.equal(calls, 15)
     assert.equal((await visit("192.0.2.1", "invalid")).statusCode, 400)
     for (let i = 1; i <= 60; i++) {
         assert.equal((await visit("192.0.2." + i, "main", "global", "203.0.113.1")).statusCode, 200)

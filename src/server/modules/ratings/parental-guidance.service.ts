@@ -1,4 +1,4 @@
-import { sharedWork } from "./shared-work.js"
+import { sharedWork } from "../../infra/shared-work.js"
 
 const runLookup = sharedWork<Guidance | null>(16)
 type Media = { title?: string; name?: string; release_date?: string; first_air_date?: string }

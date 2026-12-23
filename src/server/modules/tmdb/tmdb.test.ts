@@ -1,8 +1,8 @@
 import test from "node:test"
 import assert from "node:assert/strict"
 import Fastify from "fastify"
-import { createSessionToken } from "../services/anti-scrape.js"
-import { registerTmdb } from "./tmdb.js"
+import { createSessionToken } from "../../infra/anti-scrape.js"
+import { registerTmdb } from "./tmdb.route.js"
 
 test("TMDB proxy keeps the server key private and restricts routes", async t => {
     const app = Fastify()
