@@ -136,8 +136,8 @@ function normalizeCbStreams(rawList, options = {}) {
   for (const item of rawList) {
     const url = typeof item?.url === "string" ? item.url.trim() : "";
     if (!url || !/^https?:\/\//i.test(url)) continue;
-    // Skip torrents/magnets or raw MKV downloads that browsers cannot decode natively
-    if (/^magnet:/i.test(url) || /\.mkv(\?|$)/i.test(url)) continue;
+    // Skip torrents/magnets, raw MKV downloads, and known promo/ad video paths
+    if (/^magnet:/i.test(url) || /\.mkv(\?|$)/i.test(url) || /aoneroom\.com\/other\//i.test(url)) continue;
     if (seen.has(url)) continue;
     seen.add(url);
 

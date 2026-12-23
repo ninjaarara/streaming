@@ -162,6 +162,19 @@ function pickHighestVariantRef(masterText) {
   return bestRef || lines.find((l) => l && !l.startsWith("#")) || null;
 }
 
+const MIN_FILE_BYTES = 15 * 1024 * 1024; // 15 MB floor rejects pre-roll ad / promo / removed-video MP4s
+
+function parseTotalFileBytes(response) {
+  const cr = response.headers.get("content-range") || "";
+  const match = cr.match(/\/(\d+)\s*$/);
+  if (match) return Number(match[1]);
+  if (response.status === 200) {
+    const cl = Number(response.headers.get("content-length"));
+    if (Number.isFinite(cl) && cl > 0) return cl;
+  }
+  return null;
+}
+
 export async function isAlive(stream, expectedSeconds) {
   const signal = AbortSignal.timeout(CHECK_TIMEOUT);
   const get = (url, extra) => fetch(url, { headers: { ...upstreamHeaders(url, stream.headers), ...extra }, signal });
@@ -169,7 +182,13 @@ export async function isAlive(stream, expectedSeconds) {
     if (stream.type !== "hls") {
       const r = await get(stream.url, { Range: "bytes=0-0" });
       r.body?.cancel();
-      return r.ok && !(r.headers.get("content-type") || "").includes("text/html");
+      if (!r.ok || (r.headers.get("content-type") || "").includes("text/html")) return false;
+      const totalBytes = parseTotalFileBytes(r);
+      if (totalBytes !== null) {
+        const minBytes = expectedSeconds ? Math.max(MIN_FILE_BYTES, Math.round(expectedSeconds * 20_000)) : MIN_FILE_BYTES;
+        if (totalBytes < minBytes) return false;
+      }
+      return true;
     }
     let url = stream.url;
     let variants = "";
