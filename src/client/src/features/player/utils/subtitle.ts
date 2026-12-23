@@ -29,7 +29,9 @@ export function parseVTT(text: string) {
         cues.push(currentCue)
     }
 
-    return cues.filter(cue => Number.isFinite(cue.start) && Number.isFinite(cue.end) && cue.start >= 0 && cue.end > cue.start && cue.text.trim())
+    return cues
+        .filter((cue) => Number.isFinite(cue.start) && Number.isFinite(cue.end) && cue.start >= 0 && cue.end > cue.start && cue.text.trim())
+        .sort((a, b) => a.start - b.start || a.end - b.end)
 }
 
 function parseVTTTime(timeStr: string) {

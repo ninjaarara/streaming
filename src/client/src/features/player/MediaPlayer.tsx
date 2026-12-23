@@ -53,6 +53,7 @@ export function MediaPlayer() {
 
     const [showControls, setShowControls] = useState(true)
     const [screenLocked, setScreenLocked] = useState(false)
+    const [isSeeking, setIsSeeking] = useState(false)
     // Pre-warm the pause-overlay logo as soon as media is known — otherwise the
     // <img> mounts only on first pause and visibly loads over the paused frame.
     useEffect(() => {
@@ -537,8 +538,16 @@ export function MediaPlayer() {
                 onLoadedMetadata={handleLoadedMetadata}
                 onDurationChange={event => setDuration(event.currentTarget.duration)}
                 onEnded={handleEnded}
+                onSeeking={() => setIsSeeking(true)}
+                onSeeked={(event) => {
+                    setIsSeeking(false)
+                    setCurrentTime(event.currentTarget.currentTime)
+                }}
                 onWaiting={() => setIsLoading(true)}
-                onPlaying={() => setIsLoading(false)}
+                onPlaying={() => {
+                    setIsLoading(false)
+                    setIsSeeking(false)
+                }}
                 onClick={togglePlay}
                 preload="auto"
                 crossOrigin="anonymous"
@@ -546,7 +555,7 @@ export function MediaPlayer() {
                 playsInline
             />
 
-            {cues && <CustomSubtitles cues={cues} currentTime={currentTime - audioShift} />}
+            {cues && <CustomSubtitles cues={cues} currentTime={currentTime - audioShift} hidden={isSeeking} />}
 
             {/* Centered play button while paused */}
             {!isPlaying && !isLoading && media && duration > 0 && (
