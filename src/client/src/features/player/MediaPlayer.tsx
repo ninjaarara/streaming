@@ -204,6 +204,42 @@ export function MediaPlayer() {
                         setCurrentAudioTrack(hls.audioTrack)
                     }
 
+                    const formatLevelLabel = (level: { width?: number; height?: number; bitrate?: number }) => {
+                        const w = level.width ?? 0
+                        const h = level.height ?? 0
+                        if (w >= 3840 || h >= 2160) return { height: 2160, label: "2160p" }
+                        if (w >= 1920 || h >= 1080) return { height: 1080, label: "1080p" }
+                        if (w >= 1280 || h >= 720) return { height: 720, label: "720p" }
+                        if (w >= 854 || h >= 480) return { height: 480, label: "480p" }
+                        if (w >= 640 || h >= 360) return { height: 360, label: "360p" }
+                        if (h > 0) return { height: h, label: `${h}p` }
+                        if ((level.bitrate ?? 0) > 0) return { height: 0, label: `${Math.round((level.bitrate! / 1_000_000) * 10) / 10} Mbps` }
+                        return { height: 0, label: "" }
+                    }
+
+                    const syncQualityLevels = () => {
+                        const levels = hls.levels
+                            .map((level, index) => {
+                                const info = formatLevelLabel(level)
+                                return { index, height: info.height, label: info.label }
+                            })
+                            .filter((level) => level.label !== "")
+                        const seenLabels = new Set<string>()
+                        const uniqueLevels = levels
+                            .filter((level) => {
+                                if (seenLabels.has(level.label)) return false
+                                seenLabels.add(level.label)
+                                return true
+                            })
+                            .sort((a, b) => b.height - a.height || b.index - a.index)
+                        if (uniqueLevels.length === 0 && source.quality && source.quality !== "auto") {
+                            const h = parseInt(source.quality, 10)
+                            setQualities([{ index: 0, height: Number.isFinite(h) ? h : 0, label: source.quality }])
+                        } else {
+                            setQualities(uniqueLevels)
+                        }
+                    }
+
                     hls.on(Hls.Events.MANIFEST_PARSED, () => {
                         if (pendingResumeTimeRef.current !== null) {
                             // Clamp to the new source's duration — providers report
@@ -217,26 +253,7 @@ export function MediaPlayer() {
                             pendingResumeTimeRef.current = null
                         }
                         if (isPlaying) video.play().catch(() => setIsPlaying(false))
-                        const levels = hls.levels
-                            .map((level, index) => ({
-                                index,
-                                height: level.height,
-                                label: level.height > 0
-                                    ? `${level.height}p`
-                                    : level.bitrate > 0
-                                        ? `${Math.round(level.bitrate / 1_000_000 * 10) / 10} Mbps`
-                                        : "",
-                            }))
-                            .filter((level) => level.label !== "")
-                        // Dedupe by label keeping the lowest index per quality.
-                        const seenLabels = new Set<string>()
-                        const uniqueLevels = levels.filter((level) => {
-                            if (seenLabels.has(level.label)) return false
-                            seenLabels.add(level.label)
-                            return true
-                        }).sort((a, b) => b.height - a.height || b.index - a.index)
-
-                        setQualities(uniqueLevels)
+                        syncQualityLevels()
                         syncAudioTracks()
                         setIsLoading(false)
                     })
@@ -244,23 +261,7 @@ export function MediaPlayer() {
                     // Some manifests report levels only after details load — refresh.
                     hls.on(Hls.Events.LEVELS_UPDATED, () => {
                         if (cancelled) return
-                        const levels = hls.levels
-                            .map((level, index) => ({
-                                index,
-                                height: level.height,
-                                label: level.height > 0
-                                    ? `${level.height}p`
-                                    : level.bitrate > 0
-                                        ? `${Math.round(level.bitrate / 1_000_000 * 10) / 10} Mbps`
-                                        : "",
-                            }))
-                            .filter((level) => level.label !== "")
-                        const seenLabels = new Set<string>()
-                        setQualities(levels.filter((level) => {
-                            if (seenLabels.has(level.label)) return false
-                            seenLabels.add(level.label)
-                            return true
-                        }).sort((a, b) => b.height - a.height || b.index - a.index))
+                        syncQualityLevels()
                     })
 
                     hls.on(Hls.Events.AUDIO_TRACKS_UPDATED, syncAudioTracks)
