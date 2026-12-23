@@ -122,7 +122,7 @@ const EARLY_RETURN_MIN_STREAMS = 2;
 const EARLY_RETURN_GRACE_MS = 3500;
 const BEST_QUALITY_GRACE_MS = 6500;
 const MAX_WAIT_MS = 12000;
-const FOUR_K_PROVIDERS = ["cinesrc", "vidprime", "xpass", "vidlink"];
+const FOUR_K_PROVIDERS = ["cinesrc", "vidprime", "xpass"];
 
 function is4kStream(stream) {
   const labels = [

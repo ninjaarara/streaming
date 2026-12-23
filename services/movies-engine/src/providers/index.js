@@ -77,7 +77,7 @@ const PROVIDERS = [
   { id: "vidrock", name: "VidRock", tier: 1, extract: vidrockExtract },
   { id: "vidprime", name: "VidPrime", tier: 1, extract: vidprimeExtract },
   { id: "xpass", name: "XPass", tier: 1, extract: xpassExtract },
-  { id: "vidlink", name: "Vidlink", tier: 1, timeout: 14000, extract: createCbExtractor("vidlink.js", ["movie", "tv"], { providerId: "vidlink" }) },
+  { id: "moviebox", name: "MovieBox", tier: 1, timeout: 14000, extract: createCbExtractor("moviebox.js", ["movie", "tv"], { providerId: "moviebox" }) },
   { id: "streamflix", name: "StreamFlix", tier: 1, timeout: 14000, extract: createCbExtractor("streamflix.js", ["movie", "tv"], { providerId: "streamflix" }) },
   { id: "ngefilm", name: "Ngefilm21", tier: 1, timeout: 14000, extract: createCbExtractor("ngefilm.js", ["movie", "tv"], { providerId: "ngefilm", defaultLanguage: "Sub Indo" }) },
   { id: "onetouchtv", name: "OneTouchTV", tier: 1, timeout: 15000, extract: onetouchtvExtract },

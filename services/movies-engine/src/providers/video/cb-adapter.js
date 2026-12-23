@@ -3,6 +3,7 @@ import path from "node:path";
 import vm from "node:vm";
 import { fileURLToPath } from "node:url";
 import * as cheerio from "cheerio";
+import CryptoJS from "crypto-js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const CB_DIR = path.join(__dirname, "cb-providers");
@@ -70,6 +71,7 @@ function loadCbProvider(filename) {
   const customRequire = (name) => {
     if (name === "cheerio-without-node-native" || name === "cheerio") return cheerio;
     if (name === "axios") return axiosShim;
+    if (name === "crypto-js" || name.endsWith("/crypto-js")) return CryptoJS;
     throw new Error(`Unsupported require in cb-provider ${filename}: ${name}`);
   };
   const noop = () => {};

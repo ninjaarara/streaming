@@ -11,13 +11,14 @@
   "dependencies": {
     "@p-stream/providers": "github:movie-web-rip/pstream-providers#production",
     "cors": "^2.8.5",
+    "crypto-js": "^4.2.0",
     "express": "^5.1.0",
     "happy-dom": "^21.0.1"
   },
-    "overrides": {
-        "cookie": "0.7.2",
-        "css-what": "8.1.0"
-    },
+  "overrides": {
+    "cookie": "0.7.2",
+    "css-what": "8.1.0"
+  },
   "patchedDependencies": {
     "@p-stream/providers@github:movie-web-rip/pstream-providers#8f8a949": "patches/@p-stream%2Fproviders@3.2.0.patch"
   }
