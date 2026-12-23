@@ -174,7 +174,7 @@ export function PlayerControls({
                 >
                     {previewSourceUrl && duration > 0 && (
                         <div
-                            style={hover ? { left: Math.min(Math.max(hover.x, 88), hover.width - 88) } : undefined}
+                            style={hover ? { left: Math.min(Math.max(hover.x, 100), hover.width - 100) } : undefined}
                             className={hover ? "absolute" : "hidden"}
                         >
                             {/* Always mounted: without hover it pre-warms the low-quality
