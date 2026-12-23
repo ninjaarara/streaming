@@ -1,4 +1,5 @@
-import { lazy, useEffect } from "react"
+import { useEffect } from "react"
+import { lazyRetry } from "@/lib/lazy-retry"
 import { Toaster } from "@/components/ui/sonner"
 import { Route, Routes } from "react-router-dom"
 import { useIsMobile } from "@/hooks/use-mobile.ts"
@@ -6,20 +7,20 @@ import Lenis from "lenis"
 import { preloadRoute } from "@/lib/route-preload"
 
 import HomePage from "@/pages/home/Home"
-const MoviesPage = lazy(() => import("@/pages/movies/Movies"))
-const ShowsPage = lazy(() => import("@/pages/shows/Shows"))
-const AnimePage = lazy(() => import("@/pages/anime/Anime"))
-const DiscoverPage = lazy(() => import("@/pages/discover/Discover"))
+const MoviesPage = lazyRetry(() => import("@/pages/movies/Movies"))
+const ShowsPage = lazyRetry(() => import("@/pages/shows/Shows"))
+const AnimePage = lazyRetry(() => import("@/pages/anime/Anime"))
+const DiscoverPage = lazyRetry(() => import("@/pages/discover/Discover"))
 
-const WatchMoviePage = lazy(() => import("@/pages/watch/movie/WatchMoviePage.tsx"))
-const WatchTvPage = lazy(() => import("@/pages/watch/tv/WatchTvPage.tsx"))
-const NotFound = lazy(() => import("@/pages/404/NotFound"))
-const Settings = lazy(() => import("@/pages/settings/Settings"))
-const Disclaimer = lazy(() => import("@/pages/disclaimer/Disclaimer"))
-const FaqPage = lazy(() => import("@/pages/faq/Faq"))
-const LegalPage = lazy(() => import("@/pages/legal/Legal"))
-const PrivacyPage = lazy(() => import("@/pages/privacy/Privacy"))
-const MediaDetailsPage = lazy(() => import("@/components/media/drawer/MediaDrawer").then(({ MediaDetailsPage }) => ({ default: MediaDetailsPage })))
+const WatchMoviePage = lazyRetry(() => import("@/pages/watch/movie/WatchMoviePage.tsx"))
+const WatchTvPage = lazyRetry(() => import("@/pages/watch/tv/WatchTvPage.tsx"))
+const NotFound = lazyRetry(() => import("@/pages/404/NotFound"))
+const Settings = lazyRetry(() => import("@/pages/settings/Settings"))
+const Disclaimer = lazyRetry(() => import("@/pages/disclaimer/Disclaimer"))
+const FaqPage = lazyRetry(() => import("@/pages/faq/Faq"))
+const LegalPage = lazyRetry(() => import("@/pages/legal/Legal"))
+const PrivacyPage = lazyRetry(() => import("@/pages/privacy/Privacy"))
+const MediaDetailsPage = lazyRetry(() => import("@/components/media/drawer/MediaDrawer").then(({ MediaDetailsPage }) => ({ default: MediaDetailsPage })))
 
 import AppLayout from "@/app/AppLayout.tsx"
 import BlankLayout from "@/app/BlankLayout"
