@@ -23,12 +23,12 @@ function Slider({ className, defaultValue, value, min = 0, max = 100, buffered, 
         >
             <SliderPrimitive.Track
                 data-slot="slider-track"
-                className="relative grow overflow-hidden rounded-full bg-muted data-horizontal:h-1.5 data-horizontal:w-full data-vertical:h-full data-vertical:w-1.5"
+                className="relative grow overflow-hidden rounded-full bg-white/20 data-horizontal:h-1.5 data-horizontal:w-full data-vertical:h-full data-vertical:w-1.5"
             >
-                {!!buffered && buffered > 0 && buffered < 100 && (
+                {!!buffered && buffered > 0 && (
                     <div
                         data-slot="slider-buffer"
-                        className="absolute top-0 h-full rounded-full bg-white/35 select-none"
+                        className="absolute top-0 left-0 h-full rounded-full bg-white/45 transition-[width] duration-150 select-none"
                         style={{ width: `${Math.min(100, buffered)}%` }}
                     />
                 )}

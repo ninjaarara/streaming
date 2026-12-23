@@ -19,6 +19,7 @@ import { StarRating } from "@/components/media/StarRating"
 import { useNavigate, useParams } from "react-router-dom"
 import { useMediaDrawer } from "@/features/media-drawer/hooks/useMediaDrawer.ts"
 import { resizeTmdbImage } from "@/lib/tmdb-image"
+import { hasKnown4kTitle } from "@/lib/quality-badge"
 import "./media-detail-layout.css"
 
 export function MediaDrawer({ payload }: { payload: MediaDrawerPayload }) {
@@ -125,6 +126,12 @@ function MediaDetailsContent({ payload, inDrawer = false }: { payload: MediaDraw
                             )}
 
                             {data.certification && <span className="detail-certification" title="US content rating">{data.certification}</span>}
+
+                            {hasKnown4kTitle(payload.type, payload.id) && (
+                                <span className="inline-flex items-center rounded-full bg-[#3b82f6] px-2.5 py-0.5 text-[11px] font-extrabold tracking-wide text-black shadow-sm">
+                                    4K
+                                </span>
+                            )}
 
                             {data.rating > 0 && <StarRating rating={data.rating} className="text-sm font-semibold text-white" />}
                         </div>

@@ -12,6 +12,7 @@ import { useSubtitles } from "@/features/player/hooks/useSubtitles.ts"
 import { CustomSubtitles } from "@/features/player/CustomSubtitles"
 import { useHistory } from "@/hooks/use-history"
 import { findOriginalAudioTrackIndex } from "./utils/audio-language"
+import { remember4kTitle } from "@/lib/quality-badge"
 
 export function MediaPlayer() {
     const videoRef = useRef<HTMLVideoElement>(null)
@@ -57,6 +58,7 @@ export function MediaPlayer() {
     const [showControls, setShowControls] = useState(true)
     const [screenLocked, setScreenLocked] = useState(false)
     const [isSeeking, setIsSeeking] = useState(false)
+    const [bufferedPct, setBufferedPct] = useState(0)
     const [videoFitMode, setVideoFitMode] = useState<"auto" | "contain" | "cover">("auto")
     const [autoLetterbox, setAutoLetterbox] = useState(false)
     const letterboxCheckedForRef = useRef<string | null>(null)
@@ -557,6 +559,36 @@ export function MediaPlayer() {
             />
         )
 
+    const has4kSupport = Boolean(
+        media?.playback?.sources?.some((s) => /2160|4k/i.test(s.quality || "")) ||
+            qualities.some((q) => q.height >= 2160 || /2160|4k/i.test(q.label))
+    )
+
+    useEffect(() => {
+        if (has4kSupport && media?.id && media?.type) {
+            remember4kTitle(media.type, media.id)
+        }
+    }, [has4kSupport, media?.id, media?.type])
+
+    const syncBuffered = () => {
+        const video = videoRef.current
+        if (!video || !Number.isFinite(video.duration) || video.duration <= 0) {
+            setBufferedPct(0)
+            return
+        }
+        const now = video.currentTime
+        let endPct = 0
+        for (let i = 0; i < video.buffered.length; i++) {
+            const start = video.buffered.start(i)
+            const end = video.buffered.end(i)
+            if (now >= start - 1 && end >= now) {
+                endPct = Math.min(100, (end / video.duration) * 100)
+                break
+            }
+        }
+        setBufferedPct(endPct)
+    }
+
     const isFilled = videoFitMode === "cover" || (videoFitMode === "auto" && autoLetterbox)
     const toggleVideoFit = () => setVideoFitMode(isFilled ? "contain" : "cover")
 
@@ -593,14 +625,22 @@ export function MediaPlayer() {
             <video
                 ref={videoRef}
                 className={`absolute inset-0 h-full w-full ${isFilled ? "object-cover" : "object-contain"}`}
-                onTimeUpdate={handleTimeUpdate}
+                onTimeUpdate={() => {
+                    handleTimeUpdate()
+                    syncBuffered()
+                }}
+                onProgress={syncBuffered}
                 onLoadedMetadata={handleLoadedMetadata}
-                onDurationChange={event => setDuration(event.currentTarget.duration)}
+                onDurationChange={event => {
+                    setDuration(event.currentTarget.duration)
+                    syncBuffered()
+                }}
                 onEnded={handleEnded}
                 onSeeking={() => setIsSeeking(true)}
                 onSeeked={(event) => {
                     setIsSeeking(false)
                     setCurrentTime(event.currentTarget.currentTime)
+                    syncBuffered()
                 }}
                 onWaiting={() => setIsLoading(true)}
                 onPlaying={() => {
@@ -657,10 +697,15 @@ export function MediaPlayer() {
                                 )}
                             </h2>
                         )}
-                        <div className="mt-1.5 flex items-center gap-2 text-sm text-zinc-300 drop-shadow">
+                        <div className="mt-1.5 flex flex-wrap items-center gap-2 text-sm text-zinc-300 drop-shadow">
                             {media.releaseDate && <span>{new Date(media.releaseDate).getFullYear()}</span>}
                             {media.runtime ? <span>· {Math.floor(media.runtime / 60)}h {media.runtime % 60}m</span> : null}
-                            {media.rating ? <span>· ★ {media.rating.toFixed(1)}</span> : null}
+                            {has4kSupport && (
+                                <span className="inline-flex items-center rounded-full bg-[#3b82f6] px-2.5 py-0.5 text-[11px] font-extrabold tracking-wide text-black shadow-sm">
+                                    4K
+                                </span>
+                            )}
+                            {media.rating ? <span className="font-semibold text-amber-400">★ {media.rating.toFixed(1)}</span> : null}
                         </div>
                         {media.overview && (
                             <p className="mt-2 line-clamp-3 text-sm leading-relaxed text-zinc-100 drop-shadow-md">{media.overview}</p>
@@ -686,16 +731,7 @@ export function MediaPlayer() {
                 previewSourceUrl={media?.playback?.selectedSource?.url}
                 thumbnails={thumbnailsRef}
                 warmTime={Math.floor(currentTime / 10) * 10}
-                buffered={(() => {
-                    const video = videoRef.current
-                    if (!video || !duration) return 0
-                    for (let i = 0; i < video.buffered.length; i++) {
-                        const start = video.buffered.start(i)
-                        const end = video.buffered.end(i)
-                        if (currentTime >= start - 1 && end > currentTime) return (end / duration) * 100
-                    }
-                    return 0
-                })()}
+                buffered={bufferedPct}
                 onDoubleClick={toggleFullscreen}
                 onWheel={(e: React.WheelEvent<HTMLDivElement>) => {
                     // scroll up = increase volume
