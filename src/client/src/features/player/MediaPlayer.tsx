@@ -351,13 +351,8 @@ export function MediaPlayer() {
                     }
 
                     let recovered = false
-                    hls.on(Hls.Events.ERROR, (_, data) => {
-                        if (!data.fatal) return
-                        if (data.type === Hls.ErrorTypes.MEDIA_ERROR && !recovered) {
-                            recovered = true
-                            hls.recoverMediaError()
-                            return
-                        }
+                    let parseErrors = 0
+                    const fallbackToNextSource = (reason: string) => {
                         const allSources = media?.playback.sources ?? []
                         const currentIdx = allSources.findIndex((s) => s.url === source.url)
                         const nextSource = currentIdx >= 0 ? allSources[currentIdx + 1] : undefined
@@ -365,7 +360,28 @@ export function MediaPlayer() {
                             selectSource(nextSource)
                             return
                         }
-                        setError(`HLS Fatal Error: ${data.type}`)
+                        setError(reason)
+                    }
+                    hls.on(Hls.Events.FRAG_BUFFERED, () => {
+                        parseErrors = 0
+                    })
+                    hls.on(Hls.Events.ERROR, (_, data) => {
+                        // Some upstream CDNs serve PNG-obfuscated or corrupt segments that trigger
+                        // non-fatal FRAG_PARSING_ERROR loops forever without becoming fatal.
+                        if (data.details === Hls.ErrorDetails.FRAG_PARSING_ERROR) {
+                            parseErrors += 1
+                            if (parseErrors >= 2) {
+                                fallbackToNextSource("HLS Fragment Parsing Error")
+                                return
+                            }
+                        }
+                        if (!data.fatal) return
+                        if (data.type === Hls.ErrorTypes.MEDIA_ERROR && !recovered) {
+                            recovered = true
+                            hls.recoverMediaError()
+                            return
+                        }
+                        fallbackToNextSource(`HLS Fatal Error: ${data.type}`)
                     })
                 } else if (video.canPlayType("application/vnd.apple.mpegurl")) {
                     video.src = source.url
