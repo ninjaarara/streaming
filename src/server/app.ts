@@ -8,6 +8,7 @@ import { registerHealthRoutes } from "./modules/health/health.route.js"
 import { requestLogger } from "./plugins/logger.js"
 import "./types/index.js"
 import { registerApiRoutes } from "./routes/api.js"
+import { registerLabyrinthRoutes } from "./modules/labyrinth/labyrinth.route.js"
 import { ensureSessionCookie } from "./infra/anti-scrape.js"
 
 export async function buildApp() {
@@ -25,6 +26,7 @@ export async function buildApp() {
     // Register routes
     await registerHealthRoutes(app)
     await registerApiRoutes(app)
+    registerLabyrinthRoutes(app)
 
     // Catch-all route for SPA (issues signed HttpOnly session cookie for browser viewers)
     app.get("*", (request, reply) => {

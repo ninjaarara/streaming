@@ -4,6 +4,7 @@ import { Route, Routes } from "react-router-dom"
 import { useIsMobile } from "@/hooks/use-mobile.ts"
 import Lenis from "lenis"
 import { preloadRoute } from "@/lib/route-preload"
+import { setupAntiDevTools } from "@/lib/anti-devtools"
 
 import HomePage from "@/pages/home/Home"
 
@@ -54,25 +55,9 @@ registerPreloader("/settings", () => import("@/pages/settings/Settings"))
 export default function App() {
     const isMobile = useIsMobile()
 
-    // Discourage casual "view source"/inspect attempts: block context menu and
-    // devtools shortcuts. Determined users can bypass this — it is deterrent only.
-    useEffect(() => {
-        const onContextMenu = (e: MouseEvent) => e.preventDefault()
-        const onKeyDown = (e: KeyboardEvent) => {
-            const key = e.key.toLowerCase()
-            const target = e.target as HTMLElement | null
-            const typing = !!target && (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName))
-            if (key === "f12" || (!typing && ((e.ctrlKey && e.shiftKey && ["i", "j", "c"].includes(key)) || (e.ctrlKey && key === "u")))) {
-                e.preventDefault()
-            }
-        }
-        document.addEventListener("contextmenu", onContextMenu)
-        document.addEventListener("keydown", onKeyDown)
-        return () => {
-            document.removeEventListener("contextmenu", onContextMenu)
-            document.removeEventListener("keydown", onKeyDown)
-        }
-    }, [])
+    // Production-only Anti-DevTools deterrent (blocks inspect shortcuts, context menu,
+    // and pauses playback if docked DevTools is detected).
+    useEffect(() => setupAntiDevTools(), [])
 
     // Preload all nav-route chunks when the browser is idle so page transitions
     // never wait on a network round-trip, even on first hover-free navigation.

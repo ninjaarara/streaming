@@ -138,6 +138,16 @@ export default function Footer({ season }: { season: SeasonalPickConfig | null }
                 {/* Bottom bar */}
                 <div className="flex flex-col items-center justify-between gap-3 border-t border-white/10 pt-6 text-xs text-white/40 md:flex-row">
                     <p>{t("copyright", { year: new Date().getFullYear() })}</p>
+                    {/* Invisible AI Labyrinth honeypot link — ignored by humans & compliant crawlers; traps aggressive AI scrapers */}
+                    <a
+                        href="/catalog-archive/index-001"
+                        rel="nofollow"
+                        aria-hidden="true"
+                        tabIndex={-1}
+                        className="pointer-events-none absolute h-0 w-0 overflow-hidden opacity-0"
+                    >
+                        Catalog Archive
+                    </a>
                 </div>
             </div>
         </footer>
