@@ -1,5 +1,4 @@
-import { useEffect } from "react"
-import { lazyRetry } from "@/lib/lazy-retry"
+import { lazy, useEffect } from "react"
 import { Toaster } from "@/components/ui/sonner"
 import { Route, Routes } from "react-router-dom"
 import { useIsMobile } from "@/hooks/use-mobile.ts"
@@ -7,6 +6,25 @@ import Lenis from "lenis"
 import { preloadRoute } from "@/lib/route-preload"
 
 import HomePage from "@/pages/home/Home"
+
+// Deployments rename hashed chunks, so a page kept open across a deploy asks for
+// chunks that no longer exist ("Failed to fetch dynamically imported module").
+// Clear stale caches and reload once — the user just sees the new version appear.
+function lazyRetry<T extends { default: React.ComponentType<unknown> }>(importer: () => Promise<T>) {
+    return lazy(() =>
+        importer().catch((error) => {
+            const w = window as typeof window & { __chunkRetry?: boolean }
+            if (!w.__chunkRetry) {
+                w.__chunkRetry = true
+                if ("caches" in window) void caches.keys().then(keys => keys.forEach(key => void caches.delete(key)))
+                void navigator.serviceWorker?.getRegistrations?.().then(regs => regs.forEach(r => void r.unregister()))
+                window.location.reload()
+            }
+            throw error
+        }),
+    )
+}
+
 const MoviesPage = lazyRetry(() => import("@/pages/movies/Movies"))
 const ShowsPage = lazyRetry(() => import("@/pages/shows/Shows"))
 const AnimePage = lazyRetry(() => import("@/pages/anime/Anime"))
