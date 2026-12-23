@@ -61,8 +61,8 @@ async function decryptStreamUrls(encB64, vs) {
 }
 
 // Wait for every provider within a bounded timeout.
-const PROVIDER_TIMEOUT = 40000;
-const CHECK_TIMEOUT = 6000;
+const PROVIDER_TIMEOUT = 18000;
+const CHECK_TIMEOUT = 8000;
 // smaller than any real media segment; dead hosts often swap segments for 1x1 PNGs
 const MIN_SEGMENT_BYTES = 1024;
 

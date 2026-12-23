@@ -113,24 +113,44 @@ const cache = new Map();
 const inFlight = new Map();
 const runScrape = createWorkLimit(4, 12);
 
+// Adaptive early-return: once >= 2 validated streams are ready, return after a short 3.5s
+// grace window instead of making viewers wait the full 12s ceiling. Slower providers keep
+// running in the background and appear on the next poll.
+const EARLY_RETURN_MIN_STREAMS = 2;
+const EARLY_RETURN_GRACE_MS = 3500;
+const MAX_WAIT_MS = 12000;
+
 async function scrape(type, tmdbId, season, episode) {
   const key = [type, tmdbId, season, episode].join(":");
   const hit = cache.get(key);
   if (hit && Date.now() - hit.at < hit.ttl) return { streams: hit.streams, status: "complete" };
   let state = inFlight.get(key);
   if (!state) {
-    state = { partial: [], job: null };
+    state = { partial: [], startedAt: Date.now(), listeners: new Set(), job: null };
     const current = state;
     current.job = runScrape(async () => {
       const tasks = [...PROVIDERS, ...pstreamTasks(type)];
       let expectedSeconds = null;
       try {
         const path = type === "movie" ? `/movie/${tmdbId}` : `/tv/${tmdbId}/season/${season}/episode/${episode}`;
-        const details = await tmdb(path);
-        if (typeof details.runtime === "number" && details.runtime > 0) expectedSeconds = details.runtime * 60;
+        // Cap runtime lookup at 2s so slow TMDB responses never delay provider scraping.
+        const details = await Promise.race([
+          tmdb(path),
+          new Promise((resolve) => setTimeout(() => resolve(null), 2000)),
+        ]);
+        if (details && typeof details.runtime === "number" && details.runtime > 0) expectedSeconds = details.runtime * 60;
       } catch { /* Keep sources when metadata is unavailable. */ }
       const streams = await scrapeAll(type, tmdbId, season, episode, tasks, expectedSeconds, (ready) => {
-        for (const stream of ready) if (!current.partial.some((existing) => existing.url === stream.url && JSON.stringify(existing.headers || {}) === JSON.stringify(stream.headers || {}))) current.partial.push(stream);
+        let added = false;
+        for (const stream of ready) {
+          if (!current.partial.some((existing) => existing.url === stream.url && JSON.stringify(existing.headers || {}) === JSON.stringify(stream.headers || {}))) {
+            current.partial.push(stream);
+            added = true;
+          }
+        }
+        if (added && current.partial.length >= EARLY_RETURN_MIN_STREAMS) {
+          for (const notify of current.listeners) notify();
+        }
       });
       const enriched = await Promise.all(streams.map(addQualities));
       cache.delete(key);
@@ -141,15 +161,30 @@ async function scrape(type, tmdbId, season, episode) {
     inFlight.set(key, current);
     current.job.finally(() => { if (inFlight.get(key) === current) inFlight.delete(key); }).catch(() => {});
   }
-  let timer;
+  let maxTimer;
+  let earlyTimer;
+  let onReady;
   try {
+    const earlyReady = new Promise((resolve) => {
+      const schedule = () => {
+        if (earlyTimer || state.partial.length < EARLY_RETURN_MIN_STREAMS) return;
+        const remaining = Math.max(0, EARLY_RETURN_GRACE_MS - (Date.now() - state.startedAt));
+        earlyTimer = setTimeout(() => resolve(null), remaining);
+      };
+      onReady = schedule;
+      state.listeners.add(schedule);
+      schedule();
+    });
     const done = await Promise.race([
       state.job.then((streams) => ({ streams, status: "complete" })),
-      new Promise((resolve) => { timer = setTimeout(() => resolve(null), 12000); }),
+      earlyReady,
+      new Promise((resolve) => { maxTimer = setTimeout(() => resolve(null), MAX_WAIT_MS); }),
     ]);
     if (done) return done;
   } finally {
-    clearTimeout(timer);
+    if (onReady) state.listeners.delete(onReady);
+    clearTimeout(earlyTimer);
+    clearTimeout(maxTimer);
   }
   return { streams: state.partial.slice().map((stream) => ({ ...stream, qualities: [], quality: stream.quality || null })), status: "collecting" };
 }
