@@ -1,0 +1,26 @@
+# Production Caddyfile for SuraWeb (Automatic HTTPS + Direct-to-Rust /media bypass)
+# Replace example.com with your domain.
+
+example.com {
+    # 1. Bypass Node.js for HLS media segments -> straight to Rust streaming-api:8081
+    @media path /media /media/*
+    handle @media {
+        reverse_proxy 127.0.0.1:8081 {
+            flush_interval -1
+            transport http {
+                keepalive 30s
+                keepalive_idle_conns 64
+            }
+        }
+    }
+
+    # 2. Everything else -> SuraWeb Fastify BFF:5183
+    handle {
+        reverse_proxy 127.0.0.1:5183 {
+            transport http {
+                keepalive 30s
+                keepalive_idle_conns 32
+            }
+        }
+    }
+}
