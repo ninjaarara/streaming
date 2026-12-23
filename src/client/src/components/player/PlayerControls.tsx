@@ -29,6 +29,7 @@ interface PlayerControlsProps {
     show: boolean
     ref: React.RefObject<HTMLDivElement | null>
     thumbnails: React.RefObject<Map<number, string>>
+    warmTime: number
     isPiP: boolean
     onTogglePiP: () => void
     playbackRate: number
@@ -70,6 +71,7 @@ export function PlayerControls({
     onWheel,
     ref,
     thumbnails,
+    warmTime,
     isPiP,
     onTogglePiP,
     playbackRate,
@@ -168,9 +170,12 @@ export function PlayerControls({
                     }}
                     onMouseLeave={() => setHover(null)}
                 >
-                    {hover && previewSourceUrl && duration > 0 && (
-                        <div style={{ left: hover.x }} className="absolute">
-                            <SeekPreview src={previewSourceUrl} time={hover.time} duration={duration} thumbnails={thumbnails} />
+                    {previewSourceUrl && duration > 0 && (
+                        <div style={hover ? { left: hover.x } : undefined} className={hover ? "absolute" : "hidden"}>
+                            {/* Always mounted: without hover it pre-warms the low-quality
+                                preview stream around the playhead so the first hover near
+                                the current position needs no segment download. */}
+                            <SeekPreview src={previewSourceUrl} time={hover ? hover.time : warmTime} duration={duration} thumbnails={thumbnails} />
                         </div>
                     )}
                     <Slider
