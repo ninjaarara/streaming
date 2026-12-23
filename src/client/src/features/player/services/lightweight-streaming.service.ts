@@ -166,7 +166,33 @@ function mapPayloadToSourceResponse(payload: LightweightStreamPayload): SourceRe
     return {
         sources,
         subtitles,
+        sourcesStatus: payload.data?.sources_status === "collecting" ? "collecting" : "complete",
     } as SourceResponse
+}
+
+async function fetchStreamOnce(path: string, signal?: AbortSignal): Promise<SourceResponse> {
+    const response = await fetch(`${STREAMING_API_BASE}${path}`, {
+        method: "GET",
+        headers: { Accept: "application/json" },
+        signal,
+    })
+
+    let payload: LightweightStreamPayload | null = null
+    try {
+        payload = (await response.json()) as LightweightStreamPayload
+    } catch {
+        payload = null
+    }
+
+    if (!response.ok) {
+        throw new Error(payload?.error || `Streaming API error (${response.status})`)
+    }
+
+    if (!payload?.data || payload.error) {
+        throw new Error(payload?.error || "Invalid streaming response")
+    }
+
+    return mapPayloadToSourceResponse(payload)
 }
 
 async function fetchStreamWithPolling(path: string, signal?: AbortSignal): Promise<SourceResponse> {
@@ -227,5 +253,13 @@ export const lightweightStreamingService = {
 
     getTvSources: async (id: string, season: number, episode: number, signal?: AbortSignal): Promise<SourceResponse> => {
         return fetchStreamWithPolling(`/api/v1/streaming/tv/${encodeURIComponent(id)}/season/${season}/episode/${episode}/stream`, signal)
+    },
+
+    refreshMovieSources: async (id: string, signal?: AbortSignal): Promise<SourceResponse> => {
+        return fetchStreamOnce(`/api/v1/streaming/movie/${encodeURIComponent(id)}/stream`, signal)
+    },
+
+    refreshTvSources: async (id: string, season: number, episode: number, signal?: AbortSignal): Promise<SourceResponse> => {
+        return fetchStreamOnce(`/api/v1/streaming/tv/${encodeURIComponent(id)}/season/${season}/episode/${episode}/stream`, signal)
     },
 }

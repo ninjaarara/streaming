@@ -13,12 +13,13 @@ import { isLk21SubIndoSource } from "../utils/playback"
 import { chooseSubtitle } from "../utils/subtitle-selection"
 
 export function useMediaWatch(id: string, type: MediaType, season?: number, episode?: number) {
-    const { setMedia, setError, setIsLoading } = useMediaWatchContext()
+    const { setMedia, mergePlayback, setError, setIsLoading } = useMediaWatchContext()
     const { addMovie, addEpisode } = useHistory()
     const { t } = useTranslation("player")
     const { details, isLoading: detailsLoading, error: detailsError } = useMediaDetails(id, type, season, episode)
     const { sources, isLoading: sourcesLoading, error: sourcesError } = useMediaSources(id, type, season, episode)
     const recordedKeyRef = useRef<string>("")
+    const loadedMediaKeyRef = useRef<string>("")
 
     useEffect(() => {
         if (detailsLoading) return
@@ -67,6 +68,12 @@ export function useMediaWatch(id: string, type: MediaType, season?: number, epis
 
                 if (cancelled) return
 
+                const mediaKey = `${type}:${id}:${season ?? 0}:${episode ?? 0}`
+                if (loadedMediaKeyRef.current === mediaKey) {
+                    mergePlayback(playback)
+                    return
+                }
+
                 let unified
                 if (type === "movie" && details.movie) {
                     unified = mapMovieToUnified(details.movie, playback)
@@ -75,6 +82,7 @@ export function useMediaWatch(id: string, type: MediaType, season?: number, epis
                 }
 
                 if (unified) {
+                    loadedMediaKeyRef.current = mediaKey
                     setMedia(unified)
                     setIsLoading(false)
                 } else {
@@ -88,7 +96,7 @@ export function useMediaWatch(id: string, type: MediaType, season?: number, epis
                 cancelled = true
             }
         }
-    }, [details, sources, detailsLoading, sourcesLoading, detailsError, sourcesError, type, setMedia, setError, setIsLoading, t])
+    }, [details, sources, detailsLoading, sourcesLoading, detailsError, sourcesError, id, type, season, episode, setMedia, mergePlayback, setError, setIsLoading, t])
 
     return {
         isLoading: detailsLoading || sourcesLoading,

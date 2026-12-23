@@ -26,4 +26,5 @@ export interface Subtitle {
 export interface SourceResponse {
     sources: Source[]
     subtitles: Subtitle[]
+    sourcesStatus?: "collecting" | "complete"
 }

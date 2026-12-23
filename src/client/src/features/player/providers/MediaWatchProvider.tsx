@@ -4,12 +4,15 @@ import React, { createContext, useContext, useState, useCallback, useMemo, useRe
 import type { PlayerState } from "../types/player.types"
 import type { UnifiedMedia } from "../types/media.types"
 import type { NormalizedSource, NormalizedSubtitle, NormalizedAudioTrack } from "../types/source.types"
-import { isLk21SubIndoSource } from "../utils/playback"
+import { isLk21SubIndoSource, qualityScore } from "../utils/playback"
 import { chooseSubtitle } from "../utils/subtitle-selection"
+
+type PlaybackState = UnifiedMedia["playback"]
 
 interface MediaWatchContextType {
     state: PlayerState
     setMedia: (media: UnifiedMedia | null) => void
+    mergePlayback: (playback: PlaybackState) => void
     setIsPlaying: (isPlaying: boolean) => void
     setIsLoading: (isLoading: boolean) => void
     setError: (error?: string) => void
@@ -45,6 +48,7 @@ export function MediaWatchProvider({ children }: { children: React.ReactNode }) 
     const subtitleOffsets = useRef(new Map<string, number>())
     const [manual, setManual] = useState(false)
     const explicitlyOff = useRef(false)
+    const userSelectedSource = useRef(false)
     const activeSourceUrl = state.media?.playback.selectedSource?.url
     const tracks = useSubtitleDurations(state.media, state.duration, manual)
     const verified = useSubtitleTools(activeSourceUrl, state.duration, state.media?.playback.selectedSubtitle, tracks)
@@ -56,9 +60,59 @@ export function MediaWatchProvider({ children }: { children: React.ReactNode }) 
     const setMedia = useCallback((media: UnifiedMedia | null) => {
         subtitleOffsets.current.clear()
         explicitlyOff.current = false
+        userSelectedSource.current = false
         setManual(false)
         setSubtitleOffsetState(0)
         setState((prev) => ({ ...prev, media, duration: 0, isLoading: !!media }))
+    }, [])
+
+    const mergePlayback = useCallback((incoming: PlaybackState) => {
+        setState((prev) => {
+            if (!prev.media) return prev
+            const currentSelected = prev.media.playback.selectedSource
+            const matchingCurrent = currentSelected
+                ? incoming.sources.find((s) => s.url === currentSelected.url) ?? currentSelected
+                : undefined
+
+            // Smoothly upgrade to a newly arrived higher-resolution source (e.g. 1080p/4K over 720p)
+            // only if the viewer hasn't manually switched servers and is still in the initial 10s.
+            const candidate = incoming.selectedSource
+            const shouldUpgrade = Boolean(
+                !userSelectedSource.current &&
+                prev.currentTime < 10 &&
+                candidate &&
+                matchingCurrent &&
+                candidate.url !== matchingCurrent.url &&
+                qualityScore(candidate.quality) > qualityScore(matchingCurrent.quality)
+            )
+
+            const nextSelectedSource = shouldUpgrade ? candidate : (matchingCurrent ?? candidate)
+            let nextSelectedSubtitle = prev.media.playback.selectedSubtitle
+            if (shouldUpgrade && nextSelectedSource) {
+                if (isLk21SubIndoSource(nextSelectedSource) || explicitlyOff.current) {
+                    nextSelectedSubtitle = undefined
+                } else {
+                    nextSelectedSubtitle = chooseSubtitle(nextSelectedSource, incoming.subtitles, nextSelectedSubtitle?.language)
+                }
+            } else if (!nextSelectedSubtitle && !explicitlyOff.current && nextSelectedSource && !isLk21SubIndoSource(nextSelectedSource) && incoming.subtitles.length > 0) {
+                nextSelectedSubtitle = chooseSubtitle(nextSelectedSource, incoming.subtitles)
+            }
+
+            return {
+                ...prev,
+                duration: shouldUpgrade ? 0 : prev.duration,
+                media: {
+                    ...prev.media,
+                    playback: {
+                        ...prev.media.playback,
+                        sources: incoming.sources,
+                        subtitles: incoming.subtitles.length > 0 ? incoming.subtitles : prev.media.playback.subtitles,
+                        selectedSource: nextSelectedSource,
+                        selectedSubtitle: nextSelectedSubtitle,
+                    },
+                },
+            }
+        })
     }, [])
 
     const setIsPlaying = useCallback((isPlaying: boolean) => {
@@ -95,6 +149,7 @@ export function MediaWatchProvider({ children }: { children: React.ReactNode }) 
 
     const selectSource = useCallback((source: NormalizedSource) => {
         if (source === state.media?.playback.selectedSource) return
+        userSelectedSource.current = true
         const disabled = explicitlyOff.current
         setManual(false)
         setSubtitleOffsetState(subtitleOffsets.current.get(source.url) ?? 0)
@@ -162,6 +217,7 @@ export function MediaWatchProvider({ children }: { children: React.ReactNode }) 
         () => ({
             state,
             setMedia,
+            mergePlayback,
             setIsPlaying,
             setIsLoading,
             setError,
@@ -177,7 +233,7 @@ export function MediaWatchProvider({ children }: { children: React.ReactNode }) 
             subtitleOffset,
             setSubtitleOffset,
         }),
-        [state, setMedia, setIsPlaying, setIsLoading, setError, setCurrentTime, setDuration, setVolume, setIsMuted, setAutoplayEnabled, selectSource, selectSubtitle, verified, selectAudioTrack, subtitleOffset, setSubtitleOffset]
+        [state, setMedia, mergePlayback, setIsPlaying, setIsLoading, setError, setCurrentTime, setDuration, setVolume, setIsMuted, setAutoplayEnabled, selectSource, selectSubtitle, verified, selectAudioTrack, subtitleOffset, setSubtitleOffset]
     )
 
     return <MediaWatchContext.Provider value={value}>{children}</MediaWatchContext.Provider>

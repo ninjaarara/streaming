@@ -1,5 +1,5 @@
 import type { NormalizedSource } from "../types/source.types"
-import { isIndianAudioSource, isLk21SubIndoSource, isOriginalSource } from "./playback"
+import { isIndianAudioSource, isLk21SubIndoSource, isOriginalSource, qualityScore } from "./playback"
 
 export const LANGUAGE_ALIASES: Record<string, string[]> = {
     ko: ["ko", "kor", "korean", "한국어"],
@@ -60,10 +60,18 @@ export async function findSourceWithOriginalAudio(
     if (!originalLanguage) return undefined
     const code = originalLanguage.toLowerCase().split("-")[0]
 
-    // 0. Prioritize LK21 (Original audio + Sub Indo) first for movies & non-Japanese titles
+    // 0. Prioritize LK21 (Original audio + Sub Indo) only when no higher-resolution (e.g. 1080p/4K)
+    //    original stream is available, so we never downgrade 1080p/4K to 720p hardsub.
     if (code !== "ja") {
         const lk21 = sources.find(isLk21SubIndoSource)
-        if (lk21) return lk21
+        if (lk21) {
+            const bestOriginalQuality = sources
+                .filter((s) => isOriginalSource(s, originalLanguage))
+                .reduce((max, s) => Math.max(max, qualityScore(s.quality)), 0)
+            if (qualityScore(lk21.quality) >= bestOriginalQuality) {
+                return lk21
+            }
+        }
     }
 
     if (code === "en") return undefined

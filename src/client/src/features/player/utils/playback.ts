@@ -1,6 +1,6 @@
 import type { NormalizedSource } from "../types/source.types"
 
-function qualityScore(quality: string): number {
+export function qualityScore(quality: string): number {
     const lower = (quality || "").toLowerCase()
     if (lower === "4k" || lower.includes("2160")) return 2160
     const parsed = parseInt(lower, 10)

@@ -248,8 +248,9 @@ async function scrape(type, tmdbId, season, episode) {
       const schedule = () => {
         if (state.partial.length < EARLY_RETURN_MIN_STREAMS) return;
         const has4k = state.partial.some(is4kStream);
-        const waitingFor4k = !has4k && state.pending4k.size > 0;
-        const targetGrace = waitingFor4k ? BEST_QUALITY_GRACE_MS : EARLY_RETURN_GRACE_MS;
+        const hasHd = state.partial.some((s) => !isRegionalDub(s) && qualityRank(s) >= 1080);
+        const waitingForBest = (!has4k && state.pending4k.size > 0) || (!hasHd && state.partial.length < 4);
+        const targetGrace = waitingForBest ? BEST_QUALITY_GRACE_MS : EARLY_RETURN_GRACE_MS;
         const remaining = Math.max(0, targetGrace - (Date.now() - state.startedAt));
         clearTimeout(earlyTimer);
         earlyTimer = setTimeout(() => resolve(null), remaining);
