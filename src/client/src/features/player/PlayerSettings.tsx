@@ -4,6 +4,7 @@ import {
     Camera,
     Captions,
     Check,
+    ChevronDown,
     ChevronLeft,
     ChevronRight,
     Clock,
@@ -256,7 +257,8 @@ export function PlayerSettings({
 
     const [open, setOpen] = useState(false)
     const [view, setView] = useState<SettingsView>("main")
-    const [activeSubLangKey, setActiveSubLangKey] = useState<string>("")
+    const [expandedSubLangs, setExpandedSubLangs] = useState<Record<string, boolean>>({})
+    const [showAllSubLangs, setShowAllSubLangs] = useState<Record<string, boolean>>({})
     const [subSearch, setSubSearch] = useState("")
     const fileInputRef = useRef<HTMLInputElement>(null)
 
@@ -451,10 +453,9 @@ export function PlayerSettings({
         )
     }, [subtitleGroups, subSearch])
 
-    const activeLangGroup = useMemo(
-        () => subtitleGroups.find((g) => g.key === activeSubLangKey),
-        [subtitleGroups, activeSubLangKey]
-    )
+    const toggleSubLang = (key: string) => {
+        setExpandedSubLangs((prev) => ({ ...prev, [key]: !prev[key] }))
+    }
 
     const activeQualitySummary = useMemo(() => {
         if (currentQuality === -1) {
@@ -493,7 +494,7 @@ export function PlayerSettings({
         main: t("settings.title", { defaultValue: "Settings" }),
         quality: t("settings.tabs.quality", { defaultValue: "Quality" }),
         subtitles: t("settings.tabs.subtitles", { defaultValue: "Subtitles" }),
-        "subtitle-lang": activeLangGroup?.name || t("settings.tabs.subtitles", { defaultValue: "Subtitles" }),
+        "subtitle-lang": t("settings.tabs.subtitles", { defaultValue: "Subtitles" }),
         "subtitle-style": t("settings.subtitleStyleTitle", { defaultValue: "Subtitle Style" }),
         "subtitle-speed": t("settings.subtitleSpeedTitle", { defaultValue: "Subtitle Speed" }),
         audio: t("settings.tabs.audio", { defaultValue: "Audio" }),
@@ -516,7 +517,8 @@ export function PlayerSettings({
         if (!nextOpen) {
             setView("main")
             setSubSearch("")
-            setActiveSubLangKey("")
+            setExpandedSubLangs({})
+            setShowAllSubLangs({})
         }
     }
 
@@ -996,90 +998,135 @@ export function PlayerSettings({
                             </div>
                         )}
 
-                        {/* Grouped language list with SVG/WebP flags */}
-                        <div className="space-y-0.5">
+                        {/* Grouped language inline accordion list with SVG flags */}
+                        <div className="space-y-1">
                             {checking && <p className="px-2 py-2 text-xs text-white/55">{t("selectors.checking")}</p>}
                             {!checking && ready && subtitles.length === 0 && (
                                 <p className="px-2 py-2 text-xs text-white/55">{t("selectors.noMatch")}</p>
                             )}
                             {filteredSubtitleGroups.map((group) => {
                                 const hasActive = group.tracks.some((tr) => tr.url === selectedSubtitle?.url)
+                                const isExpanded = Boolean(expandedSubLangs[group.key])
+                                const showAll = Boolean(showAllSubLangs[group.key])
+                                const visibleTracks = showAll ? group.tracks : group.tracks.slice(0, 5)
+                                const hiddenCount = group.tracks.length - visibleTracks.length
+
                                 return (
-                                    <button
-                                        key={group.key}
-                                        type="button"
-                                        onClick={() => {
-                                            if (group.tracks.length === 1) {
-                                                selectSubtitle(group.tracks[0])
-                                            } else {
-                                                setActiveSubLangKey(group.key)
-                                                setView("subtitle-lang")
-                                            }
-                                        }}
-                                        className={`flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-2.5 text-left transition-colors ${
-                                            hasActive ? "bg-white/15 text-white" : "text-white/90 hover:bg-white/10"
-                                        }`}
-                                    >
-                                        <span className="flex min-w-0 items-center gap-3">
-                                            <CountryFlag code={group.code} name={group.name} />
-                                            <span className="truncate text-sm font-semibold">{group.name}</span>
-                                        </span>
-                                        <span className="flex shrink-0 items-center gap-1.5 text-xs text-white/55">
-                                            {hasActive && group.tracks.length === 1 && <Check className="size-4 text-sky-400" />}
-                                            {group.tracks.length > 1 && (
-                                                <>
-                                                    <span className="tabular-nums">{group.tracks.length}</span>
-                                                    <ChevronRight className="size-4 text-white/45" />
-                                                </>
-                                            )}
-                                        </span>
-                                    </button>
+                                    <div key={group.key}>
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                if (group.tracks.length === 1) {
+                                                    selectSubtitle(group.tracks[0])
+                                                } else {
+                                                    toggleSubLang(group.key)
+                                                }
+                                            }}
+                                            className={`flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-2.5 text-left transition-colors ${
+                                                hasActive && !isExpanded ? "bg-white/15 text-white" : "text-white/95 hover:bg-white/10"
+                                            }`}
+                                        >
+                                            <span className="flex min-w-0 items-center gap-3">
+                                                <CountryFlag code={group.code} name={group.name} />
+                                                <span className="truncate text-sm font-bold">{group.name}</span>
+                                            </span>
+                                            <span className="flex shrink-0 items-center gap-1.5 text-xs text-white/55">
+                                                {hasActive && group.tracks.length === 1 && <Check className="size-4 text-sky-400" />}
+                                                {group.tracks.length > 1 && (
+                                                    <>
+                                                        <span className="tabular-nums">{group.tracks.length}</span>
+                                                        {isExpanded ? (
+                                                            <ChevronDown className="size-4 text-white/60" />
+                                                        ) : (
+                                                            <ChevronRight className="size-4 text-white/45" />
+                                                        )}
+                                                    </>
+                                                )}
+                                            </span>
+                                        </button>
+
+                                        {isExpanded && group.tracks.length > 1 && (
+                                            <div className="mt-1 mb-2 ml-3 space-y-1 border-l border-white/15 pl-3">
+                                                {visibleTracks.map((sub, idx) => {
+                                                    const active = selectedSubtitle?.url === sub.url
+                                                    const rawLabel = sub.label || `${group.name} #${idx + 1}`
+                                                    const detailPart = rawLabel.includes(" - ")
+                                                        ? rawLabel.split(" - ").slice(1).join(" - ").trim()
+                                                        : rawLabel
+                                                    const sourceKind =
+                                                        detailPart.match(/\b(WEB-DL|WEBRip|BluRay|BDRip|BRRip|HDTV|DVDRip|REMUX|IMAX|HDRip)\b/i)?.[1] ||
+                                                        (sub.url === "generate:transcribe"
+                                                            ? "AI"
+                                                            : isIndonesian
+                                                              ? "Sumber subtitle"
+                                                              : "Subtitle source")
+                                                    const statusBadge =
+                                                        aligned.has(sub.url) && !corrections.has(sub.url)
+                                                            ? { text: t("selectors.inSync"), tone: "bg-emerald-500/20 text-emerald-300" }
+                                                            : corrections.has(sub.url)
+                                                              ? { text: t("selectors.autoSynced"), tone: "bg-emerald-500/20 text-emerald-300" }
+                                                              : sub.match === "release_match"
+                                                                ? { text: t("selectors.releaseMatch", "Matching release"), tone: "bg-sky-500/20 text-sky-200" }
+                                                                : sub.match === "fps_match"
+                                                                  ? { text: t("selectors.fpsMatch", "Matching FPS"), tone: "bg-white/10 text-white/75" }
+                                                                  : { text: isIndonesian ? "Belum diuji" : "Untested", tone: "bg-white/10 text-white/70" }
+
+                                                    return (
+                                                        <button
+                                                            key={sub.url}
+                                                            type="button"
+                                                            onClick={() => selectSubtitle(sub)}
+                                                            className={`flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-left transition-colors ${
+                                                                active ? "bg-white/15 text-white" : "text-white/90 hover:bg-white/10"
+                                                            }`}
+                                                        >
+                                                            <div className="min-w-0 flex-1">
+                                                                <div className="flex items-center gap-1.5">
+                                                                    {active && <Check className="size-3.5 shrink-0 text-sky-400" />}
+                                                                    <span className="truncate text-xs font-bold text-white">
+                                                                        {sourceKind}
+                                                                    </span>
+                                                                </div>
+                                                                <div className="truncate text-[11px] text-white/55">
+                                                                    {detailPart}
+                                                                    {subtitleEndTimes.has(sub.url)
+                                                                        ? ` · ${formatTime(subtitleEndTimes.get(sub.url)!)}`
+                                                                        : ""}
+                                                                </div>
+                                                                {sub.url === "generate:transcribe" && (
+                                                                    <div className="text-[10px] text-sky-300">
+                                                                        {active && generating
+                                                                            ? t("states.loading")
+                                                                            : active && failed
+                                                                              ? t("selectors.transcriptionError")
+                                                                              : "AI"}
+                                                                    </div>
+                                                                )}
+                                                            </div>
+                                                            <span
+                                                                className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold ${statusBadge.tone}`}
+                                                            >
+                                                                {statusBadge.text}
+                                                            </span>
+                                                        </button>
+                                                    )
+                                                })}
+
+                                                {hiddenCount > 0 && (
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => setShowAllSubLangs((prev) => ({ ...prev, [group.key]: true }))}
+                                                        className="px-2.5 py-1.5 text-xs font-bold text-sky-300 transition-colors hover:text-sky-200"
+                                                    >
+                                                        {isIndonesian ? `Tampilkan ${hiddenCount} lainnya` : `Show ${hiddenCount} more`}
+                                                    </button>
+                                                )}
+                                            </div>
+                                        )}
+                                    </div>
                                 )
                             })}
                         </div>
-                    </div>
-                )}
-
-                {/* SUBTITLE LANGUAGE TRACKS DRILL-DOWN */}
-                {view === "subtitle-lang" && activeLangGroup && (
-                    <div className={`${SCROLL_CLASS} space-y-1 px-3 pb-3`}>
-                        {activeLangGroup.tracks.map((sub, idx) => {
-                            const active = selectedSubtitle?.url === sub.url
-                            return (
-                                <button
-                                    key={sub.url}
-                                    type="button"
-                                    onClick={() => selectSubtitle(sub)}
-                                    className={`flex w-full items-start gap-2.5 rounded-xl px-3 py-2.5 text-left transition-colors ${
-                                        active ? "bg-white/15 text-white" : "text-white/80 hover:bg-white/10"
-                                    }`}
-                                >
-                                    <span className="mt-0.5 flex size-4 shrink-0 items-center justify-center">
-                                        {active && <Check className="size-4 text-sky-400" />}
-                                    </span>
-                                    <span className="min-w-0 text-xs leading-snug font-medium [overflow-wrap:anywhere]">
-                                        {sub.label || `${activeLangGroup.name} #${idx + 1}`}
-                                        {sub.url === "generate:transcribe" && (
-                                            <span className="ml-1.5 text-[10px] text-white/50">
-                                                {active && generating ? t("states.loading") : active && failed ? t("selectors.transcriptionError") : "AI"}
-                                            </span>
-                                        )}
-                                        {aligned.has(sub.url) && !corrections.has(sub.url) && (
-                                            <span className="ml-1.5 text-[10px] text-emerald-400">{t("selectors.inSync")}</span>
-                                        )}
-                                        {corrections.has(sub.url) && (
-                                            <span className="ml-1.5 text-[10px] text-emerald-400">{t("selectors.autoSynced")}</span>
-                                        )}
-                                        {sub.match === "release_match" && (
-                                            <span className="ml-1.5 text-[10px] text-emerald-400">{t("selectors.releaseMatch", "Matching release")}</span>
-                                        )}
-                                        {subtitleEndTimes.has(sub.url) && (
-                                            <span className="ml-1.5 text-[10px] text-white/45">{formatTime(subtitleEndTimes.get(sub.url)!)}</span>
-                                        )}
-                                    </span>
-                                </button>
-                            )
-                        })}
                     </div>
                 )}
 
