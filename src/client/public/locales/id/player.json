@@ -53,11 +53,44 @@
         "cancel": "Batal"
     },
     "settings": {
+        "title": "Pengaturan",
         "tabs": {
-            "source": "Sumber",
+            "source": "Server",
             "subtitles": "Subtitle",
-            "audio": "Audio"
+            "audio": "Audio",
+            "quality": "Kualitas",
+            "speed": "Kecepatan"
         },
-        "noAudioTracks": "Tidak ada trek audio tersedia"
+        "noAudioTracks": "Tidak ada trek audio tersedia",
+        "dubs": "Sulih suara",
+        "original": "Asli",
+        "off": "Mati",
+        "on": "Aktif",
+        "auto": "Auto",
+        "playbackSettings": "Pengaturan pemutaran",
+        "playback": "Pemutaran",
+        "playbackSpeed": "Kecepatan pemutaran",
+        "zoomToFill": "Perbesar untuk mengisi",
+        "brightness": "Kecerahan",
+        "reset": "Atur ulang",
+        "dimOnPause": "Redupkan dan tampilkan judul saat dijeda",
+        "autoSkipIntro": "Lewati intro secara otomatis",
+        "autoSkipRecap": "Lewati ringkasan otomatis",
+        "autoSkipCredits": "Lewati kredit secara otomatis",
+        "sleepTimer": "Pengatur waktu tidur",
+        "sleepOff": "Mati",
+        "sleepMinutes": "{{count}} menit",
+        "sleepEndOfVideo": "Akhir video",
+        "pip": "Gambar dalam gambar",
+        "screenshot": "Tangkap layar",
+        "screenshotSaved": "Tangkapan layar disimpan",
+        "keyboardShortcuts": "Pintasan keyboard",
+        "timing": "Waktu",
+        "findLanguage": "Cari bahasa ({{count}})",
+        "shortcutPlayPause": "Putar / Jeda",
+        "shortcutSeek": "Lompat ±10d",
+        "shortcutVolume": "Volume ±5%",
+        "shortcutMute": "Bisukan / Suara",
+        "shortcutFullscreen": "Layar penuh"
     }
 }

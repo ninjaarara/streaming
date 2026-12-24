@@ -63,6 +63,95 @@ export function MediaPlayer() {
     const [showAutoplay, setShowAutoplay] = useState(false)
     const [isPiP, setIsPiP] = useState(false)
     const [playbackRate, setPlaybackRate] = useState(1)
+    const [brightness, setBrightness] = useState(100)
+    const [dimOnPause, setDimOnPause] = useState<boolean>(() => {
+        try {
+            return localStorage.getItem("sura:player:dimOnPause") !== "false"
+        } catch {
+            return true
+        }
+    })
+    const [autoSkipIntro, setAutoSkipIntro] = useState<boolean>(() => {
+        try {
+            return localStorage.getItem("sura:player:autoSkipIntro") === "true"
+        } catch {
+            return false
+        }
+    })
+    const [autoSkipRecap, setAutoSkipRecap] = useState<boolean>(() => {
+        try {
+            return localStorage.getItem("sura:player:autoSkipRecap") === "true"
+        } catch {
+            return false
+        }
+    })
+    const [autoSkipCredits, setAutoSkipCredits] = useState<boolean>(() => {
+        try {
+            return localStorage.getItem("sura:player:autoSkipCredits") === "true"
+        } catch {
+            return false
+        }
+    })
+    const [sleepTimer, setSleepTimer] = useState<number | "end" | null>(null)
+    const autoSkippedKeyRef = useRef<string>("")
+
+    useEffect(() => {
+        try { localStorage.setItem("sura:player:dimOnPause", String(dimOnPause)) } catch {}
+    }, [dimOnPause])
+    useEffect(() => {
+        try { localStorage.setItem("sura:player:autoSkipIntro", String(autoSkipIntro)) } catch {}
+    }, [autoSkipIntro])
+    useEffect(() => {
+        try { localStorage.setItem("sura:player:autoSkipRecap", String(autoSkipRecap)) } catch {}
+    }, [autoSkipRecap])
+    useEffect(() => {
+        try { localStorage.setItem("sura:player:autoSkipCredits", String(autoSkipCredits)) } catch {}
+    }, [autoSkipCredits])
+
+    useEffect(() => {
+        if (typeof sleepTimer !== "number") return
+        const timer = window.setTimeout(() => {
+            setIsPlaying(false)
+            setSleepTimer(null)
+        }, sleepTimer * 60_000)
+        return () => clearTimeout(timer)
+    }, [sleepTimer, setIsPlaying])
+
+    useEffect(() => {
+        if (!activeSegment || !isPlaying) return
+        const shouldSkip =
+            (activeSegment.type === "intro" && autoSkipIntro) ||
+            (activeSegment.type === "recap" && autoSkipRecap) ||
+            (activeSegment.type === "credits" && autoSkipCredits)
+        if (!shouldSkip) return
+        const segKey = `${selectedSource?.url ?? ""}:${activeSegment.type}:${Math.round(activeSegment.start)}`
+        if (autoSkippedKeyRef.current === segKey) return
+        autoSkippedKeyRef.current = segKey
+        if (videoRef.current) {
+            videoRef.current.currentTime = activeSegment.end
+            setCurrentTime(activeSegment.end)
+        }
+    }, [activeSegment, isPlaying, autoSkipIntro, autoSkipRecap, autoSkipCredits, selectedSource?.url, setCurrentTime])
+
+    const handleScreenshot = () => {
+        const video = videoRef.current
+        if (!video || video.videoWidth === 0 || video.videoHeight === 0) return
+        try {
+            const canvas = document.createElement("canvas")
+            canvas.width = video.videoWidth
+            canvas.height = video.videoHeight
+            const ctx = canvas.getContext("2d")
+            if (!ctx) return
+            ctx.drawImage(video, 0, 0, canvas.width, canvas.height)
+            const a = document.createElement("a")
+            const safeTitle = (media?.title || "suraweb").replace(/[^a-z0-9-_]+/gi, "_")
+            a.download = `${safeTitle}_${Math.floor(video.currentTime)}s.png`
+            a.href = canvas.toDataURL("image/png")
+            a.click()
+        } catch {
+            // Ignore cross-origin canvas taint
+        }
+    }
     const pendingResumeTimeRef = useRef<number | null>(null)
     const lastSavedTimeRef = useRef<number>(0)
     const resumedMediaKeyRef = useRef<string>("")
@@ -379,6 +468,7 @@ export function MediaPlayer() {
             <video
                 ref={videoRef}
                 className={`absolute inset-0 h-full w-full ${isFilled ? "object-cover" : "object-contain"}`}
+                style={brightness !== 100 ? { filter: `brightness(${brightness}%)` } : undefined}
                 onTimeUpdate={() => {
                     handleTimeUpdate()
                     syncBuffered()
@@ -422,7 +512,7 @@ export function MediaPlayer() {
                 </button>
             )}
 
-            {media && <PauseOverlay media={media} visible={!isPlaying && !isLoading && duration > 0} />}
+            {media && <PauseOverlay media={media} visible={dimOnPause && !isPlaying && !isLoading && duration > 0} />}
 
             {activeSegment && (
                 <button
@@ -502,6 +592,19 @@ export function MediaPlayer() {
                 hlsAudioTracks={hlsAudioTracks}
                 currentAudioTrack={currentAudioTrack}
                 onAudioTrackChange={handleAudioTrackChange}
+                brightness={brightness}
+                onBrightnessChange={setBrightness}
+                dimOnPause={dimOnPause}
+                onDimOnPauseChange={setDimOnPause}
+                autoSkipIntro={autoSkipIntro}
+                onAutoSkipIntroChange={setAutoSkipIntro}
+                autoSkipRecap={autoSkipRecap}
+                onAutoSkipRecapChange={setAutoSkipRecap}
+                autoSkipCredits={autoSkipCredits}
+                onAutoSkipCreditsChange={setAutoSkipCredits}
+                sleepTimer={sleepTimer}
+                onSleepTimerChange={setSleepTimer}
+                onScreenshot={handleScreenshot}
             />
 
             <EpisodeAutoplayOverlay

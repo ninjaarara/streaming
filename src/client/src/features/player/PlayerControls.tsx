@@ -58,6 +58,19 @@ interface PlayerControlsProps {
     }[]
     currentAudioTrack: number
     onAudioTrackChange: (trackIndex: number) => void
+    brightness: number
+    onBrightnessChange: (value: number) => void
+    dimOnPause: boolean
+    onDimOnPauseChange: (value: boolean) => void
+    autoSkipIntro: boolean
+    onAutoSkipIntroChange: (value: boolean) => void
+    autoSkipRecap: boolean
+    onAutoSkipRecapChange: (value: boolean) => void
+    autoSkipCredits: boolean
+    onAutoSkipCreditsChange: (value: boolean) => void
+    sleepTimer: number | "end" | null
+    onSleepTimerChange: (value: number | "end" | null) => void
+    onScreenshot: () => void
 }
 
 export function PlayerControls({
@@ -95,6 +108,19 @@ export function PlayerControls({
     hlsAudioTracks,
     currentAudioTrack,
     onAudioTrackChange,
+    brightness,
+    onBrightnessChange,
+    dimOnPause,
+    onDimOnPauseChange,
+    autoSkipIntro,
+    onAutoSkipIntroChange,
+    autoSkipRecap,
+    onAutoSkipRecapChange,
+    autoSkipCredits,
+    onAutoSkipCreditsChange,
+    sleepTimer,
+    onSleepTimerChange,
+    onScreenshot,
 }: PlayerControlsProps) {
     const { t } = useTranslation("player")
     const { media } = usePlayerState()
@@ -279,6 +305,23 @@ export function PlayerControls({
                                 hlsAudioTracks={hlsAudioTracks}
                                 currentAudioTrack={currentAudioTrack}
                                 onAudioTrackChange={onAudioTrackChange}
+                                isFilled={isFilled}
+                                onToggleVideoFit={onToggleVideoFit}
+                                isPiP={isPiP}
+                                onTogglePiP={onTogglePiP}
+                                brightness={brightness}
+                                onBrightnessChange={onBrightnessChange}
+                                dimOnPause={dimOnPause}
+                                onDimOnPauseChange={onDimOnPauseChange}
+                                autoSkipIntro={autoSkipIntro}
+                                onAutoSkipIntroChange={onAutoSkipIntroChange}
+                                autoSkipRecap={autoSkipRecap}
+                                onAutoSkipRecapChange={onAutoSkipRecapChange}
+                                autoSkipCredits={autoSkipCredits}
+                                onAutoSkipCreditsChange={onAutoSkipCreditsChange}
+                                sleepTimer={sleepTimer}
+                                onSleepTimerChange={onSleepTimerChange}
+                                onScreenshot={onScreenshot}
                             />
                         </div>
 

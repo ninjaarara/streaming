@@ -52,11 +52,44 @@
         "cancel": "Cancel"
     },
     "settings": {
+        "title": "Settings",
         "tabs": {
-            "source": "Source",
+            "source": "Server",
             "subtitles": "Subtitles",
-            "audio": "Audio"
+            "audio": "Audio",
+            "quality": "Quality",
+            "speed": "Speed"
         },
-        "noAudioTracks": "No audio tracks available"
+        "noAudioTracks": "No audio tracks available",
+        "dubs": "Dubbing",
+        "original": "Original",
+        "off": "Off",
+        "on": "On",
+        "auto": "Auto",
+        "playbackSettings": "Playback settings",
+        "playback": "Playback",
+        "playbackSpeed": "Playback speed",
+        "zoomToFill": "Zoom to fill",
+        "brightness": "Brightness",
+        "reset": "Reset",
+        "dimOnPause": "Dim and show title when paused",
+        "autoSkipIntro": "Auto-skip intro",
+        "autoSkipRecap": "Auto-skip recap",
+        "autoSkipCredits": "Auto-skip credits",
+        "sleepTimer": "Sleep timer",
+        "sleepOff": "Off",
+        "sleepMinutes": "{{count}} min",
+        "sleepEndOfVideo": "End of video",
+        "pip": "Picture in Picture",
+        "screenshot": "Screenshot",
+        "screenshotSaved": "Screenshot saved",
+        "keyboardShortcuts": "Keyboard shortcuts",
+        "timing": "Timing",
+        "findLanguage": "Find a language ({{count}})",
+        "shortcutPlayPause": "Play / Pause",
+        "shortcutSeek": "Seek ±10s",
+        "shortcutVolume": "Volume ±5%",
+        "shortcutMute": "Mute / Unmute",
+        "shortcutFullscreen": "Fullscreen"
     }
 }
