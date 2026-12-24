@@ -329,21 +329,29 @@ export function useHlsPlayer({
                         if (stallNudge) clearTimeout(stallNudge)
                     }
 
-                    let recovered = false
-                    let networkRecovered = false
+                    let mediaRecoveries = 0
+                    let networkRetries = 0
+                    let retryTimer: number | undefined
+                    let hasStartedPlaying = false
                     let needsReloadOnPlay = false
                     let parseErrors = 0
                     const onPlayResume = () => {
                         if (needsReloadOnPlay && hlsRef.current) {
                             needsReloadOnPlay = false
-                            networkRecovered = false
+                            networkRetries = 0
                             hlsRef.current.startLoad()
                         }
                     }
+                    const onPlayingStarted = () => {
+                        hasStartedPlaying = true
+                    }
                     videoEl.addEventListener("play", onPlayResume)
+                    videoEl.addEventListener("playing", onPlayingStarted)
                     const prevCleanup = cleanupVideoListenersRef.current
                     cleanupVideoListenersRef.current = () => {
                         videoEl.removeEventListener("play", onPlayResume)
+                        videoEl.removeEventListener("playing", onPlayingStarted)
+                        if (retryTimer) clearTimeout(retryTimer)
                         prevCleanup?.()
                     }
                     const fallbackToNextSource = (reason: string) => {
@@ -359,7 +367,8 @@ export function useHlsPlayer({
                     }
                     hls.on(HlsLib.Events.FRAG_BUFFERED, () => {
                         parseErrors = 0
-                        networkRecovered = false
+                        networkRetries = 0
+                        mediaRecoveries = 0
                         needsReloadOnPlay = false
                         if (cancelled || !Number.isFinite(videoEl.duration) || videoEl.duration <= 0) return
                         const now = videoEl.currentTime
@@ -374,9 +383,11 @@ export function useHlsPlayer({
                         setBufferedPct(Math.min(100, (maxEnd / videoEl.duration) * 100))
                     })
                     hls.on(HlsLib.Events.ERROR, (_, data) => {
+                        const isMidPlayback = hasStartedPlaying || videoEl.currentTime >= 3
                         if (data.details === HlsLib.ErrorDetails.FRAG_PARSING_ERROR) {
                             parseErrors += 1
-                            if (parseErrors >= 2) {
+                            // Only auto-failover on corrupt startup segments (before video actually plays)
+                            if (parseErrors >= 2 && !isMidPlayback) {
                                 fallbackToNextSource("HLS Fragment Parsing Error")
                                 return
                             }
@@ -387,17 +398,33 @@ export function useHlsPlayer({
                             needsReloadOnPlay = true
                             return
                         }
-                        if (data.type === HlsLib.ErrorTypes.NETWORK_ERROR && !networkRecovered && videoEl.currentTime > 1) {
-                            networkRecovered = true
-                            hls.startLoad()
+                        if (data.type === HlsLib.ErrorTypes.NETWORK_ERROR && isMidPlayback) {
+                            // Once playback has started on a working server (e.g. Server A 4K), recover in-place
+                            // with backoff instead of silently kicking the viewer to another server mid-movie.
+                            if (networkRetries < 3) {
+                                const delayMs = [1500, 3000, 5000][networkRetries] ?? 5000
+                                networkRetries += 1
+                                if (retryTimer) clearTimeout(retryTimer)
+                                retryTimer = window.setTimeout(() => {
+                                    if (!cancelled && hlsRef.current) {
+                                        hlsRef.current.startLoad()
+                                    }
+                                }, delayMs)
+                                return
+                            }
+                            needsReloadOnPlay = true
                             return
                         }
-                        if (data.type === HlsLib.ErrorTypes.MEDIA_ERROR && !recovered) {
-                            recovered = true
-                            hls.recoverMediaError()
-                            return
+                        if (data.type === HlsLib.ErrorTypes.MEDIA_ERROR) {
+                            if (mediaRecoveries < 2 || isMidPlayback) {
+                                mediaRecoveries += 1
+                                hls.recoverMediaError()
+                                return
+                            }
                         }
-                        fallbackToNextSource(`HLS Fatal Error: ${data.type}`)
+                        if (!isMidPlayback) {
+                            fallbackToNextSource(`HLS Fatal Error: ${data.type}`)
+                        }
                     })
                 } else if (videoEl.canPlayType("application/vnd.apple.mpegurl")) {
                     const fallback = formatSourceQualityFallback(source.quality)

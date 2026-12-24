@@ -170,12 +170,13 @@ export function registerStreamingRoutes(app: FastifyInstance) {
                 return reply.code(400).send({ error: "Invalid title" })
             }
             try {
-                const result = await qualityCache.get(`quality:4k:${type}:${id}`, async () => {
+                const result = await qualityCache.get(`quality:4k:v2:${type}:${id}`, async () => {
                     const res = await fetch(`${engineBase}/api/stream/${type}/${id}`, {
                         signal: AbortSignal.timeout(14_000),
                     })
                     if (!res.ok) throw new Error(`Engine HTTP ${res.status}`)
                     const data = (await res.json()) as {
+                        sources_status?: string
                         streams?: Array<{ quality?: string | null; qualities?: Array<string | { label?: string; resolution?: string }> }>
                     }
                     const has4k = (data.streams ?? []).some((s) => {
@@ -187,13 +188,19 @@ export function registerStreamingRoutes(app: FastifyInstance) {
                             .map(String)
                         return labels.some((l) => l.includes("2160") || l.includes("3840") || /\b4k\b/i.test(l))
                     })
+                    if (!has4k && data.sources_status === "collecting") {
+                        const pendingErr = new Error("COLLECTING") as Error & { pending?: boolean }
+                        pendingErr.pending = true
+                        throw pendingErr
+                    }
                     return { has4k }
                 })
                 reply.header("Cache-Control", "private, max-age=600")
                 return result
-            } catch {
+            } catch (err) {
                 reply.header("Cache-Control", "no-store")
-                return { has4k: false }
+                const pending = Boolean((err as { pending?: boolean } | null)?.pending)
+                return pending ? { has4k: false, pending: true } : { has4k: false }
             }
         }
     )

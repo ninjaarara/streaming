@@ -5,6 +5,7 @@ import type { PlayerState } from "../types/player.types"
 import type { UnifiedMedia } from "../types/media.types"
 import type { NormalizedSource, NormalizedSubtitle, NormalizedAudioTrack } from "../types/source.types"
 import { isLk21SubIndoSource, qualityScore } from "../utils/playback"
+import { remember4kTitle } from "@/lib/quality-badge"
 import { chooseSubtitle } from "../utils/subtitle-selection"
 
 type PlaybackState = UnifiedMedia["playback"]
@@ -63,12 +64,18 @@ export function MediaWatchProvider({ children }: { children: React.ReactNode }) 
         userSelectedSource.current = false
         setManual(false)
         setSubtitleOffsetState(0)
+        if (media?.playback.sources.some((s) => qualityScore(s.quality) >= 2160)) {
+            remember4kTitle(media.type, media.id)
+        }
         setState((prev) => ({ ...prev, media, duration: 0, isLoading: !!media }))
     }, [])
 
     const mergePlayback = useCallback((incoming: PlaybackState) => {
         setState((prev) => {
             if (!prev.media) return prev
+            if (incoming.sources.some((s) => qualityScore(s.quality) >= 2160)) {
+                remember4kTitle(prev.media.type, prev.media.id)
+            }
             const currentSelected = prev.media.playback.selectedSource
 
             // Rust Streaming API mints a fresh signed /media?token=... URL on every poll,

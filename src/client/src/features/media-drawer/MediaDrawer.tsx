@@ -72,16 +72,26 @@ function MediaDetailsContent({ payload, inDrawer = false }: { payload: MediaDraw
         setIs4k(known)
         if (known || payload.type !== "movie") return
         const controller = new AbortController()
-        fetch(`/api/v1/quality/movie/${payload.id}`, { signal: controller.signal })
-            .then((r) => (r.ok ? r.json() : null))
-            .then((res: { has4k?: boolean } | null) => {
-                if (res?.has4k) {
-                    remember4kTitle("movie", payload.id)
-                    setIs4k(true)
-                }
-            })
-            .catch(() => undefined)
-        return () => controller.abort()
+        let retryTimer: number | undefined
+        const probe = (allowRetry: boolean) => {
+            fetch(`/api/v1/quality/movie/${payload.id}`, { signal: controller.signal })
+                .then((r) => (r.ok ? r.json() : null))
+                .then((res: { has4k?: boolean; pending?: boolean } | null) => {
+                    if (controller.signal.aborted) return
+                    if (res?.has4k) {
+                        remember4kTitle("movie", payload.id)
+                        setIs4k(true)
+                    } else if (res?.pending && allowRetry) {
+                        retryTimer = window.setTimeout(() => probe(false), 6000)
+                    }
+                })
+                .catch(() => undefined)
+        }
+        probe(true)
+        return () => {
+            if (retryTimer) clearTimeout(retryTimer)
+            controller.abort()
+        }
     }, [payload.type, payload.id])
     const notReleased = isNotYetReleased(data?.releaseDate)
 
