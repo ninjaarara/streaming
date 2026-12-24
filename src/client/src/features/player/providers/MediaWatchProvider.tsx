@@ -7,6 +7,35 @@ import type { NormalizedSource, NormalizedSubtitle, NormalizedAudioTrack } from 
 import { isLk21SubIndoSource, qualityScore } from "../utils/playback"
 import { rememberTitleQuality } from "@/lib/quality-badge"
 import { chooseSubtitle } from "../utils/subtitle-selection"
+import { parseVTT } from "../utils/subtitle"
+type SubtitleCueList = ReturnType<typeof parseVTT>
+
+export interface SubtitleStyleSettings {
+    fontSize: "sm" | "md" | "lg" | "xl"
+    color: string
+    bgOpacity: number
+}
+
+const DEFAULT_SUBTITLE_STYLE: SubtitleStyleSettings = {
+    fontSize: "md",
+    color: "#ffffff",
+    bgOpacity: 40,
+}
+
+function loadSubtitleStyle(): SubtitleStyleSettings {
+    try {
+        const raw = localStorage.getItem("sura:player:subtitleStyle")
+        if (!raw) return DEFAULT_SUBTITLE_STYLE
+        const parsed = JSON.parse(raw)
+        return {
+            fontSize: ["sm", "md", "lg", "xl"].includes(parsed?.fontSize) ? parsed.fontSize : "md",
+            color: typeof parsed?.color === "string" ? parsed.color : "#ffffff",
+            bgOpacity: typeof parsed?.bgOpacity === "number" ? parsed.bgOpacity : 40,
+        }
+    } catch {
+        return DEFAULT_SUBTITLE_STYLE
+    }
+}
 
 type PlaybackState = UnifiedMedia["playback"]
 
@@ -29,6 +58,12 @@ interface MediaWatchContextType {
     selectAudioTrack: (track: NormalizedAudioTrack) => void
     subtitleOffset: number
     setSubtitleOffset: (offset: number) => void
+    subtitleSpeed: number
+    setSubtitleSpeed: (speed: number) => void
+    subtitleStyle: SubtitleStyleSettings
+    setSubtitleStyle: (style: SubtitleStyleSettings) => void
+    uploadedCues: SubtitleCueList | null
+    uploadSubtitleFile: (file: File) => Promise<void>
 }
 
 const MediaWatchContext = createContext<MediaWatchContextType | null>(null)
@@ -46,7 +81,18 @@ export function MediaWatchProvider({ children }: { children: React.ReactNode }) 
     })
 
     const [subtitleOffset, setSubtitleOffsetState] = useState(0)
+    const [subtitleSpeed, setSubtitleSpeed] = useState(1)
+    const [subtitleStyle, setSubtitleStyleState] = useState<SubtitleStyleSettings>(loadSubtitleStyle)
+    const [uploadedCues, setUploadedCues] = useState<SubtitleCueList | null>(null)
     const subtitleOffsets = useRef(new Map<string, number>())
+    const setSubtitleStyle = useCallback((next: SubtitleStyleSettings) => {
+        setSubtitleStyleState(next)
+        try {
+            localStorage.setItem("sura:player:subtitleStyle", JSON.stringify(next))
+        } catch {
+            /* ignore storage errors */
+        }
+    }, [])
     const [manual, setManual] = useState(false)
     const explicitlyOff = useRef(false)
     const userSelectedSource = useRef(false)
@@ -64,6 +110,8 @@ export function MediaWatchProvider({ children }: { children: React.ReactNode }) 
         userSelectedSource.current = false
         setManual(false)
         setSubtitleOffsetState(0)
+        setSubtitleSpeed(1)
+        setUploadedCues(null)
         if (media?.playback.sources.length) {
             if (media.playback.sources.some((s) => qualityScore(s.quality) >= 2160)) {
                 rememberTitleQuality(media.type, media.id, "4K")
@@ -235,6 +283,9 @@ export function MediaWatchProvider({ children }: { children: React.ReactNode }) 
 
     const selectSubtitle = useCallback((subtitle?: NormalizedSubtitle) => {
         explicitlyOff.current = !subtitle
+        if (!subtitle?.url.startsWith("uploaded:")) {
+            setUploadedCues(null)
+        }
         setManual(true)
         setState((prev) => {
             if (!prev.media) return prev
@@ -267,6 +318,37 @@ export function MediaWatchProvider({ children }: { children: React.ReactNode }) 
         })
     }, [])
 
+    const uploadSubtitleFile = useCallback(async (file: File) => {
+        const text = await file.text()
+        const normalized = text.replace(/\r\n/g, "\n").replace(/\r/g, "\n")
+        const vtt = normalized.trimStart().startsWith("WEBVTT")
+            ? normalized
+            : "WEBVTT\n\n" + normalized.replace(/(\d{2}:\d{2}:\d{2}),(\d{3})/g, "$1.$2")
+        const cues = parseVTT(vtt)
+        const uploaded: NormalizedSubtitle = {
+            url: `uploaded:${Date.now()}:${file.name}`,
+            language: "und",
+            label: file.name.replace(/\.(srt|vtt)$/i, ""),
+            format: "vtt",
+        }
+        setUploadedCues(cues)
+        explicitlyOff.current = false
+        setManual(true)
+        setState((prev) => {
+            if (!prev.media) return prev
+            return {
+                ...prev,
+                media: {
+                    ...prev.media,
+                    playback: {
+                        ...prev.media.playback,
+                        selectedSubtitle: uploaded,
+                    },
+                },
+            }
+        })
+    }, [])
+
     const value = useMemo(
         () => ({
             state,
@@ -286,8 +368,14 @@ export function MediaWatchProvider({ children }: { children: React.ReactNode }) 
             selectAudioTrack,
             subtitleOffset,
             setSubtitleOffset,
+            subtitleSpeed,
+            setSubtitleSpeed,
+            subtitleStyle,
+            setSubtitleStyle,
+            uploadedCues,
+            uploadSubtitleFile,
         }),
-        [state, setMedia, mergePlayback, setIsPlaying, setIsLoading, setError, setCurrentTime, setDuration, setVolume, setIsMuted, setAutoplayEnabled, selectSource, selectSubtitle, verified, selectAudioTrack, subtitleOffset, setSubtitleOffset]
+        [state, setMedia, mergePlayback, setIsPlaying, setIsLoading, setError, setCurrentTime, setDuration, setVolume, setIsMuted, setAutoplayEnabled, selectSource, selectSubtitle, verified, selectAudioTrack, subtitleOffset, setSubtitleOffset, subtitleSpeed, subtitleStyle, setSubtitleStyle, uploadedCues, uploadSubtitleFile]
     )
 
     return <MediaWatchContext.Provider value={value}>{children}</MediaWatchContext.Provider>

@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react"
+import { useMemo, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
 import {
     Camera,
@@ -8,6 +8,7 @@ import {
     ChevronRight,
     Clock,
     Expand,
+    Globe,
     Keyboard,
     Monitor,
     PictureInPicture2,
@@ -20,17 +21,29 @@ import {
 } from "lucide-react"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { Button } from "@/components/ui/button"
-import { ScrollArea } from "@/components/ui/scroll-area"
 import { Badge } from "@/components/ui/badge"
 import { Slider } from "@/components/ui/slider"
 import { useMediaWatchContext } from "./providers/MediaWatchProvider"
 import { useSubtitles } from "./hooks/useSubtitles"
 import { useAudioTracks } from "./hooks/useAudioTracks"
+import type { NormalizedSubtitle } from "./types/source.types"
 import { normalizeQuality } from "@/lib/strings.utils.ts"
 import { getPreferredSource, isDubbedSource, isLk21SubIndoSource, isOriginalSource, qualityScore } from "./utils/playback"
+import { languageKey } from "./utils/subtitle-selection"
 import { formatTime } from "./utils/time"
 
-type SettingsView = "main" | "quality" | "subtitles" | "audio" | "server" | "playback" | "sleep" | "shortcuts"
+type SettingsView =
+    | "main"
+    | "quality"
+    | "subtitles"
+    | "subtitle-lang"
+    | "subtitle-style"
+    | "subtitle-speed"
+    | "audio"
+    | "server"
+    | "playback"
+    | "sleep"
+    | "shortcuts"
 
 interface PlayerSettingsProps {
     ref: React.RefObject<HTMLDivElement | null>
@@ -75,6 +88,108 @@ interface PlayerSettingsProps {
     onScreenshot: () => void
 }
 
+const LANG_TO_COUNTRY: Record<string, string> = {
+    id: "id",
+    ind: "id",
+    en: "gb",
+    eng: "gb",
+    ar: "sa",
+    ara: "sa",
+    bg: "bg",
+    bul: "bg",
+    bn: "bd",
+    cs: "cz",
+    ces: "cz",
+    da: "dk",
+    dan: "dk",
+    de: "de",
+    deu: "de",
+    el: "gr",
+    ell: "gr",
+    es: "es",
+    spa: "es",
+    et: "ee",
+    fa: "ir",
+    fi: "fi",
+    fr: "fr",
+    fra: "fr",
+    he: "il",
+    hi: "in",
+    hr: "hr",
+    hu: "hu",
+    is: "is",
+    it: "it",
+    ita: "it",
+    ja: "jp",
+    jpn: "jp",
+    ko: "kr",
+    kor: "kr",
+    lt: "lt",
+    lv: "lv",
+    mk: "mk",
+    ml: "in",
+    ms: "my",
+    nl: "nl",
+    no: "no",
+    nb: "no",
+    pl: "pl",
+    pt: "pt",
+    "pt-br": "br",
+    ro: "ro",
+    ru: "ru",
+    rus: "ru",
+    sk: "sk",
+    sl: "si",
+    sq: "al",
+    sr: "rs",
+    sv: "se",
+    ta: "in",
+    te: "in",
+    th: "th",
+    tl: "ph",
+    fil: "ph",
+    tr: "tr",
+    uk: "ua",
+    ur: "pk",
+    vi: "vn",
+    zh: "cn",
+    "zh-tw": "tw",
+    "zh-hk": "hk",
+}
+
+const SUBTITLE_SPEED_PRESETS = [
+    { value: 1, labelId: "Normal", labelEn: "Normal" },
+    { value: 23.976 / 25, labelId: "Subtitle dimulai terlalu awal · 25 → 23.976 fps", labelEn: "Starts too early · 25 → 23.976 fps" },
+    { value: 25 / 23.976, labelId: "Subtitle terlambat · 23.976 → 25 fps", labelEn: "Runs too late · 23.976 → 25 fps" },
+    { value: 23.976 / 29.97, labelId: "Subtitle berjalan terlalu cepat · 29.97 → 23.976 fps", labelEn: "Runs too fast · 29.97 → 23.976 fps" },
+    { value: 29.97 / 23.976, labelId: "Subtitle terlambat · 23.976 → 29.97 fps", labelEn: "Runs too late · 23.976 → 29.97 fps" },
+    { value: 25 / 29.97, labelId: "Subtitle dimulai terlalu cepat · 29.97 → 25 fps", labelEn: "Starts too fast · 29.97 → 25 fps" },
+    { value: 29.97 / 25, labelId: "Subtitle terlambat · 25 → 29.97 fps", labelEn: "Runs too late · 25 → 29.97 fps" },
+    { value: 23.976 / 24, labelId: "Sedikit terlalu awal · 24 → 23.976 fps", labelEn: "Slightly too early · 24 → 23.976 fps" },
+    { value: 24 / 23.976, labelId: "Sedikit terlambat · 23.976 → 24 fps", labelEn: "Slightly too late · 23.976 → 24 fps" },
+]
+
+function CountryFlag({ code }: { code?: string }) {
+    const normalized = (code || "").toLowerCase()
+    const country = LANG_TO_COUNTRY[normalized] || LANG_TO_COUNTRY[normalized.split("-")[0]]
+    if (!country) {
+        return (
+            <span className="flex h-4 w-6 shrink-0 items-center justify-center rounded-[3px] bg-white/10 text-white/70">
+                <Globe className="size-3" />
+            </span>
+        )
+    }
+    return (
+        <img
+            src={`https://flagcdn.com/w40/${country}.webp`}
+            alt={country.toUpperCase()}
+            loading="lazy"
+            decoding="async"
+            className="h-4 w-6 shrink-0 rounded-[3px] object-cover shadow-xs ring-1 ring-white/10"
+        />
+    )
+}
+
 function ToggleSwitch({ checked, onChange, label }: { checked: boolean; onChange: (v: boolean) => void; label: string }) {
     return (
         <button
@@ -99,6 +214,9 @@ function ToggleSwitch({ checked, onChange, label }: { checked: boolean; onChange
         </button>
     )
 }
+
+const SCROLL_CLASS =
+    "min-h-0 flex-1 overflow-y-auto overscroll-contain [scrollbar-width:thin] [scrollbar-color:rgba(255,255,255,0.25)_transparent]"
 
 export function PlayerSettings({
     ref,
@@ -128,14 +246,26 @@ export function PlayerSettings({
     onSleepTimerChange,
     onScreenshot,
 }: PlayerSettingsProps) {
-    const { t } = useTranslation("player")
-    const { state, selectSource, subtitleOffset, setSubtitleOffset } = useMediaWatchContext()
+    const { t, i18n } = useTranslation("player")
+    const {
+        state,
+        selectSource,
+        subtitleOffset,
+        setSubtitleOffset,
+        subtitleSpeed,
+        setSubtitleSpeed,
+        subtitleStyle,
+        setSubtitleStyle,
+        uploadSubtitleFile,
+    } = useMediaWatchContext()
     const { subtitles, selectedSubtitle, selectSubtitle, subtitleEndTimes, burnedIn, checking, ready, corrections, aligned, requestLanguages, generating, failed } = useSubtitles()
     const { audioTracks, selectedAudioTrack, selectAudioTrack } = useAudioTracks()
 
     const [open, setOpen] = useState(false)
     const [view, setView] = useState<SettingsView>("main")
+    const [activeSubLangKey, setActiveSubLangKey] = useState<string>("")
     const [subSearch, setSubSearch] = useState("")
+    const fileInputRef = useRef<HTMLInputElement>(null)
 
     const sources = useMemo(() => {
         return state.media?.playback.sources ? [...state.media.playback.sources] : []
@@ -265,6 +395,74 @@ export function PlayerSettings({
         })
     }, [sources, originalLanguage, selectedSource])
 
+    const localizedLanguageName = useMemo(() => {
+        let displayNames: Intl.DisplayNames | null = null
+        try {
+            displayNames = new Intl.DisplayNames([i18n.language || "en"], { type: "language" })
+        } catch {
+            displayNames = null
+        }
+        return (code: string, fallbackLabel: string) => {
+            const clean = (code || "").toLowerCase().trim()
+            if (displayNames && clean && clean !== "und") {
+                try {
+                    const name = displayNames.of(clean)
+                    if (name) return name.charAt(0).toUpperCase() + name.slice(1)
+                } catch {
+                    /* fall back to label */
+                }
+            }
+            return fallbackLabel.split(" - ")[0]?.trim() || fallbackLabel || code
+        }
+    }, [i18n.language])
+
+    const subtitleGroups = useMemo(() => {
+        const groups = new Map<string, { key: string; code: string; name: string; tracks: NormalizedSubtitle[] }>()
+        for (const sub of subtitles) {
+            const key = languageKey(sub) || sub.language?.toLowerCase() || "und"
+            const existing = groups.get(key)
+            if (existing) {
+                existing.tracks.push(sub)
+            } else {
+                groups.set(key, {
+                    key,
+                    code: sub.language || key,
+                    name: localizedLanguageName(sub.language || key, sub.label),
+                    tracks: [sub],
+                })
+            }
+        }
+        const preferredOrder = (key: string) => {
+            const uiLang = (i18n.language || "en").toLowerCase().split("-")[0]
+            if (key === uiLang) return 0
+            if (key === "id") return 1
+            if (key === "en") return 2
+            return 3
+        }
+        return [...groups.values()].sort((a, b) => {
+            const pa = preferredOrder(a.key)
+            const pb = preferredOrder(b.key)
+            if (pa !== pb) return pa - pb
+            return a.name.localeCompare(b.name)
+        })
+    }, [subtitles, localizedLanguageName, i18n.language])
+
+    const filteredSubtitleGroups = useMemo(() => {
+        const q = subSearch.trim().toLowerCase()
+        if (!q) return subtitleGroups
+        return subtitleGroups.filter(
+            (g) =>
+                g.name.toLowerCase().includes(q) ||
+                g.key.toLowerCase().includes(q) ||
+                g.tracks.some((tr) => tr.label.toLowerCase().includes(q))
+        )
+    }, [subtitleGroups, subSearch])
+
+    const activeLangGroup = useMemo(
+        () => subtitleGroups.find((g) => g.key === activeSubLangKey),
+        [subtitleGroups, activeSubLangKey]
+    )
+
     const activeQualitySummary = useMemo(() => {
         if (currentQuality === -1) {
             const autoWord = t("settings.auto", { defaultValue: "Auto" })
@@ -275,8 +473,10 @@ export function PlayerSettings({
 
     const activeSubtitleSummary = useMemo(() => {
         if (!selectedSubtitle) return t("selectors.subtitlesOff", { defaultValue: "Off" })
-        return selectedSubtitle.label || selectedSubtitle.language || "On"
-    }, [selectedSubtitle, t])
+        if (selectedSubtitle.url.startsWith("uploaded:")) return selectedSubtitle.label
+        const key = languageKey(selectedSubtitle)
+        return localizedLanguageName(selectedSubtitle.language || key, selectedSubtitle.label)
+    }, [selectedSubtitle, t, localizedLanguageName])
 
     const activeAudioSummary = useMemo(() => {
         if (hlsAudioTracks.length > 0 && currentAudioTrack >= 0) {
@@ -296,16 +496,13 @@ export function PlayerSettings({
         return active ? `${active.serverName} · ${active.role}` : "Server A"
     }, [categorizedServers])
 
-    const filteredSubtitles = useMemo(() => {
-        const q = subSearch.trim().toLowerCase()
-        if (!q) return subtitles
-        return subtitles.filter((s) => `${s.label} ${s.language ?? ""}`.toLowerCase().includes(q))
-    }, [subtitles, subSearch])
-
     const viewTitle: Record<SettingsView, string> = {
         main: t("settings.title", { defaultValue: "Settings" }),
         quality: t("settings.tabs.quality", { defaultValue: "Quality" }),
         subtitles: t("settings.tabs.subtitles", { defaultValue: "Subtitles" }),
+        "subtitle-lang": activeLangGroup?.name || t("settings.tabs.subtitles", { defaultValue: "Subtitles" }),
+        "subtitle-style": t("settings.subtitleStyleTitle", { defaultValue: "Subtitle Style" }),
+        "subtitle-speed": t("settings.subtitleSpeedTitle", { defaultValue: "Subtitle Speed" }),
         audio: t("settings.tabs.audio", { defaultValue: "Audio" }),
         server: t("settings.tabs.source", { defaultValue: "Server" }),
         playback: t("settings.playback", { defaultValue: "Playback" }),
@@ -313,11 +510,20 @@ export function PlayerSettings({
         shortcuts: t("settings.keyboardShortcuts", { defaultValue: "Keyboard shortcuts" }),
     }
 
+    const goBack = () => {
+        if (view === "subtitle-lang" || view === "subtitle-style" || view === "subtitle-speed") {
+            setView("subtitles")
+        } else {
+            setView("main")
+        }
+    }
+
     const handleOpenChange = (nextOpen: boolean) => {
         setOpen(nextOpen)
         if (!nextOpen) {
             setView("main")
             setSubSearch("")
+            setActiveSubLangKey("")
         }
     }
 
@@ -326,12 +532,21 @@ export function PlayerSettings({
         setView("subtitles")
     }
 
+    const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+        const file = e.target.files?.[0]
+        e.target.value = ""
+        if (!file) return
+        await uploadSubtitleFile(file)
+    }
+
     const sleepTimerLabel =
         sleepTimer === null
             ? null
             : sleepTimer === "end"
               ? t("settings.sleepEndOfVideo", { defaultValue: "End of video" })
               : t("settings.sleepMinutes", { count: sleepTimer, defaultValue: `${sleepTimer} min` })
+
+    const isIndonesian = (i18n.language || "").toLowerCase().startsWith("id")
 
     return (
         <Popover open={open} onOpenChange={handleOpenChange}>
@@ -344,16 +559,18 @@ export function PlayerSettings({
                 ref={ref}
                 align="end"
                 sideOffset={10}
-                className="z-50 w-[min(350px,calc(100vw-1.5rem))] overflow-hidden rounded-2xl border border-white/12 bg-[#162136]/95 p-0 text-white shadow-2xl backdrop-blur-xl"
+                className="z-50 flex max-h-[min(520px,calc(100dvh-5.5rem))] w-[min(350px,calc(100vw-1.5rem))] flex-col overflow-hidden rounded-2xl border border-white/12 bg-[#162136]/95 p-0 text-white shadow-2xl backdrop-blur-xl"
             >
-                {/* Header */}
-                <div className="flex items-center justify-between px-4 pt-3.5 pb-2.5">
+                <input ref={fileInputRef} type="file" accept=".srt,.vtt" className="hidden" onChange={handleFileUpload} />
+
+                {/* Fixed Header */}
+                <div className="flex shrink-0 items-center justify-between px-4 pt-3.5 pb-2.5">
                     <div className="flex min-w-0 items-center gap-1.5">
                         {view !== "main" && (
                             <button
                                 type="button"
-                                onClick={() => setView("main")}
-                                className="-ml-1.5 flex size-7 items-center justify-center rounded-full text-white/80 transition-colors hover:bg-white/10 hover:text-white"
+                                onClick={goBack}
+                                className="-ml-1.5 flex size-7 shrink-0 items-center justify-center rounded-full text-white/80 transition-colors hover:bg-white/10 hover:text-white"
                                 aria-label="Back"
                             >
                                 <ChevronLeft className="size-5" />
@@ -364,7 +581,7 @@ export function PlayerSettings({
                     <button
                         type="button"
                         onClick={() => handleOpenChange(false)}
-                        className="flex size-7 items-center justify-center rounded-full text-white/75 transition-colors hover:bg-white/10 hover:text-white"
+                        className="flex size-7 shrink-0 items-center justify-center rounded-full text-white/75 transition-colors hover:bg-white/10 hover:text-white"
                         aria-label="Close"
                     >
                         <X className="size-4.5" />
@@ -373,7 +590,7 @@ export function PlayerSettings({
 
                 {/* MAIN MENU */}
                 {view === "main" && (
-                    <div className="px-3.5 pb-3.5">
+                    <div className={`${SCROLL_CLASS} px-3.5 pb-3.5`}>
                         {/* 2x2 Quick Tiles */}
                         <div className="mb-2.5 grid grid-cols-2 gap-2">
                             <button
@@ -497,212 +714,206 @@ export function PlayerSettings({
 
                 {/* QUALITY SUB-VIEW */}
                 {view === "quality" && (
-                    <ScrollArea className="max-h-72 px-3 pb-3">
-                        <div className="space-y-1">
+                    <div className={`${SCROLL_CLASS} space-y-1 px-3 pb-3`}>
+                        <button
+                            type="button"
+                            onClick={() => onQualityChange(-1)}
+                            className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-sm font-semibold transition-colors ${
+                                currentQuality === -1 ? "bg-white/15 text-white" : "text-white/80 hover:bg-white/10"
+                            }`}
+                        >
+                            <span className="flex size-4 shrink-0 items-center justify-center">
+                                {currentQuality === -1 && <Check className="size-4 text-sky-400" />}
+                            </span>
+                            <span>
+                                {autoQualityLabel
+                                    ? `${t("settings.auto", { defaultValue: "Auto" })} (${autoQualityLabel})`
+                                    : t("settings.auto", { defaultValue: "Auto" })}
+                            </span>
+                        </button>
+                        {qualities.map((quality) => (
                             <button
+                                key={quality.index}
                                 type="button"
-                                onClick={() => onQualityChange(-1)}
+                                onClick={() => onQualityChange(quality.index)}
                                 className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-sm font-semibold transition-colors ${
-                                    currentQuality === -1 ? "bg-white/15 text-white" : "text-white/80 hover:bg-white/10"
+                                    currentQuality === quality.index ? "bg-white/15 text-white" : "text-white/80 hover:bg-white/10"
                                 }`}
                             >
                                 <span className="flex size-4 shrink-0 items-center justify-center">
-                                    {currentQuality === -1 && <Check className="size-4 text-sky-400" />}
+                                    {currentQuality === quality.index && <Check className="size-4 text-sky-400" />}
                                 </span>
-                                <span>
-                                    {autoQualityLabel
-                                        ? `${t("settings.auto", { defaultValue: "Auto" })} (${autoQualityLabel})`
-                                        : t("settings.auto", { defaultValue: "Auto" })}
-                                </span>
+                                <span>{quality.label}</span>
                             </button>
-                            {qualities.map((quality) => (
-                                <button
-                                    key={quality.index}
-                                    type="button"
-                                    onClick={() => onQualityChange(quality.index)}
-                                    className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-sm font-semibold transition-colors ${
-                                        currentQuality === quality.index ? "bg-white/15 text-white" : "text-white/80 hover:bg-white/10"
-                                    }`}
-                                >
-                                    <span className="flex size-4 shrink-0 items-center justify-center">
-                                        {currentQuality === quality.index && <Check className="size-4 text-sky-400" />}
-                                    </span>
-                                    <span>{quality.label}</span>
-                                </button>
-                            ))}
-                        </div>
-                    </ScrollArea>
+                        ))}
+                    </div>
                 )}
 
                 {/* SERVER SUB-VIEW */}
                 {view === "server" && (
-                    <ScrollArea className="max-h-80 px-3 pb-3">
-                        <div className="space-y-1">
-                            {categorizedServers.map(({ source, serverName, role, badgeLabel, is4k, isActive }, idx) => (
-                                <button
-                                    key={`${source.provider.id}-${idx}`}
-                                    type="button"
-                                    onClick={() => selectSource(source)}
-                                    className={`flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2.5 text-left transition-colors ${
-                                        isActive ? "bg-white/15 text-white" : "text-white/80 hover:bg-white/10"
+                    <div className={`${SCROLL_CLASS} space-y-1 px-3 pb-3`}>
+                        {categorizedServers.map(({ source, serverName, role, badgeLabel, is4k, isActive }, idx) => (
+                            <button
+                                key={`${source.provider.id}-${idx}`}
+                                type="button"
+                                onClick={() => selectSource(source)}
+                                className={`flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2.5 text-left transition-colors ${
+                                    isActive ? "bg-white/15 text-white" : "text-white/80 hover:bg-white/10"
+                                }`}
+                            >
+                                <div className="flex min-w-0 items-center gap-2.5">
+                                    <span className="flex size-4 shrink-0 items-center justify-center">
+                                        {isActive && <Check className="size-4 text-sky-400" />}
+                                    </span>
+                                    <span className="truncate text-sm font-semibold">
+                                        {serverName}
+                                        <span className="mx-1.5 text-white/40">·</span>
+                                        <span className={isActive ? "text-white" : "text-white/85"}>{role}</span>
+                                    </span>
+                                </div>
+                                <Badge
+                                    variant="outline"
+                                    className={`shrink-0 py-0 text-[10px] ${
+                                        is4k
+                                            ? "border-sky-400/50 bg-sky-400/20 text-sky-300"
+                                            : "border-white/20 bg-white/5 text-white/75"
                                     }`}
                                 >
-                                    <div className="flex min-w-0 items-center gap-2.5">
-                                        <span className="flex size-4 shrink-0 items-center justify-center">
-                                            {isActive && <Check className="size-4 text-sky-400" />}
-                                        </span>
-                                        <span className="truncate text-sm font-semibold">
-                                            {serverName}
-                                            <span className="mx-1.5 text-white/40">·</span>
-                                            <span className={isActive ? "text-white" : "text-white/85"}>{role}</span>
-                                        </span>
-                                    </div>
-                                    <Badge
-                                        variant="outline"
-                                        className={`shrink-0 py-0 text-[10px] ${
-                                            is4k
-                                                ? "border-sky-400/50 bg-sky-400/20 text-sky-300"
-                                                : "border-white/20 bg-white/5 text-white/75"
-                                        }`}
-                                    >
-                                        {badgeLabel}
-                                    </Badge>
-                                </button>
-                            ))}
-                        </div>
-                    </ScrollArea>
+                                    {badgeLabel}
+                                </Badge>
+                            </button>
+                        ))}
+                    </div>
                 )}
 
                 {/* AUDIO SUB-VIEW */}
                 {view === "audio" && (
-                    <ScrollArea className="max-h-72 px-3 pb-3">
-                        <div className="space-y-3">
-                            {hlsAudioTracks.length > 0 && (
-                                <div className="space-y-1">
-                                    {hlsAudioTracks.map((track) => (
-                                        <button
-                                            key={track.index}
-                                            type="button"
-                                            onClick={() => onAudioTrackChange(track.index)}
-                                            className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-sm font-semibold transition-colors ${
-                                                currentAudioTrack === track.index ? "bg-white/15 text-white" : "text-white/80 hover:bg-white/10"
-                                            }`}
-                                        >
-                                            <span className="flex size-4 shrink-0 items-center justify-center">
-                                                {currentAudioTrack === track.index && <Check className="size-4 text-sky-400" />}
-                                            </span>
-                                            <span>{track.label}</span>
-                                        </button>
-                                    ))}
-                                </div>
-                            )}
+                    <div className={`${SCROLL_CLASS} space-y-3 px-3 pb-3`}>
+                        {hlsAudioTracks.length > 0 && (
+                            <div className="space-y-1">
+                                {hlsAudioTracks.map((track) => (
+                                    <button
+                                        key={track.index}
+                                        type="button"
+                                        onClick={() => onAudioTrackChange(track.index)}
+                                        className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-sm font-semibold transition-colors ${
+                                            currentAudioTrack === track.index ? "bg-white/15 text-white" : "text-white/80 hover:bg-white/10"
+                                        }`}
+                                    >
+                                        <span className="flex size-4 shrink-0 items-center justify-center">
+                                            {currentAudioTrack === track.index && <Check className="size-4 text-sky-400" />}
+                                        </span>
+                                        <span>{track.label}</span>
+                                    </button>
+                                ))}
+                            </div>
+                        )}
 
-                            {dubbedSources.length > 0 && (
-                                <div className="space-y-1">
-                                    <p className="px-2 pb-1 text-xs font-semibold text-white/50">
-                                        {t("settings.dubs", { defaultValue: "Dubbing" })}
-                                    </p>
-                                    {preferredOriginalSource && (
+                        {dubbedSources.length > 0 && (
+                            <div className="space-y-1">
+                                <p className="px-2 pb-1 text-xs font-semibold text-white/50">
+                                    {t("settings.dubs", { defaultValue: "Dubbing" })}
+                                </p>
+                                {preferredOriginalSource && (
+                                    <button
+                                        type="button"
+                                        onClick={() => selectSource(preferredOriginalSource)}
+                                        className={`flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-left text-sm font-semibold transition-colors ${
+                                            selectedSource && isOriginalSource(selectedSource, originalLanguage)
+                                                ? "bg-white/15 text-white"
+                                                : "text-white/80 hover:bg-white/10"
+                                        }`}
+                                    >
+                                        <span className="flex items-center gap-2.5">
+                                            <span className="flex size-4 shrink-0 items-center justify-center">
+                                                {selectedSource && isOriginalSource(selectedSource, originalLanguage) && <Check className="size-4 text-sky-400" />}
+                                            </span>
+                                            <span>{t("settings.original", { defaultValue: "Original" })}</span>
+                                        </span>
+                                        <Badge variant="outline" className="border-white/20 py-0 text-[10px] text-white/70">
+                                            {normalizeQuality(preferredOriginalSource.quality)}
+                                        </Badge>
+                                    </button>
+                                )}
+                                {dubbedSources.map(({ displayLabel, source }, idx) => {
+                                    const isSelected = Boolean(selectedSource && (selectedSource === source || selectedSource.url === source.url))
+                                    return (
                                         <button
+                                            key={`dub-${displayLabel}-${idx}`}
                                             type="button"
-                                            onClick={() => selectSource(preferredOriginalSource)}
+                                            onClick={() => selectSource(source)}
                                             className={`flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-left text-sm font-semibold transition-colors ${
-                                                selectedSource && isOriginalSource(selectedSource, originalLanguage)
-                                                    ? "bg-white/15 text-white"
-                                                    : "text-white/80 hover:bg-white/10"
+                                                isSelected ? "bg-white/15 text-white" : "text-white/80 hover:bg-white/10"
                                             }`}
                                         >
                                             <span className="flex items-center gap-2.5">
                                                 <span className="flex size-4 shrink-0 items-center justify-center">
-                                                    {selectedSource && isOriginalSource(selectedSource, originalLanguage) && <Check className="size-4 text-sky-400" />}
+                                                    {isSelected && <Check className="size-4 text-sky-400" />}
                                                 </span>
-                                                <span>{t("settings.original", { defaultValue: "Original" })}</span>
+                                                <span>{displayLabel}</span>
                                             </span>
                                             <Badge variant="outline" className="border-white/20 py-0 text-[10px] text-white/70">
-                                                {normalizeQuality(preferredOriginalSource.quality)}
+                                                {normalizeQuality(source.quality)}
                                             </Badge>
                                         </button>
-                                    )}
-                                    {dubbedSources.map(({ displayLabel, source }, idx) => {
-                                        const isSelected = Boolean(selectedSource && (selectedSource === source || selectedSource.url === source.url))
-                                        return (
-                                            <button
-                                                key={`dub-${displayLabel}-${idx}`}
-                                                type="button"
-                                                onClick={() => selectSource(source)}
-                                                className={`flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-left text-sm font-semibold transition-colors ${
-                                                    isSelected ? "bg-white/15 text-white" : "text-white/80 hover:bg-white/10"
-                                                }`}
-                                            >
-                                                <span className="flex items-center gap-2.5">
-                                                    <span className="flex size-4 shrink-0 items-center justify-center">
-                                                        {isSelected && <Check className="size-4 text-sky-400" />}
-                                                    </span>
-                                                    <span>{displayLabel}</span>
-                                                </span>
-                                                <Badge variant="outline" className="border-white/20 py-0 text-[10px] text-white/70">
-                                                    {normalizeQuality(source.quality)}
-                                                </Badge>
-                                            </button>
-                                        )
-                                    })}
-                                </div>
-                            )}
+                                    )
+                                })}
+                            </div>
+                        )}
 
-                            {hlsAudioTracks.length === 0 && dubbedSources.length === 0 && audioTracks.length > 0 && (
-                                <div className="space-y-1">
-                                    {audioTracks.map((track, idx) => (
-                                        <button
-                                            key={`${track.language}-${idx}`}
-                                            type="button"
-                                            onClick={() => selectAudioTrack(track)}
-                                            className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-sm font-semibold transition-colors ${
-                                                selectedAudioTrack?.language === track.language ? "bg-white/15 text-white" : "text-white/80 hover:bg-white/10"
-                                            }`}
-                                        >
-                                            <span className="flex size-4 shrink-0 items-center justify-center">
-                                                {selectedAudioTrack?.language === track.language && <Check className="size-4 text-sky-400" />}
-                                            </span>
-                                            <span>{track.label || track.language}</span>
-                                        </button>
-                                    ))}
-                                </div>
-                            )}
+                        {hlsAudioTracks.length === 0 && dubbedSources.length === 0 && audioTracks.length > 0 && (
+                            <div className="space-y-1">
+                                {audioTracks.map((track, idx) => (
+                                    <button
+                                        key={`${track.language}-${idx}`}
+                                        type="button"
+                                        onClick={() => selectAudioTrack(track)}
+                                        className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-sm font-semibold transition-colors ${
+                                            selectedAudioTrack?.language === track.language ? "bg-white/15 text-white" : "text-white/80 hover:bg-white/10"
+                                        }`}
+                                    >
+                                        <span className="flex size-4 shrink-0 items-center justify-center">
+                                            {selectedAudioTrack?.language === track.language && <Check className="size-4 text-sky-400" />}
+                                        </span>
+                                        <span>{track.label || track.language}</span>
+                                    </button>
+                                ))}
+                            </div>
+                        )}
 
-                            {hlsAudioTracks.length === 0 && dubbedSources.length === 0 && audioTracks.length === 0 && (
-                                <div className="p-4 text-center text-sm text-white/50">{t("settings.noAudioTracks")}</div>
-                            )}
-                        </div>
-                    </ScrollArea>
+                        {hlsAudioTracks.length === 0 && dubbedSources.length === 0 && audioTracks.length === 0 && (
+                            <div className="p-4 text-center text-sm text-white/50">{t("settings.noAudioTracks")}</div>
+                        )}
+                    </div>
                 )}
 
-                {/* SUBTITLES SUB-VIEW */}
+                {/* SUBTITLES MAIN SUB-VIEW */}
                 {view === "subtitles" && (
-                    <div className="px-3.5 pb-3.5">
+                    <div className={`${SCROLL_CLASS} px-3.5 pb-3.5`}>
                         {burnedIn && <p className="mb-2 text-xs text-white/65">{t("selectors.burnedInHint")}</p>}
 
                         {/* Timing Controls */}
-                        <div className="mb-3">
+                        <div className="mb-2.5">
                             <div className="mb-1.5 text-xs font-semibold text-white/55">{t("settings.timing", { defaultValue: "Timing" })}</div>
-                            <div className="flex items-center justify-between gap-1.5">
+                            <div className="grid grid-cols-5 items-center gap-1.5">
                                 <button
                                     type="button"
                                     onClick={() => setSubtitleOffset(Number((subtitleOffset - 5).toFixed(1)))}
-                                    className="rounded-full border border-white/15 bg-white/[0.06] px-2.5 py-1 text-xs font-semibold text-white hover:bg-white/15"
+                                    className="rounded-full border border-white/15 bg-white/[0.07] py-1.5 text-center text-xs font-semibold text-white hover:bg-white/15"
                                 >
                                     -5s
                                 </button>
                                 <button
                                     type="button"
                                     onClick={() => setSubtitleOffset(Number((subtitleOffset - 0.5).toFixed(1)))}
-                                    className="rounded-full border border-white/15 bg-white/[0.06] px-2.5 py-1 text-xs font-semibold text-white hover:bg-white/15"
+                                    className="rounded-full border border-white/15 bg-white/[0.07] py-1.5 text-center text-xs font-semibold text-white hover:bg-white/15"
                                 >
                                     -0.5
                                 </button>
                                 <button
                                     type="button"
                                     onClick={() => setSubtitleOffset(0)}
-                                    className="min-w-12 rounded-full px-2 py-1 text-center text-xs font-bold text-white tabular-nums hover:bg-white/10"
+                                    className="rounded-full py-1.5 text-center text-xs font-bold text-white tabular-nums hover:bg-white/10"
                                     title={t("settings.reset", { defaultValue: "Reset" })}
                                 >
                                     {subtitleOffset > 0 ? `+${subtitleOffset.toFixed(1)}s` : `${subtitleOffset.toFixed(1)}s`}
@@ -710,18 +921,47 @@ export function PlayerSettings({
                                 <button
                                     type="button"
                                     onClick={() => setSubtitleOffset(Number((subtitleOffset + 0.5).toFixed(1)))}
-                                    className="rounded-full border border-white/15 bg-white/[0.06] px-2.5 py-1 text-xs font-semibold text-white hover:bg-white/15"
+                                    className="rounded-full border border-white/15 bg-white/[0.07] py-1.5 text-center text-xs font-semibold text-white hover:bg-white/15"
                                 >
                                     +0.5
                                 </button>
                                 <button
                                     type="button"
                                     onClick={() => setSubtitleOffset(Number((subtitleOffset + 5).toFixed(1)))}
-                                    className="rounded-full border border-white/15 bg-white/[0.06] px-2.5 py-1 text-xs font-semibold text-white hover:bg-white/15"
+                                    className="rounded-full border border-white/15 bg-white/[0.07] py-1.5 text-center text-xs font-semibold text-white hover:bg-white/15"
                                 >
                                     +5s
                                 </button>
                             </div>
+                        </div>
+
+                        {/* Style / Speed / Upload Pills */}
+                        <div className="mb-3 flex items-center gap-2">
+                            <button
+                                type="button"
+                                onClick={() => setView("subtitle-style")}
+                                className="rounded-full border border-white/15 bg-white/[0.07] px-3.5 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-white/15"
+                            >
+                                {t("settings.subtitleStyle", { defaultValue: "Style" })}
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => setView("subtitle-speed")}
+                                className={`rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+                                    subtitleSpeed !== 1
+                                        ? "border-sky-400/50 bg-sky-400/20 text-sky-200"
+                                        : "border-white/15 bg-white/[0.07] text-white hover:bg-white/15"
+                                }`}
+                            >
+                                {t("settings.subtitleSpeed", { defaultValue: "Speed" })}
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => fileInputRef.current?.click()}
+                                className="rounded-full border border-white/15 bg-white/[0.07] px-3.5 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-white/15"
+                            >
+                                {t("settings.subtitleUpload", { defaultValue: "Upload" })}
+                            </button>
                         </div>
 
                         {/* Off button */}
@@ -738,174 +978,314 @@ export function PlayerSettings({
                             <span>{burnedIn ? t("selectors.burnedInOnly") : t("selectors.subtitlesOff")}</span>
                         </button>
 
+                        {/* Uploaded subtitle active row */}
+                        {selectedSubtitle?.url.startsWith("uploaded:") && (
+                            <div className="mb-2.5 flex items-center gap-2.5 rounded-xl bg-sky-400/15 px-3 py-2 text-xs font-semibold text-sky-200">
+                                <Check className="size-4 shrink-0 text-sky-400" />
+                                <span className="truncate">{selectedSubtitle.label}</span>
+                            </div>
+                        )}
+
                         {/* Search language */}
-                        {subtitles.length > 0 && (
+                        {subtitleGroups.length > 0 && (
                             <div className="relative mb-2">
                                 <Search className="pointer-events-none absolute top-1/2 left-3 size-3.5 -translate-y-1/2 text-white/45" />
                                 <input
                                     type="text"
                                     value={subSearch}
                                     onChange={(e) => setSubSearch(e.target.value)}
-                                    placeholder={t("settings.findLanguage", { count: subtitles.length, defaultValue: `Find a language (${subtitles.length})` })}
+                                    placeholder={t("settings.findLanguage", {
+                                        count: subtitleGroups.length,
+                                        defaultValue: `Find a language (${subtitleGroups.length})`,
+                                    })}
                                     className="w-full rounded-full border border-white/15 bg-white/[0.05] py-1.5 pr-3 pl-8 text-xs text-white placeholder:text-white/45 focus:border-sky-400/60 focus:outline-none"
                                 />
                             </div>
                         )}
 
-                        <ScrollArea className="h-48">
-                            <div className="space-y-0.5 pr-2">
-                                {checking && <p className="px-2 py-2 text-xs text-white/55">{t("selectors.checking")}</p>}
-                                {!checking && ready && subtitles.length === 0 && (
-                                    <p className="px-2 py-2 text-xs text-white/55">{t("selectors.noMatch")}</p>
-                                )}
-                                {filteredSubtitles.map((sub) => {
-                                    const active = selectedSubtitle?.url === sub.url
-                                    return (
-                                        <button
-                                            key={sub.url}
-                                            type="button"
-                                            onClick={() => selectSubtitle(sub)}
-                                            className={`flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-left transition-colors ${
-                                                active ? "bg-white/15 text-white" : "text-white/80 hover:bg-white/10"
-                                            }`}
-                                        >
-                                            <span className="flex min-w-0 items-start gap-2">
-                                                <span className="mt-0.5 flex size-4 shrink-0 items-center justify-center">
-                                                    {active && <Check className="size-4 text-sky-400" />}
-                                                </span>
-                                                <span className="min-w-0 text-xs font-medium [overflow-wrap:anywhere]">
-                                                    {sub.label}
-                                                    {sub.url === "generate:transcribe" && (
-                                                        <span className="ml-1.5 text-[10px] text-white/50">
-                                                            {active && generating ? t("states.loading") : active && failed ? t("selectors.transcriptionError") : "AI"}
-                                                        </span>
-                                                    )}
-                                                    {aligned.has(sub.url) && !corrections.has(sub.url) && (
-                                                        <span className="ml-1.5 text-[10px] text-emerald-400">{t("selectors.inSync")}</span>
-                                                    )}
-                                                    {corrections.has(sub.url) && (
-                                                        <span className="ml-1.5 text-[10px] text-emerald-400">{t("selectors.autoSynced")}</span>
-                                                    )}
-                                                    {sub.match === "release_match" && (
-                                                        <span className="ml-1.5 text-[10px] text-emerald-400">{t("selectors.releaseMatch", "Matching release")}</span>
-                                                    )}
-                                                    {subtitleEndTimes.has(sub.url) && (
-                                                        <span className="ml-1.5 text-[10px] text-white/45">
-                                                            {formatTime(subtitleEndTimes.get(sub.url)!)}
-                                                        </span>
-                                                    )}
-                                                </span>
+                        {/* Grouped language list with SVG/WebP flags */}
+                        <div className="space-y-0.5">
+                            {checking && <p className="px-2 py-2 text-xs text-white/55">{t("selectors.checking")}</p>}
+                            {!checking && ready && subtitles.length === 0 && (
+                                <p className="px-2 py-2 text-xs text-white/55">{t("selectors.noMatch")}</p>
+                            )}
+                            {filteredSubtitleGroups.map((group) => {
+                                const hasActive = group.tracks.some((tr) => tr.url === selectedSubtitle?.url)
+                                return (
+                                    <button
+                                        key={group.key}
+                                        type="button"
+                                        onClick={() => {
+                                            if (group.tracks.length === 1) {
+                                                selectSubtitle(group.tracks[0])
+                                            } else {
+                                                setActiveSubLangKey(group.key)
+                                                setView("subtitle-lang")
+                                            }
+                                        }}
+                                        className={`flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-2.5 text-left transition-colors ${
+                                            hasActive ? "bg-white/15 text-white" : "text-white/90 hover:bg-white/10"
+                                        }`}
+                                    >
+                                        <span className="flex min-w-0 items-center gap-3">
+                                            <CountryFlag code={group.code} />
+                                            <span className="truncate text-sm font-semibold">{group.name}</span>
+                                        </span>
+                                        <span className="flex shrink-0 items-center gap-1.5 text-xs text-white/55">
+                                            {hasActive && group.tracks.length === 1 && <Check className="size-4 text-sky-400" />}
+                                            {group.tracks.length > 1 && (
+                                                <>
+                                                    <span className="tabular-nums">{group.tracks.length}</span>
+                                                    <ChevronRight className="size-4 text-white/45" />
+                                                </>
+                                            )}
+                                        </span>
+                                    </button>
+                                )
+                            })}
+                        </div>
+                    </div>
+                )}
+
+                {/* SUBTITLE LANGUAGE TRACKS DRILL-DOWN */}
+                {view === "subtitle-lang" && activeLangGroup && (
+                    <div className={`${SCROLL_CLASS} space-y-1 px-3 pb-3`}>
+                        {activeLangGroup.tracks.map((sub, idx) => {
+                            const active = selectedSubtitle?.url === sub.url
+                            return (
+                                <button
+                                    key={sub.url}
+                                    type="button"
+                                    onClick={() => selectSubtitle(sub)}
+                                    className={`flex w-full items-start gap-2.5 rounded-xl px-3 py-2.5 text-left transition-colors ${
+                                        active ? "bg-white/15 text-white" : "text-white/80 hover:bg-white/10"
+                                    }`}
+                                >
+                                    <span className="mt-0.5 flex size-4 shrink-0 items-center justify-center">
+                                        {active && <Check className="size-4 text-sky-400" />}
+                                    </span>
+                                    <span className="min-w-0 text-xs leading-snug font-medium [overflow-wrap:anywhere]">
+                                        {sub.label || `${activeLangGroup.name} #${idx + 1}`}
+                                        {sub.url === "generate:transcribe" && (
+                                            <span className="ml-1.5 text-[10px] text-white/50">
+                                                {active && generating ? t("states.loading") : active && failed ? t("selectors.transcriptionError") : "AI"}
                                             </span>
-                                        </button>
-                                    )
-                                })}
+                                        )}
+                                        {aligned.has(sub.url) && !corrections.has(sub.url) && (
+                                            <span className="ml-1.5 text-[10px] text-emerald-400">{t("selectors.inSync")}</span>
+                                        )}
+                                        {corrections.has(sub.url) && (
+                                            <span className="ml-1.5 text-[10px] text-emerald-400">{t("selectors.autoSynced")}</span>
+                                        )}
+                                        {sub.match === "release_match" && (
+                                            <span className="ml-1.5 text-[10px] text-emerald-400">{t("selectors.releaseMatch", "Matching release")}</span>
+                                        )}
+                                        {subtitleEndTimes.has(sub.url) && (
+                                            <span className="ml-1.5 text-[10px] text-white/45">{formatTime(subtitleEndTimes.get(sub.url)!)}</span>
+                                        )}
+                                    </span>
+                                </button>
+                            )
+                        })}
+                    </div>
+                )}
+
+                {/* SUBTITLE STYLE SUB-VIEW */}
+                {view === "subtitle-style" && (
+                    <div className={`${SCROLL_CLASS} space-y-4 px-4 pb-4`}>
+                        <div>
+                            <div className="mb-2 text-xs font-semibold text-white/55">{t("settings.fontSize", { defaultValue: "Font size" })}</div>
+                            <div className="grid grid-cols-4 gap-1.5">
+                                {(
+                                    [
+                                        { id: "sm", label: t("settings.sizeSmall", { defaultValue: "Small" }) },
+                                        { id: "md", label: t("settings.sizeMedium", { defaultValue: "Normal" }) },
+                                        { id: "lg", label: t("settings.sizeLarge", { defaultValue: "Large" }) },
+                                        { id: "xl", label: t("settings.sizeXLarge", { defaultValue: "XL" }) },
+                                    ] as const
+                                ).map((opt) => (
+                                    <button
+                                        key={opt.id}
+                                        type="button"
+                                        onClick={() => setSubtitleStyle({ ...subtitleStyle, fontSize: opt.id })}
+                                        className={`rounded-full py-1.5 text-xs font-bold transition-colors ${
+                                            subtitleStyle.fontSize === opt.id
+                                                ? "bg-white text-[#162136]"
+                                                : "border border-white/15 bg-white/[0.06] text-white/85 hover:bg-white/15"
+                                        }`}
+                                    >
+                                        {opt.label}
+                                    </button>
+                                ))}
                             </div>
-                        </ScrollArea>
+                        </div>
+
+                        <div>
+                            <div className="mb-2 text-xs font-semibold text-white/55">{t("settings.textColor", { defaultValue: "Text color" })}</div>
+                            <div className="flex items-center gap-2.5">
+                                {["#ffffff", "#fde047", "#38bdf8", "#4ade80"].map((hex) => (
+                                    <button
+                                        key={hex}
+                                        type="button"
+                                        onClick={() => setSubtitleStyle({ ...subtitleStyle, color: hex })}
+                                        className={`size-8 rounded-full border-2 transition-transform ${
+                                            subtitleStyle.color === hex ? "scale-110 border-sky-400" : "border-white/25"
+                                        }`}
+                                        style={{ backgroundColor: hex }}
+                                        aria-label={hex}
+                                    />
+                                ))}
+                            </div>
+                        </div>
+
+                        <div>
+                            <div className="mb-2 text-xs font-semibold text-white/55">
+                                {t("settings.bgOpacity", { defaultValue: "Background opacity" })}
+                            </div>
+                            <div className="grid grid-cols-4 gap-1.5">
+                                {[0, 40, 75, 100].map((op) => (
+                                    <button
+                                        key={op}
+                                        type="button"
+                                        onClick={() => setSubtitleStyle({ ...subtitleStyle, bgOpacity: op })}
+                                        className={`rounded-full py-1.5 text-xs font-bold transition-colors ${
+                                            subtitleStyle.bgOpacity === op
+                                                ? "bg-white text-[#162136]"
+                                                : "border border-white/15 bg-white/[0.06] text-white/85 hover:bg-white/15"
+                                        }`}
+                                    >
+                                        {op}%
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
+                    </div>
+                )}
+
+                {/* SUBTITLE SPEED SUB-VIEW */}
+                {view === "subtitle-speed" && (
+                    <div className={`${SCROLL_CLASS} space-y-1 px-3 pb-3`}>
+                        {SUBTITLE_SPEED_PRESETS.map((preset) => {
+                            const active = Math.abs(subtitleSpeed - preset.value) < 0.0005
+                            return (
+                                <button
+                                    key={preset.labelEn}
+                                    type="button"
+                                    onClick={() => setSubtitleSpeed(preset.value)}
+                                    className={`flex w-full items-start gap-2.5 rounded-xl px-3 py-2.5 text-left text-xs leading-snug font-semibold transition-colors ${
+                                        active ? "bg-white/15 text-white" : "text-white/80 hover:bg-white/10"
+                                    }`}
+                                >
+                                    <span className="mt-0.5 flex size-4 shrink-0 items-center justify-center">
+                                        {active && <Check className="size-4 text-sky-400" />}
+                                    </span>
+                                    <span>{isIndonesian ? preset.labelId : preset.labelEn}</span>
+                                </button>
+                            )
+                        })}
                     </div>
                 )}
 
                 {/* PLAYBACK SETTINGS SUB-VIEW */}
                 {view === "playback" && (
-                    <ScrollArea className="max-h-96 px-3.5 pb-3.5">
-                        <div className="space-y-4">
-                            {/* Playback Speed Pills */}
-                            <div>
-                                <div className="mb-2 text-xs font-semibold text-white/55">
-                                    {t("settings.playbackSpeed", { defaultValue: "Playback speed" })}
-                                </div>
-                                <div className="flex flex-wrap items-center gap-1.5">
-                                    {[0.25, 0.5, 1, 1.25, 1.5, 2].map((speed) => (
-                                        <button
-                                            key={speed}
-                                            type="button"
-                                            onClick={() => onPlaybackRateChange(speed)}
-                                            className={`rounded-full px-3 py-1.5 text-xs font-bold transition-colors ${
-                                                playbackRate === speed
-                                                    ? "bg-white text-[#162136]"
-                                                    : "border border-white/15 bg-white/[0.06] text-white/85 hover:bg-white/15"
-                                            }`}
-                                        >
-                                            {speed}x
-                                        </button>
-                                    ))}
-                                </div>
+                    <div className={`${SCROLL_CLASS} space-y-4 px-3.5 pb-4`}>
+                        {/* Playback Speed Pills */}
+                        <div>
+                            <div className="mb-2 text-xs font-semibold text-white/55">
+                                {t("settings.playbackSpeed", { defaultValue: "Playback speed" })}
                             </div>
-
-                            {/* Zoom to fill */}
-                            {onToggleVideoFit && (
-                                <button
-                                    type="button"
-                                    onClick={onToggleVideoFit}
-                                    className="flex w-full items-center justify-between rounded-xl px-1 py-1.5 text-sm font-semibold text-white/90 hover:text-white"
-                                >
-                                    <span className="flex items-center gap-2.5">
-                                        <Expand className="size-4 text-white/80" />
-                                        {t("settings.zoomToFill", { defaultValue: "Zoom to fill" })}
-                                    </span>
-                                    <span className="text-xs font-medium text-white/60">
-                                        {isFilled ? t("settings.on", { defaultValue: "On" }) : t("settings.off", { defaultValue: "Off" })}
-                                    </span>
-                                </button>
-                            )}
-
-                            {/* Brightness Slider */}
-                            <div className="space-y-2">
-                                <div className="flex items-center justify-between">
-                                    <span className="text-sm font-semibold text-white/90">
-                                        {t("settings.brightness", { defaultValue: "Brightness" })}
-                                    </span>
-                                    <div className="flex items-center gap-2">
-                                        <span className="text-xs font-semibold text-white/75 tabular-nums">{brightness}%</span>
-                                        <button
-                                            type="button"
-                                            onClick={() => onBrightnessChange(100)}
-                                            className="flex size-7 items-center justify-center rounded-full border border-white/15 bg-white/[0.06] text-white/80 hover:bg-white/15"
-                                            title={t("settings.reset", { defaultValue: "Reset" })}
-                                        >
-                                            <RotateCcw className="size-3.5" />
-                                        </button>
-                                    </div>
-                                </div>
-                                <Slider
-                                    value={[brightness]}
-                                    min={50}
-                                    max={150}
-                                    step={5}
-                                    onValueChange={(v) => onBrightnessChange(v[0] ?? 100)}
-                                    className="cursor-pointer [&_[data-slot=slider-range]]:bg-sky-300 [&_[data-slot=slider-thumb]]:border-sky-300 [&_[data-slot=slider-thumb]]:bg-sky-200"
-                                />
-                            </div>
-
-                            {/* Divider + Switches */}
-                            <div className="divide-y divide-white/10 border-t border-white/10 pt-1">
-                                <ToggleSwitch
-                                    checked={dimOnPause}
-                                    onChange={onDimOnPauseChange}
-                                    label={t("settings.dimOnPause", { defaultValue: "Dim and show title when paused" })}
-                                />
-                                <ToggleSwitch
-                                    checked={autoSkipIntro}
-                                    onChange={onAutoSkipIntroChange}
-                                    label={t("settings.autoSkipIntro", { defaultValue: "Auto-skip intro" })}
-                                />
-                                <ToggleSwitch
-                                    checked={autoSkipRecap}
-                                    onChange={onAutoSkipRecapChange}
-                                    label={t("settings.autoSkipRecap", { defaultValue: "Auto-skip recap" })}
-                                />
-                                <ToggleSwitch
-                                    checked={autoSkipCredits}
-                                    onChange={onAutoSkipCreditsChange}
-                                    label={t("settings.autoSkipCredits", { defaultValue: "Auto-skip credits" })}
-                                />
+                            <div className="grid grid-cols-5 gap-1.5">
+                                {[0.25, 0.5, 1, 1.5, 2].map((speed) => (
+                                    <button
+                                        key={speed}
+                                        type="button"
+                                        onClick={() => onPlaybackRateChange(speed)}
+                                        className={`rounded-full py-1.5 text-center text-xs font-bold transition-colors ${
+                                            playbackRate === speed
+                                                ? "bg-white text-[#162136]"
+                                                : "border border-white/15 bg-white/[0.06] text-white/85 hover:bg-white/15"
+                                        }`}
+                                    >
+                                        {speed}x
+                                    </button>
+                                ))}
                             </div>
                         </div>
-                    </ScrollArea>
+
+                        {/* Zoom to fill */}
+                        {onToggleVideoFit && (
+                            <button
+                                type="button"
+                                onClick={onToggleVideoFit}
+                                className="flex w-full items-center justify-between rounded-xl px-1 py-1.5 text-sm font-semibold text-white/90 hover:text-white"
+                            >
+                                <span className="flex items-center gap-2.5">
+                                    <Expand className="size-4 text-white/80" />
+                                    {t("settings.zoomToFill", { defaultValue: "Zoom to fill" })}
+                                </span>
+                                <span className="text-xs font-medium text-white/60">
+                                    {isFilled ? t("settings.on", { defaultValue: "On" }) : t("settings.off", { defaultValue: "Off" })}
+                                </span>
+                            </button>
+                        )}
+
+                        {/* Brightness Slider */}
+                        <div className="space-y-2">
+                            <div className="flex items-center justify-between">
+                                <span className="text-sm font-semibold text-white/90">
+                                    {t("settings.brightness", { defaultValue: "Brightness" })}
+                                </span>
+                                <div className="flex items-center gap-2">
+                                    <span className="text-xs font-semibold text-white/75 tabular-nums">{brightness}%</span>
+                                    <button
+                                        type="button"
+                                        onClick={() => onBrightnessChange(100)}
+                                        className="flex size-7 items-center justify-center rounded-full border border-white/15 bg-white/[0.06] text-white/80 hover:bg-white/15"
+                                        title={t("settings.reset", { defaultValue: "Reset" })}
+                                    >
+                                        <RotateCcw className="size-3.5" />
+                                    </button>
+                                </div>
+                            </div>
+                            <Slider
+                                value={[brightness]}
+                                min={50}
+                                max={150}
+                                step={5}
+                                onValueChange={(v) => onBrightnessChange(v[0] ?? 100)}
+                                className="cursor-pointer [&_[data-slot=slider-range]]:bg-sky-300 [&_[data-slot=slider-thumb]]:border-sky-300 [&_[data-slot=slider-thumb]]:bg-sky-200"
+                            />
+                        </div>
+
+                        {/* Divider + Switches */}
+                        <div className="divide-y divide-white/10 border-t border-white/10 pt-1">
+                            <ToggleSwitch
+                                checked={dimOnPause}
+                                onChange={onDimOnPauseChange}
+                                label={t("settings.dimOnPause", { defaultValue: "Dim and show title when paused" })}
+                            />
+                            <ToggleSwitch
+                                checked={autoSkipIntro}
+                                onChange={onAutoSkipIntroChange}
+                                label={t("settings.autoSkipIntro", { defaultValue: "Auto-skip intro" })}
+                            />
+                            <ToggleSwitch
+                                checked={autoSkipRecap}
+                                onChange={onAutoSkipRecapChange}
+                                label={t("settings.autoSkipRecap", { defaultValue: "Auto-skip recap" })}
+                            />
+                            <ToggleSwitch
+                                checked={autoSkipCredits}
+                                onChange={onAutoSkipCreditsChange}
+                                label={t("settings.autoSkipCredits", { defaultValue: "Auto-skip credits" })}
+                            />
+                        </div>
+                    </div>
                 )}
 
                 {/* SLEEP TIMER SUB-VIEW */}
                 {view === "sleep" && (
-                    <div className="space-y-1 px-3 pb-3">
+                    <div className={`${SCROLL_CLASS} space-y-1 px-3 pb-3`}>
                         {([null, 15, 30, 45, 60, "end"] as const).map((opt) => {
                             const active = sleepTimer === opt
                             const label =
@@ -935,7 +1315,7 @@ export function PlayerSettings({
 
                 {/* KEYBOARD SHORTCUTS SUB-VIEW */}
                 {view === "shortcuts" && (
-                    <div className="space-y-2 px-4 pb-4 text-sm">
+                    <div className={`${SCROLL_CLASS} space-y-2 px-4 pb-4 text-sm`}>
                         {[
                             { key: "Space", desc: t("settings.shortcutPlayPause", { defaultValue: "Play / Pause" }) },
                             { key: "← / →", desc: t("settings.shortcutSeek", { defaultValue: "Seek ±10s" }) },

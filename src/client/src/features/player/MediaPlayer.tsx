@@ -498,7 +498,7 @@ export function MediaPlayer() {
                 playsInline
             />
 
-            {cues && <CustomSubtitles cues={cues} currentTime={currentTime - audioShift} hidden={isSeeking} />}
+            <CustomSubtitles cues={cues ?? []} currentTime={currentTime - audioShift} hidden={isSeeking} />
 
             {/* Centered play button while paused */}
             {!isPlaying && !isLoading && media && duration > 0 && (
