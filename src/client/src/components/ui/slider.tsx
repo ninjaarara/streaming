@@ -5,7 +5,23 @@ import { Slider as SliderPrimitive } from "radix-ui"
 
 import { cn } from "@/lib/utils"
 
-function Slider({ className, defaultValue, value, min = 0, max = 100, buffered, ...props }: React.ComponentProps<typeof SliderPrimitive.Root> & { buffered?: number }) {
+export interface SliderMarker {
+    startPct: number
+    endPct: number
+    colorClass: string
+    label?: string
+}
+
+function Slider({
+    className,
+    defaultValue,
+    value,
+    min = 0,
+    max = 100,
+    buffered,
+    markers,
+    ...props
+}: React.ComponentProps<typeof SliderPrimitive.Root> & { buffered?: number; markers?: SliderMarker[] }) {
     const _values = React.useMemo(() => (Array.isArray(value) ? value : Array.isArray(defaultValue) ? defaultValue : [min, max]), [value, defaultValue, min, max])
 
     return (
@@ -33,6 +49,18 @@ function Slider({ className, defaultValue, value, min = 0, max = 100, buffered, 
                     />
                 )}
                 <SliderPrimitive.Range data-slot="slider-range" className="absolute z-[1] bg-primary select-none data-horizontal:h-full data-vertical:w-full" />
+                {markers?.map((m, idx) => {
+                    const left = Math.max(0, Math.min(100, m.startPct))
+                    const width = Math.max(0.4, Math.min(100 - left, m.endPct - left))
+                    return (
+                        <div
+                            key={`${m.label ?? "marker"}-${idx}`}
+                            data-slot="slider-marker"
+                            className={cn("pointer-events-none absolute top-0 z-[2] h-full select-none", m.colorClass)}
+                            style={{ left: `${left}%`, width: `${width}%` }}
+                        />
+                    )
+                })}
             </SliderPrimitive.Track>
             {Array.from({ length: _values.length }, (_, index) => (
                 <SliderPrimitive.Thumb

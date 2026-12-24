@@ -24,7 +24,7 @@ export function MediaPlayer() {
     const { handleEpisodeEnded } = useEpisodeAutoplay()
     const { cues, audioShift, selectedSubtitle, setEmbedded } = useSubtitles()
     const { getProgress, updateProgress } = useHistory()
-    const activeIntro = useSkipIntro(media, duration, currentTime)
+    const { segments: skipSegments, activeSegment } = useSkipIntro(media, duration, currentTime)
 
     const [showControls, setShowControls] = useState(true)
     const [screenLocked, setScreenLocked] = useState(false)
@@ -424,9 +424,27 @@ export function MediaPlayer() {
 
             {media && <PauseOverlay media={media} visible={!isPlaying && !isLoading && duration > 0} />}
 
-            {activeIntro && (
-                <button type="button" onClick={() => handleSeek([activeIntro.end])} className="absolute right-6 bottom-28 z-30 rounded-md border border-white/70 bg-black/75 px-5 py-3 text-sm font-semibold text-white hover:bg-white hover:text-black focus-visible:outline-2 focus-visible:outline-white">
-                    {t("controls.skipIntro", { defaultValue: "Skip Intro" })}
+            {activeSegment && (
+                <button
+                    type="button"
+                    onClick={() => handleSeek([activeSegment.end])}
+                    className={`absolute right-6 bottom-28 z-30 rounded-md border bg-black/75 px-5 py-3 text-sm font-semibold text-white backdrop-blur-sm transition-colors hover:bg-white hover:text-black focus-visible:outline-2 focus-visible:outline-white ${
+                        activeSegment.type === "intro"
+                            ? "border-amber-400/80"
+                            : activeSegment.type === "recap"
+                              ? "border-sky-400/80"
+                              : activeSegment.type === "credits"
+                                ? "border-violet-400/80"
+                                : "border-emerald-400/80"
+                    }`}
+                >
+                    {activeSegment.type === "intro"
+                        ? t("controls.skipIntro", { defaultValue: "Skip Intro" })
+                        : activeSegment.type === "recap"
+                          ? "Skip Recap"
+                          : activeSegment.type === "credits"
+                            ? "Skip Credits"
+                            : "Skip Preview"}
                 </button>
             )}
 
@@ -442,6 +460,7 @@ export function MediaPlayer() {
                 thumbnails={thumbnailsRef}
                 warmTime={Math.floor(currentTime / 10) * 10}
                 buffered={bufferedPct}
+                skipSegments={skipSegments}
                 onDoubleClick={toggleFullscreen}
                 onWheel={(e: React.WheelEvent<HTMLDivElement>) => {
                     // scroll up = increase volume

@@ -3,8 +3,9 @@ import { Play, Pause, Maximize, Minimize, Volume2, VolumeX, Undo, Redo, PictureI
 import { useTranslation } from "react-i18next"
 
 import { Button } from "@/components/ui/button"
-import { Slider } from "@/components/ui/slider"
+import { Slider, type SliderMarker } from "@/components/ui/slider"
 import { formatTime } from "./utils/time"
+import type { SkipSegment, SkipSegmentType } from "./hooks/useSkipIntro"
 import { PlayerSettings } from "./PlayerSettings"
 import { PlayerEpisodeControls } from "./PlayerEpisodePicker"
 import { SeekPreview } from "./SeekPreview"
@@ -34,6 +35,7 @@ interface PlayerControlsProps {
     thumbnails: React.RefObject<Map<number, string>>
     warmTime: number
     buffered?: number
+    skipSegments?: SkipSegment[]
     isPiP: boolean
     onTogglePiP: () => void
     playbackRate: number
@@ -80,6 +82,7 @@ export function PlayerControls({
     thumbnails,
     warmTime,
     buffered,
+    skipSegments,
     isPiP,
     onTogglePiP,
     playbackRate,
@@ -100,6 +103,22 @@ export function PlayerControls({
     // the panel also renders in fullscreen (a body portal is invisible there).
     const settingsHostRef = useRef<HTMLDivElement>(null)
     const [hover, setHover] = useState<{ x: number; time: number; width: number; margin: number } | null>(null)
+    const segmentStyleMap: Record<SkipSegmentType, { colorClass: string; badgeClass: string; label: string }> = {
+        intro: { colorClass: "bg-amber-400/90", badgeClass: "bg-amber-400/20 text-amber-300 border-amber-400/40", label: "Intro" },
+        recap: { colorClass: "bg-sky-400/90", badgeClass: "bg-sky-400/20 text-sky-300 border-sky-400/40", label: "Recap" },
+        credits: { colorClass: "bg-violet-400/90", badgeClass: "bg-violet-400/20 text-violet-300 border-violet-400/40", label: "Credits" },
+        preview: { colorClass: "bg-emerald-400/90", badgeClass: "bg-emerald-400/20 text-emerald-300 border-emerald-400/40", label: "Preview" },
+    }
+    const sliderMarkers: SliderMarker[] =
+        duration > 0 && skipSegments?.length
+            ? skipSegments.map((seg) => ({
+                  startPct: (seg.start / duration) * 100,
+                  endPct: (seg.end / duration) * 100,
+                  colorClass: segmentStyleMap[seg.type].colorClass,
+                  label: segmentStyleMap[seg.type].label,
+              }))
+            : []
+    const hoveredSegment = hover && skipSegments?.find((seg) => hover.time >= seg.start && hover.time <= seg.end)
     useEffect(() => {
         const handleKeyDown = (e: KeyboardEvent) => {
             // Ignore when typing in inputs/textareas
@@ -191,12 +210,21 @@ export function PlayerControls({
                             <SeekPreview src={previewSourceUrl} time={hover ? hover.time : warmTime} duration={duration} thumbnails={thumbnails} isHovering={Boolean(hover)} />
                         </div>
                     )}
+                    {hover && hoveredSegment && (
+                        <div
+                            style={{ left: Math.min(Math.max(hover.x, 36), hover.width - 36) }}
+                            className={`pointer-events-none absolute -top-6 -translate-x-1/2 rounded border px-2 py-0.5 text-[10px] font-semibold tracking-wide backdrop-blur-sm ${segmentStyleMap[hoveredSegment.type].badgeClass}`}
+                        >
+                            {segmentStyleMap[hoveredSegment.type].label}
+                        </div>
+                    )}
                     <Slider
                         value={[currentTime]}
                         max={duration}
                         step={1}
                         onValueChange={onSeek}
                         buffered={buffered}
+                        markers={sliderMarkers}
                         className="cursor-pointer [&_[data-slot=slider-thumb]]:transition-shadow hover:[&_[data-slot=slider-thumb]]:shadow-[0_0_0_6px_rgba(255,255,255,0.25),0_0_18px_rgba(255,255,255,0.8)]"
                     />
                 </div>
