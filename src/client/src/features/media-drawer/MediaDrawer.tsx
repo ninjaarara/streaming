@@ -1,6 +1,9 @@
-import { useEffect, useState } from "react"
-import { Clock, Play } from "lucide-react"
+import { lazy, Suspense, useEffect, useState } from "react"
+import { Clock, Download, Play, Share2 } from "lucide-react"
+import { toast } from "sonner"
 import { useTranslation } from "react-i18next"
+
+const DownloadsModal = lazy(() => import("./DownloadsModal").then((m) => ({ default: m.DownloadsModal })))
 import { isNotYetReleased } from "@/lib/cinema-release"
 import { Drawer, DrawerContent, DrawerDescription, DrawerHeader, DrawerTitle } from "@/components/ui/drawer"
 import { Button } from "@/components/ui/button"
@@ -62,6 +65,7 @@ function MediaDetailsContent({ payload, inDrawer = false }: { payload: MediaDraw
     const { data, isLoading } = useMediaDetails(payload.type, payload.id)
     const navigate = useNavigate()
     const [is4k, setIs4k] = useState(() => hasKnown4kTitle(payload.type, payload.id))
+    const [downloadsOpen, setDownloadsOpen] = useState(false)
 
     useEffect(() => {
         const known = hasKnown4kTitle(payload.type, payload.id)
@@ -87,6 +91,21 @@ function MediaDetailsContent({ payload, inDrawer = false }: { payload: MediaDraw
         const path = payload.type === "movie" ? `/watch/movie/${data.id}` : `/watch/tv/${data.id}`
 
         navigate(path)
+    }
+
+    const handleShare = async () => {
+        if (!data) return
+        const shareUrl = `${window.location.origin}/${payload.type}/${data.id}`
+        try {
+            if (navigator.share) {
+                await navigator.share({ title: data.title, url: shareUrl })
+                return
+            }
+            await navigator.clipboard.writeText(shareUrl)
+            toast.success("Link disalin ke clipboard")
+        } catch {
+            /* user cancelled share sheet */
+        }
     }
 
     return (
@@ -156,12 +175,46 @@ function MediaDetailsContent({ payload, inDrawer = false }: { payload: MediaDraw
 
                         {/* ACTIONS */}
                         <div className="mb-6 flex animate-in flex-wrap items-center gap-3 delay-200 duration-700 fade-in">
-                            <Button className="detail-play px-8 font-semibold shadow-lg transition-all enabled:hover:scale-105 enabled:hover:shadow-xl" onClick={handlePlay} disabled={notReleased}>
+                            <Button className="detail-play rounded-full px-8 font-semibold shadow-lg transition-all enabled:hover:scale-105 enabled:hover:shadow-xl" onClick={handlePlay} disabled={notReleased}>
                                 {notReleased ? <Clock className="mr-2 h-5 w-5" /> : <Play className="mr-2 h-5 w-5 fill-white" />}
                                 {notReleased ? t("notYetReleased", "Not Yet Released") : t("play", "Play")}
                             </Button>
 
+                            {!notReleased && (
+                                <button
+                                    type="button"
+                                    onClick={() => setDownloadsOpen(true)}
+                                    aria-label="Unduhan"
+                                    title="Unduhan"
+                                    className="flex size-11 items-center justify-center rounded-full border border-white/15 bg-white/10 text-white backdrop-blur-md transition-all hover:scale-105 hover:bg-white/20"
+                                >
+                                    <Download className="size-5" />
+                                </button>
+                            )}
+
+                            <button
+                                type="button"
+                                onClick={handleShare}
+                                aria-label="Bagikan"
+                                title="Bagikan"
+                                className="flex size-11 items-center justify-center rounded-full border border-white/15 bg-white/10 text-white backdrop-blur-md transition-all hover:scale-105 hover:bg-white/20"
+                            >
+                                <Share2 className="size-5" />
+                            </button>
                         </div>
+
+                        {downloadsOpen && (
+                            <Suspense fallback={null}>
+                                <DownloadsModal
+                                    open={downloadsOpen}
+                                    onClose={() => setDownloadsOpen(false)}
+                                    id={data.id}
+                                    type={data.type}
+                                    title={data.title}
+                                    seasons={data.seasons}
+                                />
+                            </Suspense>
+                        )}
 
                         {/* OVERVIEW */}
                         <div className="mb-8 max-w-2xl animate-in text-left text-sm leading-relaxed text-white/80 delay-300 duration-700 fade-in">{data.overview}</div>

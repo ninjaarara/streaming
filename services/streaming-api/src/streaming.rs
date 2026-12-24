@@ -315,7 +315,7 @@ async fn fetch(
                     "qualities".into(),
                     obj.get("qualities").cloned().unwrap_or_else(|| json!([])),
                 );
-                for key in ["type", "language"] {
+                for key in ["type", "language", "size_bytes", "meta"] {
                     if let Some(value) = obj.get(key) {
                         result.insert(key.into(), value.clone());
                     }

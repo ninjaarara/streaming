@@ -571,9 +571,9 @@ export function MediaPlayer() {
         return (
             <LoadingState
                 message={
-                    <div className={"flex flex-col items-center justify-center"}>
-                        <span className={"text-lg"}>{t("states.resolving")}</span>
-                        <span>{t("states.resolvingSub")}</span>
+                    <div className="flex flex-col items-center justify-center gap-1.5 text-center">
+                        <span className="text-base font-medium text-foreground/90 sm:text-lg">{t("states.resolving")}</span>
+                        <span className="text-xs leading-relaxed text-muted-foreground sm:text-sm">{t("states.resolvingSub")}</span>
                     </div>
                 }
             />
