@@ -304,25 +304,6 @@ export function MediaPlayer() {
         }
     }
 
-    if (!selectedSource)
-        return (
-            <LoadingState
-                message={
-                    <div className="flex flex-col items-center justify-center gap-1.5 text-center">
-                        <span className="text-base font-medium text-foreground/90 sm:text-lg">{t("states.resolving")}</span>
-                        <span className="text-xs leading-relaxed text-muted-foreground sm:text-sm">{t("states.resolvingSub")}</span>
-                    </div>
-                }
-            />
-        )
-
-    // Keep the buffer strip fresh even while paused (timeupdate/progress
-    // don't fire reliably when the video isn't playing).
-    useEffect(() => {
-        const id = setInterval(syncBuffered, 1000)
-        return () => clearInterval(id)
-    }, [])
-
     const syncBuffered = () => {
         const video = videoRef.current
         if (!video || !Number.isFinite(video.duration) || video.duration <= 0) {
@@ -341,6 +322,26 @@ export function MediaPlayer() {
         }
         setBufferedPct(endPct)
     }
+
+    // Keep the buffer strip fresh even while paused (timeupdate/progress
+    // don't fire reliably when the video isn't playing).
+    useEffect(() => {
+        const id = setInterval(syncBuffered, 1000)
+        return () => clearInterval(id)
+    }, [])
+
+    if (!selectedSource)
+        return (
+            <LoadingState
+                message={
+                    <div className="flex flex-col items-center justify-center gap-1.5 text-center">
+                        <span className="text-base font-medium text-foreground/90 sm:text-lg">{t("states.resolving")}</span>
+                        <span className="text-xs leading-relaxed text-muted-foreground sm:text-sm">{t("states.resolvingSub")}</span>
+                    </div>
+                }
+            />
+        )
+
 
     const isFilled = videoFitMode === "cover" || (videoFitMode === "auto" && autoLetterbox)
     const toggleVideoFit = () => setVideoFitMode(isFilled ? "contain" : "cover")
