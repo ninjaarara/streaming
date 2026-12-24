@@ -151,6 +151,7 @@ async function proxyToLightweightApi(request: FastifyRequest, reply: FastifyRepl
 export function registerStreamingRoutes(app: FastifyInstance) {
     const cache = process.env.VOD_CACHE_DISABLED === "true" ? undefined : new VodCache()
     const qualityCache = new CatalogCache<{ has4k: boolean }>(1024, 6 * 60 * 60_000, 12, sharedCache(app))
+    const downloadsCache = new CatalogCache<{ source: string; folder: string | null; files: unknown[] }>(512, 30 * 60_000, 12, sharedCache(app))
     const engineBase = (process.env.STREAMING_BASE_URL || "http://127.0.0.1:3001").replace(/\/$/, "")
 
     app.addHook("onClose", async () => {
@@ -193,6 +194,56 @@ export function registerStreamingRoutes(app: FastifyInstance) {
             } catch {
                 reply.header("Cache-Control", "no-store")
                 return { has4k: false }
+            }
+        }
+    )
+
+    app.get<{ Params: { id: string } }>(
+        "/api/v1/downloads/movie/:id",
+        { config: { rateLimit: { max: 30, timeWindow: "1 minute" } } },
+        async (request, reply) => {
+            if (!verifyBrowserRequest(request).ok) return reply.code(403).send({ error: "Forbidden" })
+            const { id } = request.params
+            if (!/^[1-9]\d{0,9}$/.test(id)) return reply.code(400).send({ error: "Invalid title" })
+            try {
+                const result = await downloadsCache.get(`downloads:movie:${id}`, async () => {
+                    const res = await fetch(`${engineBase}/api/downloads/movie/${id}`, {
+                        signal: AbortSignal.timeout(12_000),
+                    })
+                    if (!res.ok) throw new Error(`Engine HTTP ${res.status}`)
+                    return (await res.json()) as { source: string; folder: string | null; files: unknown[] }
+                })
+                reply.header("Cache-Control", "private, max-age=300")
+                return result
+            } catch {
+                reply.header("Cache-Control", "no-store")
+                return { source: "a.111477.xyz", folder: null, files: [] }
+            }
+        }
+    )
+
+    app.get<{ Params: { id: string; season: string; episode: string } }>(
+        "/api/v1/downloads/tv/:id/:season/:episode",
+        { config: { rateLimit: { max: 30, timeWindow: "1 minute" } } },
+        async (request, reply) => {
+            if (!verifyBrowserRequest(request).ok) return reply.code(403).send({ error: "Forbidden" })
+            const { id, season, episode } = request.params
+            if (![id, season, episode].every((v) => /^[1-9]\d{0,9}$/.test(v))) {
+                return reply.code(400).send({ error: "Invalid episode" })
+            }
+            try {
+                const result = await downloadsCache.get(`downloads:tv:${id}:${season}:${episode}`, async () => {
+                    const res = await fetch(`${engineBase}/api/downloads/tv/${id}/${season}/${episode}`, {
+                        signal: AbortSignal.timeout(12_000),
+                    })
+                    if (!res.ok) throw new Error(`Engine HTTP ${res.status}`)
+                    return (await res.json()) as { source: string; folder: string | null; files: unknown[] }
+                })
+                reply.header("Cache-Control", "private, max-age=300")
+                return result
+            } catch {
+                reply.header("Cache-Control", "no-store")
+                return { source: "a.111477.xyz", folder: null, files: [] }
             }
         }
     )

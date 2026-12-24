@@ -5,6 +5,7 @@ import { fetchSubsource } from "../providers/subtitles/subsource.js";
 import { fetchSubtitleCat } from "../providers/subtitles/subtitlecat.js";
 import { fetchSubdl } from "../providers/subtitles/subdl.js";
 import { fetchGestdown } from "../providers/subtitles/gestdown.js";
+import { fetchDahmerDownloads } from "../providers/video/dahmer-downloads.js";
 import { addQualities } from "../core/qualities.js";
 import { PROVIDERS, scrapeAll } from "../providers/index.js";
 import { listPstream, pstreamTasks } from "../providers/video/pstream.js";
@@ -377,6 +378,25 @@ router.get("/stream/tv/:tmdbId/:season/:episode", async (req, res) => {
   if (![tmdbId, season, episode].every(validId)) return res.status(400).json({ error: "Invalid episode" });
   try {
     res.json(await streamsWithSubtitles("tv", tmdbId, season, episode));
+  } catch (e) {
+    lookupError(res, e);
+  }
+});
+
+router.get("/downloads/movie/:tmdbId", async (req, res) => {
+  if (!validId(req.params.tmdbId)) return res.status(400).json({ error: "Invalid title" });
+  try {
+    res.json(await fetchDahmerDownloads("movie", req.params.tmdbId));
+  } catch (e) {
+    lookupError(res, e);
+  }
+});
+
+router.get("/downloads/tv/:tmdbId/:season/:episode", async (req, res) => {
+  const { tmdbId, season, episode } = req.params;
+  if (![tmdbId, season, episode].every(validId)) return res.status(400).json({ error: "Invalid episode" });
+  try {
+    res.json(await fetchDahmerDownloads("tv", tmdbId, season, episode));
   } catch (e) {
     lookupError(res, e);
   }

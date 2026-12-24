@@ -1,4 +1,4 @@
-import type { Source, SourceResponse, SourceType, Subtitle, SubtitleFormat } from "../types/streaming.types"
+import type { Source, SourceResponse, SourceType, StreamMeta, Subtitle, SubtitleFormat } from "../types/streaming.types"
 
 type LightweightSubtitle = {
     url: string
@@ -20,6 +20,8 @@ type LightweightStream = {
     qualities?: Array<{ label?: string; resolution?: string | null } | string>
     subtitles?: LightweightSubtitle[]
     subtitles_status?: string
+    size_bytes?: number
+    meta?: StreamMeta
 }
 
 type LightweightStreamPayload = {
@@ -84,6 +86,7 @@ function resolveMediaUrl(url: string): string {
 
 function normalizeSourceType(type?: string, url?: string): SourceType {
     const lower = (type ?? "").toLowerCase()
+    if (lower === "mkv" || /\.mkv(\?|$)/i.test(url ?? "")) return "mkv" as SourceType
     if (lower === "mp4" || lower === "file") return "mp4" as SourceType
     if (lower === "hls" || lower === "m3u8" || url?.includes(".m3u8")) return "hls" as SourceType
     return "hls" as SourceType
@@ -129,7 +132,7 @@ function mapPayloadToSourceResponse(payload: LightweightStreamPayload): SourceRe
             match: sub.match,
         }
     }
-    const sources: Source[] = rawStreams
+    const allMapped: Source[] = rawStreams
         .filter((s) => Boolean(s?.url))
         .map((stream, index) => ({
             url: resolveMediaUrl(stream.url),
@@ -143,7 +146,14 @@ function mapPayloadToSourceResponse(payload: LightweightStreamPayload): SourceRe
             },
             audioTracks: stream.language ? [{ language: stream.language, label: stream.language }] : [],
             subtitles: (stream.subtitles ?? payload.data?.subtitles ?? []).filter((sub) => Boolean(sub?.url)).map(mapSubtitle),
+            ...(typeof stream.size_bytes === "number" && stream.size_bytes > 0 ? { sizeBytes: stream.size_bytes } : {}),
+            ...(stream.meta ? { meta: stream.meta } : {}),
         }))
+
+    // Keep browser streaming strictly playable (no raw MKV), while Downloads ONLY lists
+    // direct downloadable video files (.mkv / .mp4) — never .m3u8 playlists.
+    const sources = allMapped.filter((s) => s.type !== "mkv")
+    const downloads = allMapped.filter((s) => s.type === "mp4" || s.type === "mkv")
 
     const seenSubUrls = new Set<string>()
     const subtitles: Subtitle[] = []
@@ -165,6 +175,7 @@ function mapPayloadToSourceResponse(payload: LightweightStreamPayload): SourceRe
 
     return {
         sources,
+        downloads,
         subtitles,
         sourcesStatus: payload.data?.sources_status === "collecting" ? "collecting" : "complete",
     } as SourceResponse
@@ -246,6 +257,42 @@ async function fetchStreamWithPolling(path: string, signal?: AbortSignal): Promi
     return lastMapped
 }
 
+type DedicatedDownloadsPayload = {
+    source?: string
+    folder?: string | null
+    files?: Array<LightweightStream & { filename?: string }>
+}
+
+async function fetchDedicatedDownloads(path: string, signal?: AbortSignal): Promise<{ folder: string | null; files: Source[] }> {
+    const response = await fetch(`${STREAMING_API_BASE}${path}`, {
+        method: "GET",
+        headers: { Accept: "application/json" },
+        signal,
+    })
+    if (!response.ok) return { folder: null, files: [] }
+    const payload = (await response.json()) as DedicatedDownloadsPayload
+    const rawFiles = Array.isArray(payload?.files) ? payload.files : []
+    const files: Source[] = rawFiles
+        .filter((f) => Boolean(f?.url))
+        .map((file, index) => ({
+            url: file.url,
+            type: normalizeSourceType(file.type, file.url),
+            quality: extractQuality(file),
+            provider: {
+                id: "dahmermovies",
+                name: `Mirror ${index + 1}`,
+            },
+            audioTracks: file.language ? [{ language: file.language, label: file.language }] : [],
+            subtitles: [],
+            ...(typeof file.size_bytes === "number" && file.size_bytes > 0 ? { sizeBytes: file.size_bytes } : {}),
+            ...(file.meta ? { meta: file.meta } : {}),
+        }))
+    return {
+        folder: typeof payload?.folder === "string" && payload.folder ? payload.folder : null,
+        files,
+    }
+}
+
 export const lightweightStreamingService = {
     getMovieSources: async (id: string, signal?: AbortSignal): Promise<SourceResponse> => {
         return fetchStreamWithPolling(`/api/v1/streaming/movie/${encodeURIComponent(id)}/stream`, signal)
@@ -261,5 +308,13 @@ export const lightweightStreamingService = {
 
     refreshTvSources: async (id: string, season: number, episode: number, signal?: AbortSignal): Promise<SourceResponse> => {
         return fetchStreamOnce(`/api/v1/streaming/tv/${encodeURIComponent(id)}/season/${season}/episode/${episode}/stream`, signal)
+    },
+
+    getMovieDownloads: async (id: string, signal?: AbortSignal): Promise<{ folder: string | null; files: Source[] }> => {
+        return fetchDedicatedDownloads(`/api/v1/downloads/movie/${encodeURIComponent(id)}`, signal)
+    },
+
+    getTvDownloads: async (id: string, season: number, episode: number, signal?: AbortSignal): Promise<{ folder: string | null; files: Source[] }> => {
+        return fetchDedicatedDownloads(`/api/v1/downloads/tv/${encodeURIComponent(id)}/${season}/${episode}`, signal)
     },
 }

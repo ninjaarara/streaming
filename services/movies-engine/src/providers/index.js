@@ -88,8 +88,6 @@ const PROVIDERS = [
   { id: "anizone", name: "AniZone", tier: 2, timeout: 14000, extract: createCbExtractor("anizone.js", ["movie", "tv"], { providerId: "anizone" }) },
   { id: "anikoto", name: "Anikoto", tier: 2, timeout: 14000, extract: createCbExtractor("anikoto.js", ["movie", "tv"], { providerId: "anikoto" }) },
   { id: "anizen", name: "AniZen", tier: 2, timeout: 14000, extract: createCbExtractor("anizen.js", ["movie", "tv"], { providerId: "anizen" }) },
-  { id: "dahmermovies", name: "DahmerMovies", tier: 2, timeout: 15000, extract: createCbExtractor("dahmermovies.js", ["movie"], { providerId: "dahmermovies" }) },
-  { id: "dahmermovies-tv", name: "DahmerMoviesTV", tier: 2, timeout: 15000, extract: createCbExtractor("dahmermovies-4k.js", ["tv"], { providerId: "dahmermovies-tv" }) },
   { id: "hdhub4u", name: "HDHub4u", tier: 2, timeout: 15000, extract: createCbExtractor("hdhub4u.js", ["movie", "tv"], { providerId: "hdhub4u" }) },
   { id: "moviesdrive", name: "MoviesDrive", tier: 2, timeout: 15000, extract: createCbExtractor("moviesdrive.js", ["movie", "tv"], { providerId: "moviesdrive" }) },
   { id: "castletv", name: "CastleTV", tier: 2, timeout: 15000, extract: castletvExtract },
@@ -213,6 +211,7 @@ export async function isAlive(stream, expectedSeconds) {
       if (totalBytes !== null) {
         const minBytes = expectedSeconds ? Math.max(MIN_FILE_BYTES, Math.round(expectedSeconds * 20_000)) : MIN_FILE_BYTES;
         if (totalBytes < minBytes) return false;
+        stream.size_bytes = totalBytes;
         stream.bitrate = expectedSeconds > 0 ? Math.round((totalBytes * 8) / expectedSeconds) : Math.round((totalBytes * 8) / 5400);
       }
       return true;
