@@ -89,72 +89,66 @@ interface PlayerSettingsProps {
 }
 
 const LANG_TO_COUNTRY: Record<string, string> = {
-    id: "id",
-    ind: "id",
-    en: "gb",
-    eng: "gb",
-    ar: "sa",
-    ara: "sa",
-    bg: "bg",
-    bul: "bg",
-    bn: "bd",
-    cs: "cz",
-    ces: "cz",
-    da: "dk",
-    dan: "dk",
-    de: "de",
-    deu: "de",
-    el: "gr",
-    ell: "gr",
-    es: "es",
-    spa: "es",
-    et: "ee",
-    fa: "ir",
-    fi: "fi",
-    fr: "fr",
-    fra: "fr",
-    he: "il",
-    hi: "in",
-    hr: "hr",
-    hu: "hu",
-    is: "is",
-    it: "it",
-    ita: "it",
-    ja: "jp",
-    jpn: "jp",
-    ko: "kr",
-    kor: "kr",
-    lt: "lt",
-    lv: "lv",
-    mk: "mk",
-    ml: "in",
-    ms: "my",
-    nl: "nl",
-    no: "no",
-    nb: "no",
-    pl: "pl",
-    pt: "pt",
-    "pt-br": "br",
-    ro: "ro",
-    ru: "ru",
-    rus: "ru",
-    sk: "sk",
-    sl: "si",
-    sq: "al",
-    sr: "rs",
-    sv: "se",
-    ta: "in",
-    te: "in",
-    th: "th",
-    tl: "ph",
-    fil: "ph",
-    tr: "tr",
-    uk: "ua",
-    ur: "pk",
-    vi: "vn",
-    zh: "cn",
-    "zh-tw": "tw",
-    "zh-hk": "hk",
+    // 2-letter ISO-639-1 & regional variants
+    af: "za", am: "et", ar: "sa", az: "az", be: "by", bg: "bg", bn: "bd", bs: "ba",
+    ca: "es", cs: "cz", cy: "gb-wls", da: "dk", de: "de", el: "gr", en: "gb", "en-us": "us", "en-gb": "gb",
+    es: "es", "es-mx": "mx", "es-la": "mx", et: "ee", eu: "es", fa: "ir", fi: "fi", fil: "ph", fr: "fr",
+    "fr-ca": "ca", ga: "ie", gd: "gb-sct", gl: "es", gu: "in", ha: "ng", he: "il", hi: "in", hr: "hr",
+    ht: "ht", hu: "hu", hy: "am", id: "id", ig: "ng", is: "is", it: "it", iw: "il", ja: "jp", jv: "id",
+    ka: "ge", kk: "kz", km: "kh", kn: "in", ko: "kr", ku: "iq", ky: "kg", lb: "lu", lo: "la", lt: "lt",
+    lv: "lv", mg: "mg", mi: "nz", mk: "mk", ml: "in", mn: "mn", mr: "in", ms: "my", mt: "mt", my: "mm",
+    nb: "no", ne: "np", nl: "nl", nn: "no", no: "no", ny: "mw", pa: "in", pb: "br", pl: "pl", ps: "af",
+    pt: "pt", "pt-br": "br", "pt-pt": "pt", ro: "ro", ru: "ru", rw: "rw", sd: "pk", si: "lk", sk: "sk",
+    sl: "si", sm: "ws", sn: "zw", so: "so", sq: "al", sr: "rs", st: "ls", su: "id", sv: "se", sw: "ke",
+    ta: "in", te: "in", tg: "tj", th: "th", tk: "tm", tl: "ph", tr: "tr", tt: "ru", tw: "gh", uk: "ua",
+    ur: "pk", uz: "uz", vi: "vn", xh: "za", yi: "il", yo: "ng", zh: "cn", "zh-cn": "cn", "zh-sg": "sg",
+    "zh-tw": "tw", "zh-hk": "hk", zhs: "cn", zht: "tw", zu: "za",
+    // 3-letter ISO-639-2 / B & T codes
+    afr: "za", alb: "al", amh: "et", ara: "sa", arm: "am", aze: "az", baq: "es", bel: "by", ben: "bd",
+    bos: "ba", bul: "bg", bur: "mm", cat: "es", ces: "cz", chi: "cn", cym: "gb-wls", cze: "cz", dan: "dk",
+    deu: "de", dut: "nl", ell: "gr", eng: "gb", est: "ee", eus: "es", fas: "ir", fin: "fi", fra: "fr",
+    fre: "fr", geo: "ge", ger: "de", gla: "gb-sct", gle: "ie", glg: "es", gre: "gr", guj: "in", hat: "ht",
+    hau: "ng", heb: "il", hin: "in", hrv: "hr", hun: "hu", hye: "am", ibo: "ng", ice: "is", ind: "id",
+    isl: "is", ita: "it", jav: "id", jpn: "jp", kan: "in", kat: "ge", kaz: "kz", khm: "kh", kin: "rw",
+    kir: "kg", kor: "kr", kur: "iq", lao: "la", lav: "lv", lit: "lt", ltz: "lu", mac: "mk", mal: "in",
+    mao: "nz", mar: "in", may: "my", mkd: "mk", mlg: "mg", mlt: "mt", mon: "mn", mri: "nz", msa: "my",
+    mya: "mm", nep: "np", nld: "nl", nno: "no", nob: "no", nor: "no", nya: "mw", pan: "in", per: "ir",
+    pob: "br", pol: "pl", por: "pt", pus: "af", ron: "ro", rum: "ro", rus: "ru", sin: "lk", slk: "sk",
+    slo: "sk", slv: "si", smo: "ws", sna: "zw", snd: "pk", som: "so", sot: "ls", spa: "es", sqi: "al",
+    srp: "rs", sun: "id", swa: "ke", swe: "se", tam: "in", tel: "in", tgk: "tj", tgl: "ph", tha: "th",
+    tuk: "tm", tur: "tr", ukr: "ua", urd: "pk", uzb: "uz", vie: "vn", wel: "gb-wls", xho: "za", yid: "il",
+    yor: "ng", zho: "cn", zsm: "my", zul: "za",
+    // Common full names (fallback when code is missing/und)
+    afrikaans: "za", albanian: "al", amharic: "et", arabic: "sa", arab: "sa", armenian: "am", azerbaijani: "az",
+    basque: "es", belarusian: "by", bengali: "bd", bosnian: "ba", brazilian: "br", bulgarian: "bg", burmese: "mm",
+    cantonese: "hk", catalan: "es", chinese: "cn", croatian: "hr", czech: "cz", danish: "dk", denmark: "dk",
+    dutch: "nl", english: "gb", inggris: "gb", estonian: "ee", farsi: "ir", filipino: "ph", finnish: "fi",
+    french: "fr", prancis: "fr", galician: "es", georgian: "ge", german: "de", jerman: "de", greek: "gr",
+    yunani: "gr", gujarati: "in", hebrew: "il", hindi: "in", hungarian: "hu", icelandic: "is", indonesian: "id",
+    indonesia: "id", irish: "ie", italian: "it", italia: "it", japanese: "jp", jepang: "jp", javanese: "id",
+    kannada: "in", kazakh: "kz", khmer: "kh", korean: "kr", korea: "kr", kurdish: "iq", latvian: "lv",
+    lithuanian: "lt", macedonian: "mk", malay: "my", melayu: "my", malayalam: "in", maltese: "mt", mandarin: "cn",
+    marathi: "in", mongolian: "mn", nepali: "np", norwegian: "no", persian: "ir", polish: "pl", portuguese: "pt",
+    punjabi: "in", romanian: "ro", russian: "ru", rusia: "ru", serbian: "rs", sinhala: "lk", slovak: "sk",
+    slovenian: "si", somali: "so", spanish: "es", spanyol: "es", sundanese: "id", swahili: "ke", swedish: "se",
+    tagalog: "ph", taiwan: "tw", tamil: "in", telugu: "in", thai: "th", turkish: "tr", turki: "tr",
+    ukrainian: "ua", urdu: "pk", uzbek: "uz", vietnamese: "vn", vietnam: "vn", welsh: "gb-wls", zulu: "za",
+}
+
+function resolveCountryCode(code?: string, name?: string): string | undefined {
+    const c = (code || "").toLowerCase().trim().replace(/_/g, "-")
+    if (c && LANG_TO_COUNTRY[c]) return LANG_TO_COUNTRY[c]
+    const base = c.split("-")[0]
+    if (base && LANG_TO_COUNTRY[base]) return LANG_TO_COUNTRY[base]
+    const n = (name || "").toLowerCase()
+    if (n.includes("brazil") || n.includes("br-pt")) return "br"
+    if (n.includes("traditional") || n.includes("taiwan")) return "tw"
+    if (n.includes("hong kong") || n.includes("cantonese")) return "hk"
+    if (n.includes("latin") || n.includes("mexico")) return "mx"
+    for (const word of n.split(/[^a-z]+/)) {
+        if (word && LANG_TO_COUNTRY[word]) return LANG_TO_COUNTRY[word]
+    }
+    return undefined
 }
 
 const SUBTITLE_SPEED_PRESETS = [
@@ -169,9 +163,8 @@ const SUBTITLE_SPEED_PRESETS = [
     { value: 24 / 23.976, labelId: "Sedikit terlambat · 23.976 → 24 fps", labelEn: "Slightly too late · 23.976 → 24 fps" },
 ]
 
-function CountryFlag({ code }: { code?: string }) {
-    const normalized = (code || "").toLowerCase()
-    const country = LANG_TO_COUNTRY[normalized] || LANG_TO_COUNTRY[normalized.split("-")[0]]
+function CountryFlag({ code, name }: { code?: string; name?: string }) {
+    const country = resolveCountryCode(code, name)
     if (!country) {
         return (
             <span className="flex h-4 w-6 shrink-0 items-center justify-center rounded-[3px] bg-white/10 text-white/70">
@@ -181,11 +174,11 @@ function CountryFlag({ code }: { code?: string }) {
     }
     return (
         <img
-            src={`https://flagcdn.com/w40/${country}.webp`}
+            src={`https://flagcdn.com/${country}.svg`}
             alt={country.toUpperCase()}
             loading="lazy"
             decoding="async"
-            className="h-4 w-6 shrink-0 rounded-[3px] object-cover shadow-xs ring-1 ring-white/10"
+            className="h-4 w-6 shrink-0 rounded-[3px] object-cover shadow-xs ring-1 ring-white/15"
         />
     )
 }
@@ -1028,7 +1021,7 @@ export function PlayerSettings({
                                         }`}
                                     >
                                         <span className="flex min-w-0 items-center gap-3">
-                                            <CountryFlag code={group.code} />
+                                            <CountryFlag code={group.code} name={group.name} />
                                             <span className="truncate text-sm font-semibold">{group.name}</span>
                                         </span>
                                         <span className="flex shrink-0 items-center gap-1.5 text-xs text-white/55">
