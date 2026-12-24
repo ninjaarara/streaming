@@ -80,6 +80,8 @@ export function useHlsPlayer({
     setBufferedPct,
 }: UseHlsPlayerParams) {
     const hlsRef = useRef<Hls | null>(null)
+    const mediaRef = useRef<UnifiedMedia | null>(media)
+    mediaRef.current = media
     const userPickedAudioRef = useRef<boolean>(false)
     const cleanupVideoListenersRef = useRef<(() => void) | null>(null)
 
@@ -329,9 +331,24 @@ export function useHlsPlayer({
 
                     let recovered = false
                     let networkRecovered = false
+                    let needsReloadOnPlay = false
                     let parseErrors = 0
+                    const onPlayResume = () => {
+                        if (needsReloadOnPlay && hlsRef.current) {
+                            needsReloadOnPlay = false
+                            networkRecovered = false
+                            hlsRef.current.startLoad()
+                        }
+                    }
+                    videoEl.addEventListener("play", onPlayResume)
+                    const prevCleanup = cleanupVideoListenersRef.current
+                    cleanupVideoListenersRef.current = () => {
+                        videoEl.removeEventListener("play", onPlayResume)
+                        prevCleanup?.()
+                    }
                     const fallbackToNextSource = (reason: string) => {
-                        const ordered = getOrderedFallbackSources(media?.playback.sources ?? [], media?.originalLanguage)
+                        const latestMedia = mediaRef.current
+                        const ordered = getOrderedFallbackSources(latestMedia?.playback.sources ?? [], latestMedia?.originalLanguage)
                         const currentIdx = ordered.findIndex((s) => s.url === source.url)
                         const nextSource = currentIdx >= 0 ? ordered[currentIdx + 1] : ordered.find((s) => s.url !== source.url)
                         if (nextSource) {
@@ -343,6 +360,7 @@ export function useHlsPlayer({
                     hls.on(HlsLib.Events.FRAG_BUFFERED, () => {
                         parseErrors = 0
                         networkRecovered = false
+                        needsReloadOnPlay = false
                         if (cancelled || !Number.isFinite(videoEl.duration) || videoEl.duration <= 0) return
                         const now = videoEl.currentTime
                         let maxEnd = now
@@ -364,6 +382,11 @@ export function useHlsPlayer({
                             }
                         }
                         if (!data.fatal) return
+                        if (videoEl.paused && videoEl.currentTime > 0 && data.type === HlsLib.ErrorTypes.NETWORK_ERROR) {
+                            // Never switch servers while paused — resume loading on the same server when play resumes
+                            needsReloadOnPlay = true
+                            return
+                        }
                         if (data.type === HlsLib.ErrorTypes.NETWORK_ERROR && !networkRecovered && videoEl.currentTime > 1) {
                             networkRecovered = true
                             hls.startLoad()
