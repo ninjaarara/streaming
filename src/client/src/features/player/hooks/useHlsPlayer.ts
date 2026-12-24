@@ -328,6 +328,7 @@ export function useHlsPlayer({
                     }
 
                     let recovered = false
+                    let networkRecovered = false
                     let parseErrors = 0
                     const fallbackToNextSource = (reason: string) => {
                         const ordered = getOrderedFallbackSources(media?.playback.sources ?? [], media?.originalLanguage)
@@ -341,6 +342,7 @@ export function useHlsPlayer({
                     }
                     hls.on(HlsLib.Events.FRAG_BUFFERED, () => {
                         parseErrors = 0
+                        networkRecovered = false
                         if (cancelled || !Number.isFinite(videoEl.duration) || videoEl.duration <= 0) return
                         const now = videoEl.currentTime
                         let maxEnd = now
@@ -362,6 +364,11 @@ export function useHlsPlayer({
                             }
                         }
                         if (!data.fatal) return
+                        if (data.type === HlsLib.ErrorTypes.NETWORK_ERROR && !networkRecovered && videoEl.currentTime > 1) {
+                            networkRecovered = true
+                            hls.startLoad()
+                            return
+                        }
                         if (data.type === HlsLib.ErrorTypes.MEDIA_ERROR && !recovered) {
                             recovered = true
                             hls.recoverMediaError()
