@@ -47,6 +47,21 @@ function formatLevelLabel(level: { width?: number; height?: number; bitrate?: nu
     return { height: 0, label: "" }
 }
 
+function formatSourceQualityFallback(quality?: string): { height: number; label: string } | null {
+    if (!quality) return null
+    const q = quality.trim().toLowerCase()
+    if (!q || q === "auto" || q === "unknown") return null
+    if (q.includes("2160") || q.includes("4k") || q.includes("uhd")) return { height: 2160, label: "2160p" }
+    if (q.includes("1440") || q.includes("2k")) return { height: 1440, label: "1440p" }
+    if (q.includes("1080") || q.includes("fhd")) return { height: 1080, label: "1080p" }
+    if (q.includes("720") || q === "hd") return { height: 720, label: "720p" }
+    if (q.includes("480") || q === "sd") return { height: 480, label: "480p" }
+    if (q.includes("360")) return { height: 360, label: "360p" }
+    const parsed = parseInt(q, 10)
+    if (Number.isFinite(parsed) && parsed > 0) return { height: parsed, label: `${parsed}p` }
+    return { height: 0, label: quality.trim() }
+}
+
 export function useHlsPlayer({
     videoRef,
     media,
@@ -198,9 +213,14 @@ export function useHlsPlayer({
                                 return true
                             })
                             .sort((a, b) => b.height - a.height || b.index - a.index)
-                        if (uniqueLevels.length === 0 && source.quality && source.quality !== "auto") {
-                            const h = parseInt(source.quality, 10)
-                            setQualities([{ index: 0, height: Number.isFinite(h) ? h : 0, label: source.quality }])
+                        if (uniqueLevels.length === 0) {
+                            const fallback = formatSourceQualityFallback(source.quality)
+                            if (fallback) {
+                                setQualities([{ index: 0, height: fallback.height, label: fallback.label }])
+                                setAutoQualityLabel((prev) => prev || fallback.label)
+                            } else {
+                                setQualities([])
+                            }
                         } else {
                             setQualities(uniqueLevels)
                         }
@@ -284,10 +304,22 @@ export function useHlsPlayer({
                             stallNudge = undefined
                         }
                     }
+                    const onMetadata = () => {
+                        if (cancelled) return
+                        if (videoEl.videoWidth > 0 && videoEl.videoHeight > 0 && hls.levels.length <= 1) {
+                            const detected = formatLevelLabel({ width: videoEl.videoWidth, height: videoEl.videoHeight })
+                            if (detected.label) {
+                                setQualities([{ index: 0, height: detected.height, label: detected.label }])
+                                setAutoQualityLabel(detected.label)
+                            }
+                        }
+                    }
+                    videoEl.addEventListener("loadedmetadata", onMetadata)
                     videoEl.addEventListener("waiting", onWaiting)
                     videoEl.addEventListener("playing", onPlaybackHealthy)
                     videoEl.addEventListener("timeupdate", onPlaybackHealthy)
                     cleanupVideoListenersRef.current = () => {
+                        videoEl.removeEventListener("loadedmetadata", onMetadata)
                         videoEl.removeEventListener("waiting", onWaiting)
                         videoEl.removeEventListener("playing", onPlaybackHealthy)
                         videoEl.removeEventListener("timeupdate", onPlaybackHealthy)
@@ -337,9 +369,43 @@ export function useHlsPlayer({
                         fallbackToNextSource(`HLS Fatal Error: ${data.type}`)
                     })
                 } else if (videoEl.canPlayType("application/vnd.apple.mpegurl")) {
+                    const fallback = formatSourceQualityFallback(source.quality)
+                    if (fallback) {
+                        setQualities([{ index: 0, height: fallback.height, label: fallback.label }])
+                        setAutoQualityLabel(fallback.label)
+                    }
+                    const onNativeMeta = () => {
+                        if (cancelled || videoEl.videoWidth <= 0 || videoEl.videoHeight <= 0) return
+                        const detected = formatLevelLabel({ width: videoEl.videoWidth, height: videoEl.videoHeight })
+                        if (detected.label) {
+                            setQualities([{ index: 0, height: detected.height, label: detected.label }])
+                            setAutoQualityLabel(detected.label)
+                        }
+                    }
+                    videoEl.addEventListener("loadedmetadata", onNativeMeta)
+                    cleanupVideoListenersRef.current = () => {
+                        videoEl.removeEventListener("loadedmetadata", onNativeMeta)
+                    }
                     videoEl.src = source.url
                 }
             } else {
+                const fallback = formatSourceQualityFallback(source.quality)
+                if (fallback) {
+                    setQualities([{ index: 0, height: fallback.height, label: fallback.label }])
+                    setAutoQualityLabel(fallback.label)
+                }
+                const onDirectMeta = () => {
+                    if (cancelled || videoEl.videoWidth <= 0 || videoEl.videoHeight <= 0) return
+                    const detected = formatLevelLabel({ width: videoEl.videoWidth, height: videoEl.videoHeight })
+                    if (detected.label) {
+                        setQualities([{ index: 0, height: detected.height, label: detected.label }])
+                        setAutoQualityLabel(detected.label)
+                    }
+                }
+                videoEl.addEventListener("loadedmetadata", onDirectMeta)
+                cleanupVideoListenersRef.current = () => {
+                    videoEl.removeEventListener("loadedmetadata", onDirectMeta)
+                }
                 videoEl.src = source.url
             }
         }
@@ -368,8 +434,9 @@ export function useHlsPlayer({
     }, [selectedSource, setError, setIsLoading, setIsPlaying, setEmbedded])
 
     const handleQualityChange = (level: number) => {
-        if (!hlsRef.current) return
-        hlsRef.current.currentLevel = level
+        if (hlsRef.current) {
+            hlsRef.current.currentLevel = level
+        }
         setCurrentQuality(level)
     }
 
