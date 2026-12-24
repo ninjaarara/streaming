@@ -62,34 +62,49 @@ export function isDubbedSource(source: NormalizedSource, originalLanguage?: stri
     return !isOriginalSource(source, originalLanguage) && Boolean(source.audioTracks?.[0]?.label?.trim())
 }
 
-export function getPreferredSource(sources: NormalizedSource[], originalLanguage?: string): NormalizedSource | undefined {
-    if (sources.length === 0) return undefined
+export function getOrderedFallbackSources(sources: NormalizedSource[], originalLanguage?: string): NormalizedSource[] {
+    if (sources.length <= 1) return [...sources]
 
     const origCode = (originalLanguage || "").toLowerCase().split("-")[0]
     const isIndianTitle = INDIAN_ISO_CODES.has(origCode)
 
-    // 0. If a healthy 4K (2160p) Original stream is available, prefer it immediately
-    const fourKOriginals = sources.filter((s) => isOriginalSource(s, originalLanguage) && qualityScore(s.quality) >= 2160)
-    if (fourKOriginals.length > 0) {
-        return fourKOriginals.find((s) => s.type === "hls") ?? fourKOriginals[0]
+    const sortByBest = (list: NormalizedSource[]) =>
+        [...list].sort((a, b) => {
+            const diff = qualityScore(b.quality) - qualityScore(a.quality)
+            if (diff !== 0) return diff
+            return Number(b.type === "hls") - Number(a.type === "hls")
+        })
+
+    const pureOriginals: NormalizedSource[] = []
+    const subIndos: NormalizedSource[] = []
+    const dubs: NormalizedSource[] = []
+
+    for (const s of sources) {
+        if (isDubbedSource(s, originalLanguage)) {
+            dubs.push(s)
+        } else if (isLk21SubIndoSource(s)) {
+            subIndos.push(s)
+        } else {
+            pureOriginals.push(s)
+        }
     }
 
-    // 1. For non-Indian titles, never start with Indian-dubbed streams if any other stream exists
-    const nonIndianPool = !isIndianTitle ? sources.filter((s) => !isIndianAudioSource(s)) : sources
-    const safePool = nonIndianPool.length > 0 ? nonIndianPool : sources
+    const nonIndianDubs = !isIndianTitle ? dubs.filter((s) => !isIndianAudioSource(s)) : dubs
+    const indianDubs = !isIndianTitle ? dubs.filter((s) => isIndianAudioSource(s)) : []
 
-    // 2. Always prefer Original audio streams (including labeled streams matching originalLanguage) over dubs
-    const originals = safePool.filter((s) => isOriginalSource(s, originalLanguage))
-    const pool = originals.length > 0 ? originals : safePool
+    return [
+        ...sortByBest(pureOriginals),
+        ...sortByBest(subIndos),
+        ...sortByBest(nonIndianDubs),
+        ...sortByBest(indianDubs),
+    ]
+}
 
-    // 3. Pick highest confirmed quality (2160p > 1080p > 720p > auto > 480p > 360p), preferring HLS on ties
-    const sorted = [...pool].sort((a, b) => {
-        const diff = qualityScore(b.quality) - qualityScore(a.quality)
-        if (diff !== 0) return diff
-        return Number(b.type === "hls") - Number(a.type === "hls")
-    })
-
-    return sorted[0]
+export function getPreferredSource(sources: NormalizedSource[], originalLanguage?: string): NormalizedSource | undefined {
+    if (sources.length === 0) return undefined
+    // Always aligned with Server A in PlayerSettings: pure Original (4K HLS > 4K file > 1080p HLS > ...),
+    // falling back to Sub Indo and then non-Indian dubs only if no pure Original stream exists.
+    return getOrderedFallbackSources(sources, originalLanguage)[0]
 }
 
 export function isHls(url: string): boolean {

@@ -22,7 +22,7 @@ interface MediaWatchContextType {
     setIsMuted: (isMuted: boolean) => void
     setAutoplayEnabled: (enabled: boolean) => void
 
-    selectSource: (source: NormalizedSource) => void
+    selectSource: (source: NormalizedSource, options?: { isAuto?: boolean }) => void
     selectSubtitle: (subtitle?: NormalizedSubtitle) => void
     verified: ReturnType<typeof useSubtitleTools>
     selectAudioTrack: (track: NormalizedAudioTrack) => void
@@ -86,16 +86,25 @@ export function MediaWatchProvider({ children }: { children: React.ReactNode }) 
                 )
             }
 
-            // Smoothly upgrade to a newly arrived higher-resolution source (e.g. 1080p/4K over 720p)
-            // only if the viewer hasn't manually switched servers and is still in the initial 10s.
+            // Smoothly upgrade to a newly arrived higher-resolution source (e.g. 1080p/4K over 720p,
+            // or pure Original over Sub Indo / non-HLS) if the viewer hasn't manually switched servers
+            // and is still loading or within the first 30s of playback.
             const candidate = incoming.selectedSource
+            const currentScore = currentSelected ? qualityScore(currentSelected.quality) : -1
+            const candidateScore = candidate ? qualityScore(candidate.quality) : -1
+            const isHigherQuality = candidateScore > currentScore
+            const isBetterSameTier =
+                candidateScore === currentScore &&
+                Boolean(currentSelected && candidate) &&
+                ((isLk21SubIndoSource(currentSelected!) && !isLk21SubIndoSource(candidate!)) ||
+                    (currentSelected!.type !== "hls" && candidate!.type === "hls"))
             const shouldUpgrade = Boolean(
                 !userSelectedSource.current &&
-                prev.currentTime < 10 &&
+                (prev.isLoading || prev.currentTime < 30) &&
                 candidate &&
                 currentSelected &&
                 candidate.url !== currentSelected.url &&
-                qualityScore(candidate.quality) > qualityScore(currentSelected.quality)
+                (isHigherQuality || isBetterSameTier)
             )
 
             const mergedSources = [...incoming.sources]
@@ -177,9 +186,11 @@ export function MediaWatchProvider({ children }: { children: React.ReactNode }) 
         setState((prev) => ({ ...prev, autoplayEnabled }))
     }, [])
 
-    const selectSource = useCallback((source: NormalizedSource) => {
+    const selectSource = useCallback((source: NormalizedSource, options?: { isAuto?: boolean }) => {
         if (source === state.media?.playback.selectedSource || source.url === state.media?.playback.selectedSource?.url) return
-        userSelectedSource.current = true
+        if (!options?.isAuto) {
+            userSelectedSource.current = true
+        }
         const disabled = explicitlyOff.current
         setManual(false)
         setSubtitleOffsetState(subtitleOffsets.current.get(source.url) ?? 0)

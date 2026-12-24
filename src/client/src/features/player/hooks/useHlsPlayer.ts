@@ -3,6 +3,7 @@ import type Hls from "hls.js"
 import type { UnifiedMedia } from "../types/media.types"
 import type { NormalizedSource, NormalizedSubtitle } from "../types/source.types"
 import { findOriginalAudioTrackIndex } from "../utils/audio-language"
+import { getOrderedFallbackSources } from "../utils/playback"
 
 export interface QualityOption {
     index: number
@@ -28,7 +29,7 @@ interface UseHlsPlayerParams {
     setIsLoading: (loading: boolean) => void
     setIsPlaying: (playing: boolean) => void
     setError: (error?: string) => void
-    selectSource: (source: NormalizedSource) => void
+    selectSource: (source: NormalizedSource, options?: { isAuto?: boolean }) => void
     setEmbedded: (tracks: NormalizedSubtitle[]) => void
     setBufferedPct: (pct: number) => void
 }
@@ -329,11 +330,11 @@ export function useHlsPlayer({
                     let recovered = false
                     let parseErrors = 0
                     const fallbackToNextSource = (reason: string) => {
-                        const allSources = media?.playback.sources ?? []
-                        const currentIdx = allSources.findIndex((s) => s.url === source.url)
-                        const nextSource = currentIdx >= 0 ? allSources[currentIdx + 1] : undefined
+                        const ordered = getOrderedFallbackSources(media?.playback.sources ?? [], media?.originalLanguage)
+                        const currentIdx = ordered.findIndex((s) => s.url === source.url)
+                        const nextSource = currentIdx >= 0 ? ordered[currentIdx + 1] : ordered.find((s) => s.url !== source.url)
                         if (nextSource) {
-                            selectSource(nextSource)
+                            selectSource(nextSource, { isAuto: true })
                             return
                         }
                         setError(reason)
