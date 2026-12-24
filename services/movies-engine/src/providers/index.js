@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { tmdb } from "../core/tmdb.js";
 import { cinesrcExtract } from "./video/cinesrc.js";
 import { vixsrcExtract } from "./video/vixsrc.js";
 import { vidzeeExtract } from "./video/vidzee.js";
@@ -70,8 +71,8 @@ const MIN_SEGMENT_BYTES = 1024;
 const PROVIDERS = [
   // Tier 1: Priority Original + Sub Indo & fast direct HLS/MP4 providers
   { id: "lk21", name: "LK21", tier: 1, timeout: 15000, extract: lk21Extract },
-  { id: "otakudesu", name: "Otakudesu", tier: 1, timeout: 15000, extract: otakudesuExtract },
-  { id: "cinesrc", name: "CineSrc", tier: 1, extract: cinesrcExtract },
+  { id: "otakudesu", name: "Otakudesu", tier: 1, timeout: 15000, animeOnly: true, extract: otakudesuExtract },
+  { id: "cinesrc", name: "CineSrc", tier: 1, timeout: 45000, extract: cinesrcExtract },
   { id: "vixsrc", name: "VixSrc", tier: 1, extract: vixsrcExtract },
   { id: "vidzee", name: "VidZee", tier: 1, extract: vidzeeExtract },
   { id: "vidrock", name: "VidRock", tier: 1, extract: vidrockExtract },
@@ -85,9 +86,9 @@ const PROVIDERS = [
   { id: "4khdhub", name: "4KHDHub", tier: 1, timeout: 15000, extract: createCbExtractor("4khdhub.js", ["movie", "tv"], { providerId: "4khdhub" }) },
   // Tier 2: Heavier / multi-hop 4K & regional fallback providers (bounded concurrency)
   { id: "pusatfilm", name: "PusatFilm21", tier: 2, timeout: 15000, extract: createCbExtractor("pusatfilm.js", ["movie", "tv"], { providerId: "pusatfilm", defaultLanguage: "Sub Indo" }) },
-  { id: "anizone", name: "AniZone", tier: 2, timeout: 14000, extract: createCbExtractor("anizone.js", ["movie", "tv"], { providerId: "anizone" }) },
-  { id: "anikoto", name: "Anikoto", tier: 2, timeout: 14000, extract: createCbExtractor("anikoto.js", ["movie", "tv"], { providerId: "anikoto" }) },
-  { id: "anizen", name: "AniZen", tier: 2, timeout: 14000, extract: createCbExtractor("anizen.js", ["movie", "tv"], { providerId: "anizen" }) },
+  { id: "anizone", name: "AniZone", tier: 2, timeout: 14000, animeOnly: true, extract: createCbExtractor("anizone.js", ["movie", "tv"], { providerId: "anizone" }) },
+  { id: "anikoto", name: "Anikoto", tier: 2, timeout: 14000, animeOnly: true, extract: createCbExtractor("anikoto.js", ["movie", "tv"], { providerId: "anikoto" }) },
+  { id: "anizen", name: "AniZen", tier: 2, timeout: 14000, animeOnly: true, extract: createCbExtractor("anizen.js", ["movie", "tv"], { providerId: "anizen" }) },
   { id: "hdhub4u", name: "HDHub4u", tier: 2, timeout: 15000, extract: createCbExtractor("hdhub4u.js", ["movie", "tv"], { providerId: "hdhub4u" }) },
   { id: "moviesdrive", name: "MoviesDrive", tier: 2, timeout: 15000, extract: createCbExtractor("moviesdrive.js", ["movie", "tv"], { providerId: "moviesdrive" }) },
   { id: "castletv", name: "CastleTV", tier: 2, timeout: 15000, extract: castletvExtract },
@@ -311,11 +312,45 @@ async function runWithConcurrency(items, limit, worker) {
   return results;
 }
 
+const animeFlagCache = new Map();
+
+async function isAnimeTitle(type, tmdbId) {
+  const key = `${type}:${tmdbId}`;
+  if (animeFlagCache.has(key)) return animeFlagCache.get(key);
+  try {
+    const info = await tmdb(`/${type === "tv" ? "tv" : "movie"}/${tmdbId}`);
+    const isAnimation = Array.isArray(info?.genres) && info.genres.some((g) => g?.id === 16);
+    const isJapanese =
+      info?.original_language === "ja" ||
+      (Array.isArray(info?.origin_country) && info.origin_country.includes("JP")) ||
+      (Array.isArray(info?.production_countries) && info.production_countries.some((c) => c?.iso_3166_1 === "JP"));
+    const result = Boolean(isAnimation && isJapanese);
+    if (animeFlagCache.size > 500) animeFlagCache.clear();
+    animeFlagCache.set(key, result);
+    return result;
+  } catch {
+    return false;
+  }
+}
+
 // Collect every provider that completes within its timeout. Each returned stream
 // must pass a playback check, and no early response discards slower providers.
 export async function scrapeAll(type, tmdbId, season, episode, tasks = PROVIDERS, expectedSeconds = null, onProgress = null, onProviderDone = null) {
-  const tier1 = tasks.filter((p) => (p.tier ?? 1) === 1);
-  const tier2 = tasks.filter((p) => (p.tier ?? 1) > 1);
+  let activeTasks = tasks;
+  if (tasks.some((p) => p.animeOnly)) {
+    const anime = await isAnimeTitle(type, tmdbId);
+    if (!anime) {
+      activeTasks = tasks.filter((p) => {
+        if (p.animeOnly) {
+          if (p.id && onProviderDone) onProviderDone(p.id);
+          return false;
+        }
+        return true;
+      });
+    }
+  }
+  const tier1 = activeTasks.filter((p) => (p.tier ?? 1) === 1);
+  const tier2 = activeTasks.filter((p) => (p.tier ?? 1) > 1);
   const [r1, r2] = await Promise.all([
     Promise.all(tier1.map((p) => runProviderTask(p, type, tmdbId, season, episode, expectedSeconds, onProgress, onProviderDone))),
     runWithConcurrency(tier2, 4, (p) => runProviderTask(p, type, tmdbId, season, episode, expectedSeconds, onProgress, onProviderDone)),

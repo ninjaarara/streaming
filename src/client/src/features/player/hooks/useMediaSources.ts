@@ -4,7 +4,7 @@ import type { MediaType } from "../types/media.types"
 import type { SourceResponse } from "../types/streaming.types"
 
 const COLLECTING_POLL_INTERVAL_MS = 3000
-const COLLECTING_MAX_POLLS = 6
+const COLLECTING_MAX_POLLS = 12
 
 function sleepWithAbort(ms: number, signal: AbortSignal): Promise<void> {
     return new Promise((resolve, reject) => {

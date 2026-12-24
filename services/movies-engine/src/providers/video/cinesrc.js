@@ -48,7 +48,11 @@ function mergeCookies(existing, fresh) {
 async function fetchWithCookies(url, opts = {}, cookies) {
   const h = { "User-Agent": UA, Referer: BASE + "/", ...opts.headers };
   if (cookies) h.Cookie = cookies;
-  return fetch(url.startsWith("/") ? BASE + url : url, { ...opts, headers: h });
+  return fetch(url.startsWith("/") ? BASE + url : url, {
+    signal: AbortSignal.timeout(12000),
+    ...opts,
+    headers: h,
+  });
 }
 
 async function fetchScript(path, cookies) {

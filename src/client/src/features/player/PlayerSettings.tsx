@@ -159,14 +159,15 @@ export function PlayerSettings({
             return true
         }
 
-        // 1. Primary HD / 4K (prefer 4K HLS, fallback to best 1080p HLS)
-        if (!take(origHls4k[0], "HD / 4K")) {
-            take(origHlsHd[0], "HD / 4K")
+        // 1. Primary 4K HLS ("HD / 4K") or best 1080p HLS ("HD") — never label 1080p as 4K
+        const has4kHls = take(origHls4k[0], "HD / 4K")
+        if (!has4kHls) {
+            take(origHlsHd[0], "HD")
         }
 
-        // 2. Secondary fast HLS (2nd 4K HLS "4K (Fast)", or 2nd 1080p HLS "HD") before MP4
+        // 2. Secondary fast HLS (2nd 4K HLS "4K (Fast)", or next 1080p HLS "HD" / "HD 2") before MP4
         if (!take(origHls4k[1], "4K (Fast)")) {
-            take(origHlsHd.find((s) => !usedUrls.has(s.url)), "HD")
+            take(origHlsHd.find((s) => !usedUrls.has(s.url)), has4kHls ? "HD" : "HD 2")
         }
 
         // 3. High bitrate (4K direct file)
