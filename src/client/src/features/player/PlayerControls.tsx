@@ -166,7 +166,7 @@ export function PlayerControls({
 
     return (
         <div
-            className={`absolute inset-0 z-10 flex flex-col justify-between bg-linear-to-t from-black/80 via-transparent to-black/60 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] pt-[max(1rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))] transition-opacity duration-300 ${
+            className={`absolute inset-0 z-20 flex flex-col justify-between bg-linear-to-t from-black/80 via-transparent to-black/60 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] pt-[max(1rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))] transition-opacity duration-300 ${
                 show ? "opacity-100" : "pointer-events-none opacity-0"
             }`}
             onClick={onDivClick}

@@ -224,32 +224,32 @@ export function PlayerSettings({
                     <Settings className="h-5 w-5" />
                 </Button>
             </PopoverTrigger>
-            <PopoverContent ref={ref} align="end" className="z-50 w-[min(420px,calc(100vw-1.5rem))] bg-zinc-950/90 backdrop-blur-md">
+            <PopoverContent ref={ref} align="end" className="z-50 w-[min(480px,calc(100vw-1.5rem))] bg-zinc-950/90 p-3 backdrop-blur-md">
                 <Tabs defaultValue="source" className="w-full" onValueChange={tab => { if (tab === "subtitles") requestLanguages() }}>
-                    <TabsList className="w-full justify-start overflow-x-auto p-0">
-                        <TabsTrigger value="source">
-                            <HardDrive className="mr-2" />
-                            {t("settings.tabs.source")}
+                    <TabsList className="grid w-full auto-cols-fr grid-flow-col gap-0.5 p-1">
+                        <TabsTrigger value="source" className="gap-1.5 px-2 text-xs">
+                            <HardDrive className="size-3.5 shrink-0" />
+                            <span className="truncate">{t("settings.tabs.source")}</span>
                         </TabsTrigger>
-                        <TabsTrigger value="subtitles">
-                            <Captions className="mr-2" />
-                            {t("settings.tabs.subtitles")}
+                        <TabsTrigger value="subtitles" className="gap-1.5 px-2 text-xs">
+                            <Captions className="size-3.5 shrink-0" />
+                            <span className="truncate">{t("settings.tabs.subtitles")}</span>
                         </TabsTrigger>
                         {(hlsAudioTracks.length > 1 || dubbedSources.length > 0 || audioTracks.length > 1 || sources.some((s) => (s.audioTracks?.length ?? 0) > 1)) && (
-                        <TabsTrigger value="audio">
-                            <Volume2 className="mr-2" />
-                            {t("settings.tabs.audio")}
+                        <TabsTrigger value="audio" className="gap-1.5 px-2 text-xs">
+                            <Volume2 className="size-3.5 shrink-0" />
+                            <span className="truncate">{t("settings.tabs.audio")}</span>
                         </TabsTrigger>
                         )}
 
-                        <TabsTrigger value="quality">
-                            <Clapperboard className="mr-2" />
-                            Quality
+                        <TabsTrigger value="quality" className="gap-1.5 px-2 text-xs">
+                            <Clapperboard className="size-3.5 shrink-0" />
+                            <span className="truncate">Quality</span>
                         </TabsTrigger>
 
-                        <TabsTrigger value="speed">
-                            <Gauge className="mr-2" />
-                            Speed
+                        <TabsTrigger value="speed" className="gap-1.5 px-2 text-xs">
+                            <Gauge className="size-3.5 shrink-0" />
+                            <span className="truncate">Speed</span>
                         </TabsTrigger>
                     </TabsList>
 

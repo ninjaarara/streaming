@@ -416,7 +416,7 @@ export function MediaPlayer() {
                     type="button"
                     onClick={togglePlay}
                     aria-label="Play"
-                    className="absolute left-1/2 top-1/2 z-20 flex h-16 w-16 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-black/55 text-white shadow-lg backdrop-blur-sm transition-transform hover:scale-110 hover:bg-black/75"
+                    className="absolute left-1/2 top-1/2 z-10 flex h-16 w-16 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-black/55 text-white shadow-lg backdrop-blur-sm transition-transform hover:scale-110 hover:bg-black/75"
                 >
                     <Play className="h-8 w-8 fill-current pl-0.5" />
                 </button>
