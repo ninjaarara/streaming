@@ -57,6 +57,7 @@ export function MediaPlayer() {
     const [showControls, setShowControls] = useState(true)
     const [screenLocked, setScreenLocked] = useState(false)
     const [isSeeking, setIsSeeking] = useState(false)
+    const [bufferedPct, setBufferedPct] = useState(0)
     const [videoFitMode, setVideoFitMode] = useState<"auto" | "contain" | "cover">("auto")
     const [autoLetterbox, setAutoLetterbox] = useState(false)
     const letterboxCheckedForRef = useRef<string | null>(null)
@@ -268,6 +269,21 @@ export function MediaPlayer() {
                     hls.on(Hls.Events.LEVELS_UPDATED, () => {
                         if (cancelled) return
                         syncQualityLevels()
+                    })
+
+                    hls.on(Hls.Events.FRAG_BUFFERED, () => {
+                        if (cancelled || !Number.isFinite(video.duration) || video.duration <= 0) return
+                        const now = video.currentTime
+                        let endPct = 0
+                        for (let i = 0; i < video.buffered.length; i++) {
+                            const start = video.buffered.start(i)
+                            const end = video.buffered.end(i)
+                            if (now >= start - 1 && end >= now) {
+                                endPct = Math.min(100, (end / video.duration) * 100)
+                                break
+                            }
+                        }
+                        setBufferedPct(endPct)
                     })
 
                     hls.on(Hls.Events.AUDIO_TRACKS_UPDATED, syncAudioTracks)
@@ -563,6 +579,25 @@ export function MediaPlayer() {
             />
         )
 
+    const syncBuffered = () => {
+        const video = videoRef.current
+        if (!video || !Number.isFinite(video.duration) || video.duration <= 0) {
+            setBufferedPct(0)
+            return
+        }
+        const now = video.currentTime
+        let endPct = 0
+        for (let i = 0; i < video.buffered.length; i++) {
+            const start = video.buffered.start(i)
+            const end = video.buffered.end(i)
+            if (now >= start - 1 && end >= now) {
+                endPct = Math.min(100, (end / video.duration) * 100)
+                break
+            }
+        }
+        setBufferedPct(endPct)
+    }
+
     const isFilled = videoFitMode === "cover" || (videoFitMode === "auto" && autoLetterbox)
     const toggleVideoFit = () => setVideoFitMode(isFilled ? "contain" : "cover")
 
@@ -599,14 +634,22 @@ export function MediaPlayer() {
             <video
                 ref={videoRef}
                 className={`absolute inset-0 h-full w-full ${isFilled ? "object-cover" : "object-contain"}`}
-                onTimeUpdate={handleTimeUpdate}
+                onTimeUpdate={() => {
+                    handleTimeUpdate()
+                    syncBuffered()
+                }}
+                onProgress={syncBuffered}
                 onLoadedMetadata={handleLoadedMetadata}
-                onDurationChange={event => setDuration(event.currentTarget.duration)}
+                onDurationChange={event => {
+                    setDuration(event.currentTarget.duration)
+                    syncBuffered()
+                }}
                 onEnded={handleEnded}
                 onSeeking={() => setIsSeeking(true)}
                 onSeeked={(event) => {
                     setIsSeeking(false)
                     setCurrentTime(event.currentTarget.currentTime)
+                    syncBuffered()
                 }}
                 onWaiting={() => setIsLoading(true)}
                 onPlaying={() => {
@@ -692,16 +735,7 @@ export function MediaPlayer() {
                 previewSourceUrl={media?.playback?.selectedSource?.url}
                 thumbnails={thumbnailsRef}
                 warmTime={Math.floor(currentTime / 10) * 10}
-                buffered={(() => {
-                    const video = videoRef.current
-                    if (!video || !duration) return 0
-                    for (let i = 0; i < video.buffered.length; i++) {
-                        const start = video.buffered.start(i)
-                        const end = video.buffered.end(i)
-                        if (currentTime >= start - 1 && end > currentTime) return (end / duration) * 100
-                    }
-                    return 0
-                })()}
+                buffered={bufferedPct}
                 onDoubleClick={toggleFullscreen}
                 onWheel={(e: React.WheelEvent<HTMLDivElement>) => {
                     // scroll up = increase volume

@@ -96,12 +96,12 @@ export function MediaRail<T>({ title, fetcher, cacheKey, getKey, renderItem, lim
                 <CarouselContent className="-ml-2 md:-ml-4">
                     {isLoading
                         ? Array.from({ length: skeletonCount }).map((_, i) => (
-                              <CarouselItem key={`skeleton-${i}`} className={cn("basis-1/2 pl-2 sm:basis-1/3 md:basis-1/4 md:pl-4 lg:basis-1/5 xl:basis-1/7", itemClassName)}>
+                              <CarouselItem key={`skeleton-${i}`} className={cn("basis-[31%] pl-2 sm:basis-1/4 md:basis-1/4 md:pl-4 lg:basis-1/5 xl:basis-1/7", itemClassName)}>
                                   {renderSkeleton ? renderSkeleton(i) : defaultRenderSkeleton(i)}
                               </CarouselItem>
                           ))
                         : visibleItems.map((item, index) => (
-                              <CarouselItem key={getKey(item)} className={cn("basis-1/2 pl-2 sm:basis-1/3 md:basis-1/4 md:pl-4 lg:basis-1/5 xl:basis-1/7", itemClassName)}>
+                              <CarouselItem key={getKey(item)} className={cn("basis-[31%] pl-2 sm:basis-1/4 md:basis-1/4 md:pl-4 lg:basis-1/5 xl:basis-1/7", itemClassName)}>
                                   <div>{renderItem(item, index)}</div>
                               </CarouselItem>
                           ))}

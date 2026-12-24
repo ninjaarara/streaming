@@ -4,7 +4,7 @@ import { lazy, Suspense, useEffect, useId, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { useElementSize } from "@/hooks/use-element-size"
 import { useIsTouch, useViewport } from "@/hooks/use-mobile"
-import { LucideSearch, Settings2 } from "lucide-react"
+import { LucideSearch, Settings } from "lucide-react"
 import { Link, useLocation } from "react-router-dom"
 import { useTranslation } from "react-i18next"
 import { useAppSettings } from "@/hooks/use-appsettings.ts"
@@ -21,7 +21,6 @@ const NAV_LINKS = [
     { to: "/movies", labelKey: "common:movie.plural" },
     { to: "/shows", labelKey: "common:tvShow.plural" },
     { to: "/anime", labelKey: "common:anime" },
-    { to: "/discover", labelKey: "common:discover" },
 ] as const
 
 const iconButtonClass = "text-white/70 hover:bg-white/10 hover:text-white"
@@ -96,13 +95,25 @@ export default function Header({ season }: { season: SeasonalPickConfig | null }
 
                     {/* Actions */}
                     <div className="flex items-center gap-1 px-1">
-                        <Button variant="ghost" size="icon" className={iconButtonClass} onClick={() => setShowSearch(!showSearch)} aria-label={t("header:searchPlaceholder")}>
-                            <LucideSearch className="size-5" />
+                        <Button
+                            asChild
+                            variant="ghost"
+                            size="icon"
+                            className={location.pathname === "/discover" ? "bg-white/15 text-white hover:bg-white/20 hover:text-white" : iconButtonClass}
+                        >
+                            <Link
+                                to="/discover"
+                                onPointerDown={() => preloadRoute("/discover")}
+                                onMouseEnter={() => preloadRoute("/discover")}
+                                aria-label={t("common:discover")}
+                            >
+                                <LucideSearch className="size-5" />
+                            </Link>
                         </Button>
 
                         <Button asChild variant="ghost" size="icon" className={iconButtonClass}>
                             <Link to="/settings" aria-label={t("settings:title")}>
-                                <Settings2 className="size-5" />
+                                <Settings className="size-5" />
                             </Link>
                         </Button>
                     </div>

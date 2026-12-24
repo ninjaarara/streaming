@@ -188,7 +188,7 @@ export function PlayerControls({
                         >
                             {/* On desktop, stay mounted to pre-warm the low-quality preview stream around the playhead.
                                 On touch devices, skip background pre-warm to save mobile bandwidth, battery, and GPU. */}
-                            <SeekPreview src={previewSourceUrl} time={hover ? hover.time : warmTime} duration={duration} thumbnails={thumbnails} />
+                            <SeekPreview src={previewSourceUrl} time={hover ? hover.time : warmTime} duration={duration} thumbnails={thumbnails} isHovering={Boolean(hover)} />
                         </div>
                     )}
                     <Slider

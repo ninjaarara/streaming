@@ -67,8 +67,8 @@ export const MediaCard = React.memo(
 
         return (
             <div ref={ref} className={cn("group", className)}>
-                <Link to={`/${type}/${id}`} onPointerDown={() => import("@/features/media-drawer/MediaDrawer")} aria-label={title} className="block space-y-2">
-                    <div className={cn("relative overflow-hidden rounded-xl bg-muted", isPortrait ? "aspect-2/3" : "aspect-video")}>
+                <Link to={`/${type}/${id}`} onPointerDown={() => import("@/features/media-drawer/MediaDrawer")} aria-label={title} className="block space-y-1.5 sm:space-y-2">
+                    <div className={cn("relative overflow-hidden rounded-lg bg-muted sm:rounded-xl", isPortrait ? "aspect-2/3" : "aspect-video")}>
                         <CardArtwork key={JSON.stringify([imagePath, fallbackImagePath, isPortrait])} imagePath={imagePath} fallbackImagePath={fallbackImagePath} title={imageAlt || title} portrait={isPortrait} />
 
                         {upcoming && (
@@ -81,7 +81,7 @@ export const MediaCard = React.memo(
                                 <div className="pointer-events-none absolute inset-x-0 bottom-0 h-1/2 bg-linear-to-t from-black/75 via-black/25 to-transparent" />
                                 <span
                                     aria-hidden="true"
-                                    className="pointer-events-none absolute bottom-1.5 left-2.5 select-none text-6xl leading-none font-black tracking-tighter sm:text-[4.25rem]"
+                                    className="pointer-events-none absolute bottom-1 left-2 select-none text-4xl leading-none font-black tracking-tighter sm:bottom-1.5 sm:left-2.5 sm:text-[4.25rem]"
                                     style={{
                                         color: "rgba(0, 0, 0, 0.72)",
                                         WebkitTextStroke: "2px rgba(255, 255, 255, 0.92)",
@@ -95,9 +95,9 @@ export const MediaCard = React.memo(
                     </div>
 
                     <div className="space-y-0.5 px-0.5">
-                        <p className="line-clamp-1 text-sm font-semibold text-foreground transition-colors group-hover:text-primary">{title}</p>
+                        <p className="line-clamp-1 text-xs font-semibold text-foreground transition-colors group-hover:text-primary sm:text-sm">{title}</p>
                         {(hasRating || dateLabel) && (
-                            <p className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+                            <p className="flex items-center gap-1 text-[11px] font-medium text-muted-foreground sm:gap-1.5 sm:text-xs">
                                 {hasRating && (
                                     <span className="inline-flex items-center gap-1 font-semibold text-yellow-400">
                                         <Star className="h-3 w-3 fill-yellow-400 text-yellow-400" />

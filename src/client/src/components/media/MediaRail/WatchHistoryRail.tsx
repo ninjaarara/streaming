@@ -66,7 +66,7 @@ export function WatchHistoryRail() {
                         const remaining = formatRemaining(entry.progress, entry.duration)
 
                         return (
-                            <CarouselItem key={key} className="basis-4/5 pl-2 sm:basis-1/2 md:basis-1/3 md:pl-4 lg:basis-1/4">
+                            <CarouselItem key={key} className="basis-[62%] pl-2 sm:basis-1/2 md:basis-1/3 md:pl-4 lg:basis-1/4">
                                 <div
                                     role="button"
                                     tabIndex={0}
