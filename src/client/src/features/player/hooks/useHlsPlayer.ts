@@ -36,7 +36,8 @@ interface UseHlsPlayerParams {
 function formatLevelLabel(level: { width?: number; height?: number; bitrate?: number }) {
     const w = level.width ?? 0
     const h = level.height ?? 0
-    if (w >= 3840 || h >= 2160) return { height: 2160, label: "2160p" }
+    if (w >= 3200 || h >= 2000) return { height: 2160, label: "2160p" }
+    if (w >= 2500 || h >= 1400) return { height: 1440, label: "1440p" }
     if (w >= 1920 || h >= 1080) return { height: 1080, label: "1080p" }
     if (w >= 1280 || h >= 720) return { height: 720, label: "720p" }
     if (w >= 854 || h >= 480) return { height: 480, label: "480p" }
@@ -142,10 +143,10 @@ export function useHlsPlayer({
                         backBufferLength: 30,
                         fragLoadingMaxRetry: 4,
                         fragLoadingRetryDelay: 500,
-                        manifestLoadingMaxRetry: 1,
-                        manifestLoadingRetryDelay: 300,
-                        levelLoadingMaxRetry: 1,
-                        levelLoadingRetryDelay: 300,
+                        manifestLoadingMaxRetry: 2,
+                        manifestLoadingRetryDelay: 600,
+                        levelLoadingMaxRetry: 2,
+                        levelLoadingRetryDelay: 600,
                     })
                     hls.loadSource(source.url)
                     hls.attachMedia(videoEl)
@@ -309,16 +310,15 @@ export function useHlsPlayer({
                         parseErrors = 0
                         if (cancelled || !Number.isFinite(videoEl.duration) || videoEl.duration <= 0) return
                         const now = videoEl.currentTime
-                        let endPct = 0
+                        let maxEnd = now
                         for (let i = 0; i < videoEl.buffered.length; i++) {
                             const start = videoEl.buffered.start(i)
                             const end = videoEl.buffered.end(i)
-                            if (now >= start - 1 && end >= now) {
-                                endPct = Math.min(100, (end / videoEl.duration) * 100)
-                                break
+                            if (end >= now && start <= maxEnd + 2) {
+                                maxEnd = Math.max(maxEnd, end)
                             }
                         }
-                        setBufferedPct(endPct)
+                        setBufferedPct(Math.min(100, (maxEnd / videoEl.duration) * 100))
                     })
                     hls.on(HlsLib.Events.ERROR, (_, data) => {
                         if (data.details === HlsLib.ErrorDetails.FRAG_PARSING_ERROR) {
