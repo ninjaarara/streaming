@@ -400,16 +400,15 @@ export function MediaPlayer() {
             return
         }
         const now = video.currentTime
-        let endPct = 0
+        let maxEnd = now
         for (let i = 0; i < video.buffered.length; i++) {
             const start = video.buffered.start(i)
             const end = video.buffered.end(i)
-            if (now >= start - 1 && end >= now) {
-                endPct = Math.min(100, (end / video.duration) * 100)
-                break
+            if (end >= now && start <= maxEnd + 2) {
+                maxEnd = Math.max(maxEnd, end)
             }
         }
-        setBufferedPct(endPct)
+        setBufferedPct(maxEnd > now ? Math.min(100, (maxEnd / video.duration) * 100) : 0)
     }
 
     // Keep the buffer strip fresh even while paused (timeupdate/progress
