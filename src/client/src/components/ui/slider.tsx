@@ -44,7 +44,7 @@ function Slider({
                 {!!buffered && buffered > 0 && (
                     <div
                         data-slot="slider-buffer"
-                        className="absolute top-0 left-0 z-0 h-full rounded-full bg-white/60 transition-[width] duration-150 select-none"
+                        className="absolute top-0 left-0 z-0 h-full rounded-full bg-white/75 transition-[width] duration-150 select-none"
                         style={{ width: `${Math.min(100, buffered)}%` }}
                     />
                 )}

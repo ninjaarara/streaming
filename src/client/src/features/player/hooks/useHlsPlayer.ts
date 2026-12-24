@@ -158,6 +158,7 @@ export function useHlsPlayer({
                         startFragPrefetch: true,
                         maxBufferLength: 90,
                         maxMaxBufferLength: 180,
+                        maxBufferSize: 250 * 1000 * 1000,
                         backBufferLength: 30,
                         fragLoadingMaxRetry: 4,
                         fragLoadingRetryDelay: 500,
