@@ -213,7 +213,7 @@ export function PlayerControls({
                     {hover && hoveredSegment && (
                         <div
                             style={{ left: Math.min(Math.max(hover.x, 36), hover.width - 36) }}
-                            className={`pointer-events-none absolute -top-6 -translate-x-1/2 rounded border px-2 py-0.5 text-[10px] font-semibold tracking-wide backdrop-blur-sm ${segmentStyleMap[hoveredSegment.type].badgeClass}`}
+                            className={`pointer-events-none absolute -top-6 z-30 -translate-x-1/2 rounded border px-2 py-0.5 text-[10px] font-semibold tracking-wide backdrop-blur-sm ${segmentStyleMap[hoveredSegment.type].badgeClass}`}
                         >
                             {segmentStyleMap[hoveredSegment.type].label}
                         </div>

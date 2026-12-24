@@ -56,23 +56,34 @@ export function useSkipIntro(
             return
         }
         const controller = new AbortController()
-        const params = new URLSearchParams({
-            tmdb_id: media.id,
-            duration_ms: String(Math.round(duration * 1000)),
-        })
+        const baseParams = new URLSearchParams({ tmdb_id: media.id })
         if (media.type === "tv") {
-            params.set("season", String(media.seasonNumber))
-            params.set("episode", String(media.episodeNumber))
+            baseParams.set("season", String(media.seasonNumber))
+            baseParams.set("episode", String(media.episodeNumber))
         }
-        fetch("https://api.theintrodb.org/v4/media?" + params, { signal: controller.signal })
-            .then((response) => (response.ok ? response.json() : null))
-            .then((data) => {
-                if (controller.signal.aborted || !data || typeof data !== "object") return
+        const exactParams = new URLSearchParams(baseParams)
+        exactParams.set("duration_ms", String(Math.round(duration * 1000)))
+
+        const fetchJson = (qs: URLSearchParams) =>
+            fetch("https://api.theintrodb.org/v4/media?" + qs, { signal: controller.signal })
+                .then((response) => (response.ok ? response.json() : null))
+                .catch(() => null)
+
+        // Query both duration-matched and title-consensus endpoints so every server/provider
+        // gets the full set of intro/recap/credits/preview segments even if its encode duration differs slightly.
+        Promise.all([fetchJson(exactParams), fetchJson(baseParams)])
+            .then(([exact, consensus]) => {
+                if (controller.signal.aborted) return
+                const pick = (key: SkipSegmentType) => {
+                    const fromExact = parseSegments(exact?.[key], key, duration)
+                    if (fromExact.length > 0) return fromExact
+                    return parseSegments(consensus?.[key], key, duration)
+                }
                 const parsed: SkipSegment[] = [
-                    ...parseSegments(data.recap, "recap", duration),
-                    ...parseSegments(data.intro, "intro", duration),
-                    ...parseSegments(data.credits, "credits", duration),
-                    ...parseSegments(data.preview, "preview", duration),
+                    ...pick("recap"),
+                    ...pick("intro"),
+                    ...pick("credits"),
+                    ...pick("preview"),
                 ].sort((a, b) => a.start - b.start)
                 setSegments(parsed)
             })
