@@ -1,30 +1,60 @@
-const STORAGE_KEY = "sura:4k-titles:v1"
+export type TitleQualityBadge = "4K" | "HD"
+
+const LEGACY_4K_KEY = "sura:4k-titles:v1"
+const STORAGE_KEY = "sura:quality-titles:v2"
 const MAX_ENTRIES = 400
 
-function readSet(): Set<string> {
+function readMap(): Map<string, TitleQualityBadge> {
+    const map = new Map<string, TitleQualityBadge>()
     try {
+        const legacy = localStorage.getItem(LEGACY_4K_KEY)
+        if (legacy) {
+            const parsed = JSON.parse(legacy)
+            if (Array.isArray(parsed)) {
+                for (const k of parsed) map.set(String(k), "4K")
+            }
+        }
         const raw = localStorage.getItem(STORAGE_KEY)
-        if (!raw) return new Set()
-        const parsed = JSON.parse(raw)
-        return Array.isArray(parsed) ? new Set(parsed.map(String)) : new Set()
+        if (raw) {
+            const parsed = JSON.parse(raw)
+            if (Array.isArray(parsed)) {
+                for (const entry of parsed) {
+                    if (Array.isArray(entry) && (entry[1] === "4K" || entry[1] === "HD")) {
+                        const key = String(entry[0])
+                        // Never downgrade a known 4K title to HD
+                        if (map.get(key) !== "4K") map.set(key, entry[1])
+                    }
+                }
+            }
+        }
     } catch {
-        return new Set()
+        // Ignore storage errors in private browsing
     }
+    return map
 }
 
-export function remember4kTitle(type: "movie" | "tv", id: string | number) {
+export function rememberTitleQuality(type: "movie" | "tv", id: string | number, quality: TitleQualityBadge) {
     try {
         const key = `${type}:${id}`
-        const set = readSet()
-        if (set.has(key)) return
-        set.add(key)
-        const list = [...set].slice(-MAX_ENTRIES)
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(list))
+        const map = readMap()
+        const existing = map.get(key)
+        if (existing === "4K" || existing === quality) return
+        map.set(key, quality)
+        const entries = [...map.entries()].slice(-MAX_ENTRIES)
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(entries))
     } catch {
         // Ignore storage errors in private browsing
     }
 }
 
+export function getKnownTitleQuality(type: "movie" | "tv", id: string | number): TitleQualityBadge | null {
+    return readMap().get(`${type}:${id}`) ?? null
+}
+
+export function remember4kTitle(type: "movie" | "tv", id: string | number) {
+    rememberTitleQuality(type, id, "4K")
+}
+
 export function hasKnown4kTitle(type: "movie" | "tv", id: string | number): boolean {
-    return readSet().has(`${type}:${id}`)
+    return getKnownTitleQuality(type, id) === "4K"
 }

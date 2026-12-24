@@ -150,7 +150,7 @@ async function proxyToLightweightApi(request: FastifyRequest, reply: FastifyRepl
 
 export function registerStreamingRoutes(app: FastifyInstance) {
     const cache = process.env.VOD_CACHE_DISABLED === "true" ? undefined : new VodCache()
-    const qualityCache = new CatalogCache<{ has4k: boolean }>(1024, 6 * 60 * 60_000, 12, sharedCache(app))
+    const qualityCache = new CatalogCache<{ has4k: boolean; hasHd: boolean; maxQuality: "4K" | "HD" | null }>(1024, 6 * 60 * 60_000, 12, sharedCache(app))
     const downloadsCache = new CatalogCache<{ source: string; folder: string | null; files: unknown[] }>(512, 30 * 60_000, 12, sharedCache(app))
     const engineBase = (process.env.STREAMING_BASE_URL || "http://127.0.0.1:3001").replace(/\/$/, "")
 
@@ -170,7 +170,7 @@ export function registerStreamingRoutes(app: FastifyInstance) {
                 return reply.code(400).send({ error: "Invalid title" })
             }
             try {
-                const result = await qualityCache.get(`quality:4k:v2:${type}:${id}`, async () => {
+                const result = await qualityCache.get(`quality:badge:v3:${type}:${id}`, async () => {
                     const res = await fetch(`${engineBase}/api/stream/${type}/${id}`, {
                         signal: AbortSignal.timeout(14_000),
                     })
@@ -179,28 +179,35 @@ export function registerStreamingRoutes(app: FastifyInstance) {
                         sources_status?: string
                         streams?: Array<{ quality?: string | null; qualities?: Array<string | { label?: string; resolution?: string }> }>
                     }
-                    const has4k = (data.streams ?? []).some((s) => {
-                        const labels = [
+                    const allLabels = (data.streams ?? []).flatMap((s) =>
+                        [
                             s.quality,
                             ...(Array.isArray(s.qualities) ? s.qualities.map((q) => (typeof q === "string" ? q : q?.label || q?.resolution)) : []),
                         ]
                             .filter(Boolean)
                             .map(String)
-                        return labels.some((l) => l.includes("2160") || l.includes("3840") || /\b4k\b/i.test(l))
-                    })
+                    )
+                    const has4k = allLabels.some((l) => l.includes("2160") || l.includes("3840") || /\b4k\b/i.test(l))
+                    const hasHd = has4k || allLabels.some((l) => l.includes("1080") || l.includes("1920") || /\bfhd\b/i.test(l))
+                    const maxQuality: "4K" | "HD" | null = has4k ? "4K" : hasHd ? "HD" : null
                     if (!has4k && data.sources_status === "collecting") {
-                        const pendingErr = new Error("COLLECTING") as Error & { pending?: boolean }
+                        const pendingErr = new Error("COLLECTING") as Error & { pending?: boolean; hasHd?: boolean }
                         pendingErr.pending = true
+                        pendingErr.hasHd = hasHd
                         throw pendingErr
                     }
-                    return { has4k }
+                    return { has4k, hasHd, maxQuality }
                 })
                 reply.header("Cache-Control", "private, max-age=600")
                 return result
             } catch (err) {
                 reply.header("Cache-Control", "no-store")
-                const pending = Boolean((err as { pending?: boolean } | null)?.pending)
-                return pending ? { has4k: false, pending: true } : { has4k: false }
+                const pendingErr = err as { pending?: boolean; hasHd?: boolean } | null
+                if (pendingErr?.pending) {
+                    const hasHd = Boolean(pendingErr.hasHd)
+                    return { has4k: false, hasHd, maxQuality: hasHd ? "HD" : null, pending: true }
+                }
+                return { has4k: false, hasHd: false, maxQuality: null }
             }
         }
     )

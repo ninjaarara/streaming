@@ -5,7 +5,7 @@ import type { PlayerState } from "../types/player.types"
 import type { UnifiedMedia } from "../types/media.types"
 import type { NormalizedSource, NormalizedSubtitle, NormalizedAudioTrack } from "../types/source.types"
 import { isLk21SubIndoSource, qualityScore } from "../utils/playback"
-import { remember4kTitle } from "@/lib/quality-badge"
+import { rememberTitleQuality } from "@/lib/quality-badge"
 import { chooseSubtitle } from "../utils/subtitle-selection"
 
 type PlaybackState = UnifiedMedia["playback"]
@@ -64,8 +64,12 @@ export function MediaWatchProvider({ children }: { children: React.ReactNode }) 
         userSelectedSource.current = false
         setManual(false)
         setSubtitleOffsetState(0)
-        if (media?.playback.sources.some((s) => qualityScore(s.quality) >= 2160)) {
-            remember4kTitle(media.type, media.id)
+        if (media?.playback.sources.length) {
+            if (media.playback.sources.some((s) => qualityScore(s.quality) >= 2160)) {
+                rememberTitleQuality(media.type, media.id, "4K")
+            } else if (media.playback.sources.some((s) => qualityScore(s.quality) >= 1080)) {
+                rememberTitleQuality(media.type, media.id, "HD")
+            }
         }
         setState((prev) => ({ ...prev, media, duration: 0, isLoading: !!media }))
     }, [])
@@ -74,7 +78,9 @@ export function MediaWatchProvider({ children }: { children: React.ReactNode }) 
         setState((prev) => {
             if (!prev.media) return prev
             if (incoming.sources.some((s) => qualityScore(s.quality) >= 2160)) {
-                remember4kTitle(prev.media.type, prev.media.id)
+                rememberTitleQuality(prev.media.type, prev.media.id, "4K")
+            } else if (incoming.sources.some((s) => qualityScore(s.quality) >= 1080)) {
+                rememberTitleQuality(prev.media.type, prev.media.id, "HD")
             }
             const currentSelected = prev.media.playback.selectedSource
 
