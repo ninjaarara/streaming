@@ -373,7 +373,7 @@ export function MediaPlayer() {
                     screenLocked ? "bg-white/25 hover:bg-white/40" : "bg-black/45 backdrop-blur-sm hover:bg-white/20"
                 } ${showControls || !isPlaying || screenLocked ? "opacity-100" : "opacity-0"}`}
             >
-                {screenLocked ? <LockOpen className="h-5 w-5" /> : <Lock className="h-5 w-5" />}
+                {screenLocked ? <Lock className="h-5 w-5" /> : <LockOpen className="h-5 w-5" />}
             </button>
 
             <video
