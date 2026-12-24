@@ -265,7 +265,7 @@ export function registerStreamingRoutes(app: FastifyInstance) {
     app.all("/api/v1/streaming/*", { config: { rateLimit: { max: 20, timeWindow: "1 minute" } } }, async (request, reply) => {
         return proxyToLightweightApi(request, reply)
     })
-    app.all("/media", { config: { rateLimit: { max: 180, timeWindow: "1 minute" } } }, async (request, reply) => {
+    app.all("/media", { config: { rateLimit: { max: 1200, timeWindow: "1 minute" } } }, async (request, reply) => {
         return proxyToLightweightApi(request, reply, cache)
     })
     app.all("/media/*", { config: { rateLimit: { max: 180, timeWindow: "1 minute" } } }, async (request, reply) => {
