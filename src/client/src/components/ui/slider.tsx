@@ -41,13 +41,20 @@ function Slider({
                 data-slot="slider-track"
                 className="relative z-0 grow overflow-hidden rounded-full bg-white/20 data-horizontal:h-1.5 data-horizontal:w-full data-vertical:h-full data-vertical:w-1.5"
             >
-                {!!buffered && buffered > 0 && (
-                    <div
-                        data-slot="slider-buffer"
-                        className="absolute top-0 left-0 z-0 h-full rounded-full bg-white/75 transition-[width] duration-150 select-none"
-                        style={{ width: `${Math.min(100, buffered)}%` }}
-                    />
-                )}
+                {!!buffered && buffered > 0 && (() => {
+                    const currentPct = max > min ? (((_values[0] ?? min) - min) / (max - min)) * 100 : 0
+                    const hasBufferAhead = buffered > currentPct + 0.05
+                    const widthExpr = hasBufferAhead
+                        ? `min(100%, calc(${Math.min(100, buffered)}% + 10px))`
+                        : `${Math.min(100, buffered)}%`
+                    return (
+                        <div
+                            data-slot="slider-buffer"
+                            className="absolute top-0 left-0 z-0 h-full rounded-full bg-white/75 transition-[width] duration-150 select-none"
+                            style={{ width: widthExpr }}
+                        />
+                    )
+                })()}
                 <SliderPrimitive.Range data-slot="slider-range" className="absolute z-[1] bg-primary select-none data-horizontal:h-full data-vertical:w-full" />
                 {markers?.map((m, idx) => {
                     const left = Math.max(0, Math.min(100, m.startPct))
