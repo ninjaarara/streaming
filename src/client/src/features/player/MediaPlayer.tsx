@@ -316,6 +316,13 @@ export function MediaPlayer() {
             />
         )
 
+    // Keep the buffer strip fresh even while paused (timeupdate/progress
+    // don't fire reliably when the video isn't playing).
+    useEffect(() => {
+        const id = setInterval(syncBuffered, 1000)
+        return () => clearInterval(id)
+    }, [])
+
     const syncBuffered = () => {
         const video = videoRef.current
         if (!video || !Number.isFinite(video.duration) || video.duration <= 0) {
