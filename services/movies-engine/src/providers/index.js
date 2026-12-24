@@ -105,6 +105,28 @@ export function childUrl(ref, base, token) {
   return abs;
 }
 
+function hasImageMagic(buffer) {
+  if (buffer.length < 4) return false;
+  // PNG: 89 50 4E 47
+  if (buffer[0] === 0x89 && buffer[1] === 0x50 && buffer[2] === 0x4e && buffer[3] === 0x47) return true;
+  // JPEG: FF D8 FF
+  if (buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff) return true;
+  // GIF: GIF87a / GIF89a
+  if (buffer.length >= 6) {
+    const ascii6 = buffer.subarray(0, 6).toString("ascii");
+    if (ascii6 === "GIF87a" || ascii6 === "GIF89a") return true;
+  }
+  // WebP: RIFF....WEBP
+  if (
+    buffer.length >= 12 &&
+    buffer.subarray(0, 4).toString("ascii") === "RIFF" &&
+    buffer.subarray(8, 12).toString("ascii") === "WEBP"
+  ) {
+    return true;
+  }
+  return false;
+}
+
 async function looksLikeMedia(r, sampleBytes = MIN_SEGMENT_BYTES) {
   if (!r.ok || !r.body) return false;
   const reader = r.body.getReader();
@@ -119,6 +141,7 @@ async function looksLikeMedia(r, sampleBytes = MIN_SEGMENT_BYTES) {
   reader.cancel().catch(() => {});
   if (n < MIN_SEGMENT_BYTES) return false;
   const buffer = Buffer.concat(chunks);
+  if (hasImageMagic(buffer)) return false;
   const head = new TextDecoder().decode(buffer.subarray(0, 32)).trimStart().toLowerCase();
   if (head.startsWith("<") || head.startsWith("{")) return false;
   return { fingerprint: buffer.length >= sampleBytes ? createHash("sha256").update(buffer.subarray(0, sampleBytes)).digest("hex") : null };

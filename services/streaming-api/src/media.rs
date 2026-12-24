@@ -146,6 +146,15 @@ async fn safe_client(parsed: &url::Url, http1_only: bool) -> Result<reqwest::Cli
     }
     let host = parsed.host_str().unwrap_or("").trim_matches(['[', ']']);
     let port = parsed.port_or_known_default().unwrap_or(443);
+    // Reuse connections for the same validated host/port/protocol within the 60s DNS-pinning TTL.
+    // Checking the pool before lookup_host avoids per-segment DNS lookups and prevents rotating
+    // CDN edge IPs from invalidating keep-alive / HTTP/2 pools on every HLS segment.
+    let key = format!("{host}:{port}:{http1_only}");
+    let pool = CLIENTS.get_or_init(Default::default);
+    if let Ok(mut clients) = pool.lock() {
+        clients.retain(|_, (created, _)| created.elapsed() < Duration::from_secs(60));
+        if let Some((_, client)) = clients.get(&key) { return Ok(client.clone()); }
+    }
     let mut addresses: Vec<_> = tokio::net::lookup_host((host, port)).await.map_err(|_| (StatusCode::BAD_GATEWAY, axum::Json(serde_json::json!({"error":"upstream DNS lookup failed"}))))?.collect();
     if addresses.is_empty() || addresses.iter().any(|addr| {
         let check = url::Url::parse(&format!("http://{}/", addr)).ok();
@@ -155,14 +164,16 @@ async fn safe_client(parsed: &url::Url, http1_only: bool) -> Result<reqwest::Cli
     // same egress family when available because some CDNs bind links to an IP.
     if addresses.iter().any(|addr| addr.is_ipv4()) { addresses.retain(|addr| addr.is_ipv4()); }
     addresses.sort();
-    // Reuse connections only for the same validated DNS answers and protocol.
-    let key = format!("{host}:{port}:{http1_only}:{addresses:?}");
-    let pool = CLIENTS.get_or_init(Default::default);
-    if let Ok(mut clients) = pool.lock() {
-        clients.retain(|_, (created, _)| created.elapsed() < Duration::from_secs(60));
-        if let Some((_, client)) = clients.get(&key) { return Ok(client.clone()); }
-    }
-    let mut builder = reqwest::Client::builder().no_proxy().user_agent("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36").timeout(Duration::from_secs(20)).pool_idle_timeout(Duration::from_secs(30)).pool_max_idle_per_host(16).redirect(reqwest::redirect::Policy::none()).resolve_to_addrs(host, &addresses);
+    let mut builder = reqwest::Client::builder()
+        .no_proxy()
+        .user_agent("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36")
+        .connect_timeout(Duration::from_secs(10))
+        .read_timeout(Duration::from_secs(20))
+        .tcp_nodelay(true)
+        .pool_idle_timeout(Duration::from_secs(60))
+        .pool_max_idle_per_host(32)
+        .redirect(reqwest::redirect::Policy::none())
+        .resolve_to_addrs(host, &addresses);
     if http1_only { builder = builder.http1_only(); }
     let client = builder.build().map_err(|_| (StatusCode::BAD_GATEWAY, axum::Json(serde_json::json!({"error":"upstream client unavailable"}))))?;
     if let Ok(mut clients) = pool.lock() {

@@ -12,7 +12,6 @@ import { useSubtitles } from "@/features/player/hooks/useSubtitles.ts"
 import { CustomSubtitles } from "@/features/player/CustomSubtitles"
 import { useHistory } from "@/hooks/use-history"
 import { findOriginalAudioTrackIndex } from "./utils/audio-language"
-import { remember4kTitle } from "@/lib/quality-badge"
 
 export function MediaPlayer() {
     const videoRef = useRef<HTMLVideoElement>(null)
@@ -58,7 +57,6 @@ export function MediaPlayer() {
     const [showControls, setShowControls] = useState(true)
     const [screenLocked, setScreenLocked] = useState(false)
     const [isSeeking, setIsSeeking] = useState(false)
-    const [bufferedPct, setBufferedPct] = useState(0)
     const [videoFitMode, setVideoFitMode] = useState<"auto" | "contain" | "cover">("auto")
     const [autoLetterbox, setAutoLetterbox] = useState(false)
     const letterboxCheckedForRef = useRef<string | null>(null)
@@ -91,7 +89,6 @@ export function MediaPlayer() {
     >([])
 
     const [currentQuality, setCurrentQuality] = useState(-1)
-    const [autoQualityLabel, setAutoQualityLabel] = useState("")
     const [hlsAudioTracks, setHlsAudioTracks] = useState<{ index: number; label: string; lang?: string }[]>([])
     const [currentAudioTrack, setCurrentAudioTrack] = useState(-1)
     const pendingResumeTimeRef = useRef<number | null>(null)
@@ -144,9 +141,6 @@ export function MediaPlayer() {
         }
 
         setIsLoading(true)
-        setQualities([])
-        setCurrentQuality(-1)
-        setAutoQualityLabel("")
         setHlsAudioTracks([])
         setCurrentAudioTrack(-1)
         userPickedAudioRef.current = false
@@ -176,24 +170,15 @@ export function MediaPlayer() {
                     const hls = new Hls({
                         enableWorker: true,
                         lowLatencyMode: false,
-                        // Start directly on 4K (2160p) when available while staying in Auto ABR mode:
-                        // disable testBandwidth so hls.js doesn't waste a 720p probe fragment and
-                        // downgrade initial resolution before 4K even starts.
-                        startLevel: -1,
-                        testBandwidth: false,
-                        abrEwmaDefaultEstimate: 25_000_000,
-                        abrBandWidthFactor: 0.9,
-                        abrBandWidthUpFactor: 0.7,
+                        // Start sharp (1080p/2160p) instead of HLS.js's 500kbps default which starts on blurry 360p
+                        abrEwmaDefaultEstimate: 6_000_000,
                         capLevelToPlayerSize: false,
-                        // Smooth playback buffer + next-segment prefetching to eliminate micro-stutters
-                        startFragPrefetch: true,
-                        maxBufferLength: 60,
-                        maxMaxBufferLength: 120,
-                        backBufferLength: 30,
-                        fragLoadingMaxRetry: 4,
-                        fragLoadingRetryDelay: 500,
-                        manifestLoadingMaxRetry: 3,
-                        levelLoadingMaxRetry: 3,
+                        // Fail fast on dead 502 manifests/levels at startup (<1s failover) while keeping
+                        // default fragLoadingMaxRetry (6) for resilient mid-playback recovery.
+                        manifestLoadingMaxRetry: 1,
+                        manifestLoadingRetryDelay: 300,
+                        levelLoadingMaxRetry: 1,
+                        levelLoadingRetryDelay: 300,
                     })
                     hls.loadSource(source.url)
                     hls.attachMedia(video)
@@ -276,34 +261,7 @@ export function MediaPlayer() {
                         if (isPlaying) video.play().catch(() => setIsPlaying(false))
                         syncQualityLevels()
                         syncAudioTracks()
-                        // In Auto mode, start loading from the highest resolution (e.g. 2160p)
-                        // while keeping ABR adaptive if bandwidth later drops.
-                        if (hls.levels.length > 1) {
-                            let bestIdx = 0
-                            let bestScore = -1
-                            hls.levels.forEach((lvl, idx) => {
-                                const info = formatLevelLabel(lvl)
-                                const score = info.height * 1_000_000_000 + (lvl.bitrate ?? 0)
-                                if (score > bestScore) {
-                                    bestScore = score
-                                    bestIdx = idx
-                                }
-                            })
-                            hls.nextLoadLevel = bestIdx
-                            setAutoQualityLabel(formatLevelLabel(hls.levels[bestIdx]).label)
-                        } else if (hls.currentLevel >= 0 && hls.levels[hls.currentLevel]) {
-                            setAutoQualityLabel(formatLevelLabel(hls.levels[hls.currentLevel]).label)
-                        }
                         setIsLoading(false)
-                    })
-
-                    hls.on(Hls.Events.LEVEL_SWITCHED, (_, data) => {
-                        if (cancelled) return
-                        const lvl = hls.levels[data.level]
-                        if (lvl) {
-                            const label = formatLevelLabel(lvl).label
-                            if (label) setAutoQualityLabel(label)
-                        }
                     })
 
                     // Some manifests report levels only after details load — refresh.
@@ -317,42 +275,36 @@ export function MediaPlayer() {
                         setCurrentAudioTrack(data.id)
                     })
 
-                    // Gentle stall watchdog: only nudge the loader if genuinely stuck for >10s
-                    // with <0.5s buffered ahead — never switch servers mid-playback (which causes skips).
+                    // Seek-stall watchdog: if the video keeps waiting 5s after a seek
+                    // (some embed CDNs drop segment requests), restart the loader.
                     let stallNudge: number | undefined
                     const onWaiting = () => {
                         if (stallNudge) clearTimeout(stallNudge)
                         stallNudge = window.setTimeout(() => {
-                            if (cancelled || video.paused || video.readyState >= 3) return
-                            let bufferedAhead = 0
-                            for (let i = 0; i < video.buffered.length; i++) {
-                                const start = video.buffered.start(i)
-                                const end = video.buffered.end(i)
-                                if (video.currentTime >= start - 0.5 && video.currentTime <= end) {
-                                    bufferedAhead = Math.max(bufferedAhead, end - video.currentTime)
-                                }
-                            }
-                            if (bufferedAhead < 0.5) {
+                            if (!video.paused && video.readyState < 3) {
                                 try { hls.startLoad() } catch { /* already loading */ }
                             }
-                        }, 10000)
+                        }, 5000)
                     }
-                    const onPlaybackHealthy = () => {
+                    const onProgress = () => {
                         if (stallNudge) { clearTimeout(stallNudge); stallNudge = undefined }
                     }
                     video.addEventListener("waiting", onWaiting)
-                    video.addEventListener("playing", onPlaybackHealthy)
-                    video.addEventListener("timeupdate", onPlaybackHealthy)
+                    video.addEventListener("progress", onProgress)
                     cleanupVideoListenersRef.current = () => {
                         video.removeEventListener("waiting", onWaiting)
-                        video.removeEventListener("playing", onPlaybackHealthy)
-                        video.removeEventListener("timeupdate", onPlaybackHealthy)
+                        video.removeEventListener("progress", onProgress)
                         if (stallNudge) clearTimeout(stallNudge)
                     }
 
                     let recovered = false
-                    let parseErrors = 0
-                    const fallbackToNextSource = (reason: string) => {
+                    hls.on(Hls.Events.ERROR, (_, data) => {
+                        if (!data.fatal) return
+                        if (data.type === Hls.ErrorTypes.MEDIA_ERROR && !recovered) {
+                            recovered = true
+                            hls.recoverMediaError()
+                            return
+                        }
                         const allSources = media?.playback.sources ?? []
                         const currentIdx = allSources.findIndex((s) => s.url === source.url)
                         const nextSource = currentIdx >= 0 ? allSources[currentIdx + 1] : undefined
@@ -360,28 +312,7 @@ export function MediaPlayer() {
                             selectSource(nextSource)
                             return
                         }
-                        setError(reason)
-                    }
-                    hls.on(Hls.Events.FRAG_BUFFERED, () => {
-                        parseErrors = 0
-                    })
-                    hls.on(Hls.Events.ERROR, (_, data) => {
-                        // Some upstream CDNs serve PNG-obfuscated or corrupt segments that trigger
-                        // non-fatal FRAG_PARSING_ERROR loops forever without becoming fatal.
-                        if (data.details === Hls.ErrorDetails.FRAG_PARSING_ERROR) {
-                            parseErrors += 1
-                            if (parseErrors >= 2) {
-                                fallbackToNextSource("HLS Fragment Parsing Error")
-                                return
-                            }
-                        }
-                        if (!data.fatal) return
-                        if (data.type === Hls.ErrorTypes.MEDIA_ERROR && !recovered) {
-                            recovered = true
-                            hls.recoverMediaError()
-                            return
-                        }
-                        fallbackToNextSource(`HLS Fatal Error: ${data.type}`)
+                        setError(`HLS Fatal Error: ${data.type}`)
                     })
                 } else if (video.canPlayType("application/vnd.apple.mpegurl")) {
                     video.src = source.url
@@ -620,17 +551,6 @@ export function MediaPlayer() {
         }
     }
 
-    const has4kSupport = Boolean(
-        media?.playback?.sources?.some((s) => /2160|4k/i.test(s.quality || "")) ||
-            qualities.some((q) => q.height >= 2160 || /2160|4k/i.test(q.label))
-    )
-
-    useEffect(() => {
-        if (has4kSupport && media?.id && media?.type) {
-            remember4kTitle(media.type, media.id)
-        }
-    }, [has4kSupport, media?.id, media?.type])
-
     if (!selectedSource)
         return (
             <LoadingState
@@ -642,25 +562,6 @@ export function MediaPlayer() {
                 }
             />
         )
-
-    const syncBuffered = () => {
-        const video = videoRef.current
-        if (!video || !Number.isFinite(video.duration) || video.duration <= 0) {
-            setBufferedPct(0)
-            return
-        }
-        const now = video.currentTime
-        let endPct = 0
-        for (let i = 0; i < video.buffered.length; i++) {
-            const start = video.buffered.start(i)
-            const end = video.buffered.end(i)
-            if (now >= start - 1 && end >= now) {
-                endPct = Math.min(100, (end / video.duration) * 100)
-                break
-            }
-        }
-        setBufferedPct(endPct)
-    }
 
     const isFilled = videoFitMode === "cover" || (videoFitMode === "auto" && autoLetterbox)
     const toggleVideoFit = () => setVideoFitMode(isFilled ? "contain" : "cover")
@@ -698,22 +599,14 @@ export function MediaPlayer() {
             <video
                 ref={videoRef}
                 className={`absolute inset-0 h-full w-full ${isFilled ? "object-cover" : "object-contain"}`}
-                onTimeUpdate={() => {
-                    handleTimeUpdate()
-                    syncBuffered()
-                }}
-                onProgress={syncBuffered}
+                onTimeUpdate={handleTimeUpdate}
                 onLoadedMetadata={handleLoadedMetadata}
-                onDurationChange={event => {
-                    setDuration(event.currentTarget.duration)
-                    syncBuffered()
-                }}
+                onDurationChange={event => setDuration(event.currentTarget.duration)}
                 onEnded={handleEnded}
                 onSeeking={() => setIsSeeking(true)}
                 onSeeked={(event) => {
                     setIsSeeking(false)
                     setCurrentTime(event.currentTarget.currentTime)
-                    syncBuffered()
                 }}
                 onWaiting={() => setIsLoading(true)}
                 onPlaying={() => {
@@ -799,7 +692,16 @@ export function MediaPlayer() {
                 previewSourceUrl={media?.playback?.selectedSource?.url}
                 thumbnails={thumbnailsRef}
                 warmTime={Math.floor(currentTime / 10) * 10}
-                buffered={bufferedPct}
+                buffered={(() => {
+                    const video = videoRef.current
+                    if (!video || !duration) return 0
+                    for (let i = 0; i < video.buffered.length; i++) {
+                        const start = video.buffered.start(i)
+                        const end = video.buffered.end(i)
+                        if (currentTime >= start - 1 && end > currentTime) return (end / duration) * 100
+                    }
+                    return 0
+                })()}
                 onDoubleClick={toggleFullscreen}
                 onWheel={(e: React.WheelEvent<HTMLDivElement>) => {
                     // scroll up = increase volume
@@ -836,7 +738,6 @@ export function MediaPlayer() {
                 onPlaybackRateChange={setPlaybackRate}
                 qualities={qualities}
                 currentQuality={currentQuality}
-                autoQualityLabel={autoQualityLabel}
                 onQualityChange={handleQualityChange}
                 hlsAudioTracks={hlsAudioTracks}
                 currentAudioTrack={currentAudioTrack}

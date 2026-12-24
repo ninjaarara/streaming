@@ -10,7 +10,7 @@ import { useSubtitles } from "./hooks/useSubtitles"
 import { useAudioTracks } from "./hooks/useAudioTracks"
 import { Badge } from "@/components/ui/badge"
 import { normalizeQuality } from "@/lib/strings.utils.ts"
-import { getPreferredSource, isDubbedSource, isOriginalSource } from "./utils/playback"
+import { getPreferredSource, isDubbedSource, isLk21SubIndoSource, isOriginalSource, qualityScore } from "./utils/playback"
 import { formatTime } from "./utils/time"
 
 interface PlayerSettingsProps {
@@ -112,29 +112,109 @@ export function PlayerSettings({
         return list
     }, [sources, originalLanguage])
 
-    const groupedSources = useMemo(() => {
-        return sources.reduce<Record<string, typeof sources>>((acc, source) => {
-            const provider = source.provider.name
-            if (!acc[provider]) {
-                acc[provider] = []
-            }
-            acc[provider].push(source)
-            return acc
-        }, {})
-    }, [sources])
+    const categorizedServers = useMemo(() => {
+        const indexToLetter = (index: number): string => {
+            let n = index
+            let out = ""
+            do {
+                out = String.fromCharCode(65 + (n % 26)) + out
+                n = Math.floor(n / 26) - 1
+            } while (n >= 0)
+            return out
+        }
 
-    // Render flag emoji as an inline SVG badge — many laptops (Windows) have no
-    // flag emoji font, so 🇮🇳 would show as plain letters "IN".
-    const flagFromName = (name: string): { base: string; code: string | null } => {
-        const match = /[\u{1F1E6}-\u{1F1FF}]{2}\s*$/u.exec(name)
-        if (!match) return { base: name, code: null }
-        const base = name.slice(0, match.index).replace(/\s+$/, "")
-        const code = String.fromCodePoint(...[...match[0].trim()].map(c => (c.codePointAt(0) as number) - 0x1f1e6 + 65)).toLowerCase()
-        return { base, code }
-    }
-    const Flag = ({ code }: { code: string }) => (
-        <img src={`/flags/${code}.svg`} alt={code.toUpperCase()} className="inline-block h-3 w-[18px] shrink-0 rounded-[2px] object-cover" loading="lazy" />
-    )
+        const isSameSource = (a: (typeof sources)[number], b?: (typeof sources)[number]) =>
+            Boolean(b && (a === b || a.url === b.url))
+
+        const originals: typeof sources = []
+        const subIndos: typeof sources = []
+        const dubs: typeof sources = []
+        for (const source of sources) {
+            if (isDubbedSource(source, originalLanguage)) dubs.push(source)
+            else if (isLk21SubIndoSource(source)) subIndos.push(source)
+            else originals.push(source)
+        }
+
+        const sortByBest = (list: typeof sources) =>
+            [...list].sort((a, b) => {
+                const qDiff = qualityScore(b.quality) - qualityScore(a.quality)
+                if (qDiff !== 0) return qDiff
+                return Number(b.type === "hls") - Number(a.type === "hls")
+            })
+
+        const origHls4k = sortByBest(originals.filter((s) => s.type === "hls" && qualityScore(s.quality) >= 2160))
+        const origFile4k = sortByBest(originals.filter((s) => s.type !== "hls" && qualityScore(s.quality) >= 2160))
+        const origHlsHd = sortByBest(originals.filter((s) => s.type === "hls" && qualityScore(s.quality) >= 1080 && qualityScore(s.quality) < 2160))
+        const origFileHd = sortByBest(originals.filter((s) => s.type !== "hls" && qualityScore(s.quality) >= 1080 && qualityScore(s.quality) < 2160))
+        const origOther = sortByBest(originals.filter((s) => qualityScore(s.quality) < 1080))
+        const bestSubIndos = sortByBest(subIndos)
+        const bestDubs = sortByBest(dubs)
+
+        const picked: { source: (typeof sources)[number]; role: string; matchAnyDub?: boolean }[] = []
+        const usedUrls = new Set<string>()
+        const take = (source: (typeof sources)[number] | undefined, role: string, matchAnyDub = false) => {
+            if (!source || usedUrls.has(source.url)) return false
+            usedUrls.add(source.url)
+            picked.push({ source, role, matchAnyDub })
+            return true
+        }
+
+        // 1. Primary HD / 4K (prefer 4K HLS, fallback to best 1080p HLS)
+        if (!take(origHls4k[0], "HD / 4K")) {
+            take(origHlsHd[0], "HD / 4K")
+        }
+
+        // 2. Secondary fast HLS (2nd 4K HLS "4K (Fast)", or 2nd 1080p HLS "HD") before MP4
+        if (!take(origHls4k[1], "4K (Fast)")) {
+            take(origHlsHd.find((s) => !usedUrls.has(s.url)), "HD")
+        }
+
+        // 3. High bitrate (4K direct file)
+        take(origFile4k[0], "High bitrate")
+
+        // 4. Cloud files (direct HD or 2nd direct 4K)
+        if (!take(origFile4k[1], "Cloud files")) {
+            take(origFileHd[0], "Cloud files")
+        }
+
+        // 5. Sub Indo (1 compact slot if available)
+        take(bestSubIndos[0], "Sub Indo")
+
+        // 6. Dubs (1 compact slot; full language list lives in the Audio tab)
+        const activeDub = selectedSource && bestDubs.find((d) => isSameSource(d, selectedSource))
+        take(activeDub || bestDubs[0], "Dubs", true)
+
+        // 7. Up to 2 Backup slots from remaining original streams
+        const remainingOriginals = [...origHlsHd, ...origOther, ...origFileHd, ...origHls4k, ...origFile4k].filter(
+            (s) => !usedUrls.has(s.url)
+        )
+        let backupNum = 1
+        for (const s of remainingOriginals) {
+            if (backupNum > 2) break
+            if (take(s, `Backup ${backupNum}`)) backupNum += 1
+        }
+
+        // Ensure currently active source is always represented
+        if (selectedSource && !usedUrls.has(selectedSource.url) && !isDubbedSource(selectedSource, originalLanguage)) {
+            take(selectedSource, `Backup ${backupNum}`)
+        }
+
+        return picked.map(({ source, role, matchAnyDub }, idx) => {
+            const q = qualityScore(source.quality)
+            const rawQuality = normalizeQuality(source.quality)
+            const badgeLabel = matchAnyDub && bestDubs.length > 1 ? `${bestDubs.length} lang` : q >= 2160 ? "4K" : rawQuality
+            return {
+                source,
+                serverName: `Server ${indexToLetter(idx)}`,
+                role,
+                badgeLabel,
+                is4k: !matchAnyDub && q >= 2160,
+                isActive: matchAnyDub
+                    ? Boolean(selectedSource && isDubbedSource(selectedSource, originalLanguage))
+                    : isSameSource(source, selectedSource),
+            }
+        })
+    }, [sources, originalLanguage, selectedSource])
 
     return (
         <Popover>
@@ -173,52 +253,40 @@ export function PlayerSettings({
                     </TabsList>
 
                     <ScrollArea className="h-72">
-                        <TabsContent value="source" className="m-0 p-2">
-                            {Object.entries(groupedSources).map(([provider, providerSources], groupIdx, allGroups) => (
-                                <div key={provider} className="mb-3 last:mb-0">
-                                    {providerSources.length > 1 && (() => { const f = flagFromName(provider); return (
-                                        <div className="flex items-center gap-1.5 px-2 py-1 text-xs font-semibold tracking-wider text-zinc-500 uppercase">
-                                            {f.base}
-                                            {f.code && <Flag code={f.code} />}
+                        <TabsContent value="source" className="m-0 space-y-1 p-2">
+                            {categorizedServers.map(({ source, serverName, role, badgeLabel, is4k, isActive }, idx) => {
+                                const isSelected = isActive
+                                return (
+                                    <button
+                                        key={`${source.provider.id}-${idx}`}
+                                        onClick={() => selectSource(source)}
+                                        className={`flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left transition-colors ${
+                                            isSelected ? "bg-primary/20 text-white" : "text-zinc-300 hover:bg-zinc-800/80"
+                                        }`}
+                                    >
+                                        <div className="flex min-w-0 items-center gap-2.5">
+                                            <span className="flex size-4 shrink-0 items-center justify-center">
+                                                {isSelected && <Check className="size-4 text-sky-400" />}
+                                            </span>
+                                            <span className="truncate text-sm font-medium">
+                                                {serverName}
+                                                <span className="mx-1.5 text-zinc-500">·</span>
+                                                <span className={isSelected ? "text-white" : "text-zinc-200"}>{role}</span>
+                                            </span>
                                         </div>
-                                    ) })()}
-                                    <div className={allGroups.length > 1 ? "mt-1 space-y-1" : "space-y-1"}>
-                                        {providerSources.map((source, idx) => {
-                                            const isSelected = Boolean(selectedSource && (selectedSource === source || selectedSource.url === source.url))
-                                            const qualityLabel = normalizeQuality(source.quality)
-                                            return (
-                                                <button
-                                                    key={`${source.provider.id}-${groupIdx}-${idx}`}
-                                                    onClick={() => selectSource(source)}
-                                                    className={`flex w-full items-center justify-between rounded-md px-2.5 py-2 transition-colors ${
-                                                        isSelected ? "bg-primary/20 text-primary" : "text-zinc-300 hover:bg-zinc-800"
-                                                    }`}
-                                                >
-                                                    <div className="flex items-center gap-2">
-                                                        {(() => { const f = flagFromName(provider); return (
-                                                            <span className="flex items-center gap-1.5 text-sm font-medium">
-                                                                {f.base}
-                                                                {f.code && <Flag code={f.code} />}
-                                                                {providerSources.length > 1 ? ` ${idx + 1}` : ""}
-                                                            </span>
-                                                        ) })()}
-                                                        <Badge variant="outline" className="border-zinc-700 py-0 text-[10px]">
-                                                            {qualityLabel}
-                                                        </Badge>
-                                                        {source.audioTracks?.[0]?.label && (
-                                                            <Badge variant="secondary" className="py-0 text-[10px]">
-                                                                {source.audioTracks[0].label}
-                                                            </Badge>
-                                                        )}
-                                                        <span className="text-[10px] font-medium tracking-wide text-zinc-500 uppercase">{source.type}</span>
-                                                    </div>
-                                                    {isSelected && <Check className="size-4 shrink-0" />}
-                                                </button>
-                                            )
-                                        })}
-                                    </div>
-                                </div>
-                            ))}
+                                        <Badge
+                                            variant="outline"
+                                            className={`shrink-0 py-0 text-[10px] ${
+                                                is4k
+                                                    ? "border-sky-500/40 bg-sky-500/15 text-sky-300"
+                                                    : "border-zinc-700 text-zinc-400"
+                                            }`}
+                                        >
+                                            {badgeLabel}
+                                        </Badge>
+                                    </button>
+                                )
+                            })}
                         </TabsContent>
 
                         <TabsContent value="subtitles" className="m-0 space-y-2 p-2">

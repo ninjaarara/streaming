@@ -120,9 +120,9 @@ const runScrape = createWorkLimit(4, 12);
 //   wait up to 6.5s so viewers start directly on 4K (2160p) whenever available.
 // - As soon as 4K arrives OR both 4K providers finish, return immediately after the 3.5s window.
 const EARLY_RETURN_MIN_STREAMS = 2;
-const EARLY_RETURN_GRACE_MS = 3500;
-const BEST_QUALITY_GRACE_MS = 6500;
-const MAX_WAIT_MS = 12000;
+const EARLY_RETURN_GRACE_MS = 2000;
+const BEST_QUALITY_GRACE_MS = 4000;
+const MAX_WAIT_MS = 8000;
 const FOUR_K_PROVIDERS = ["cinesrc", "vidprime", "xpass"];
 
 function is4kStream(stream) {
@@ -159,6 +159,8 @@ function sortBestQualityFirst(streams) {
     if (dubDiff !== 0) return dubDiff;
     const qDiff = qualityRank(b) - qualityRank(a);
     if (qDiff !== 0) return qDiff;
+    const hlsDiff = Number(b.type === "hls") - Number(a.type === "hls");
+    if (hlsDiff !== 0) return hlsDiff;
     return (Number(b.bitrate) || 0) - (Number(a.bitrate) || 0);
   });
 }
@@ -250,9 +252,9 @@ async function scrape(type, tmdbId, season, episode) {
     const earlyReady = new Promise((resolve) => {
       const schedule = () => {
         if (state.partial.length < EARLY_RETURN_MIN_STREAMS) return;
-        const has4k = state.partial.some(is4kStream);
+        const has4kHls = state.partial.some((s) => is4kStream(s) && s.type === "hls");
         const hasHd = state.partial.some((s) => !isRegionalDub(s) && qualityRank(s) >= 1080);
-        const waitingForBest = (!has4k && state.pending4k.size > 0) || (!hasHd && state.partial.length < 4);
+        const waitingForBest = (!has4kHls && state.pending4k.size > 0) || (!hasHd && state.partial.length < 4);
         const targetGrace = waitingForBest ? BEST_QUALITY_GRACE_MS : EARLY_RETURN_GRACE_MS;
         const remaining = Math.max(0, targetGrace - (Date.now() - state.startedAt));
         clearTimeout(earlyTimer);
