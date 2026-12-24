@@ -217,14 +217,28 @@ async function fetchDahmerDownloadsUncached(type, tmdbId, season, episode) {
     }
   }
 
-  // Prefer direct a.111477.xyz folder files (complete list + exact sizes), merge unique stremio entries
+  // Direct a.111477.xyz/movies/*.mkv links enforce strict 403 / concurrency-limit captchas,
+  // whereas st.111477.xyz returns clean Cloudflare workers.dev/d/... direct download URLs (200 OK).
+  // Use stremioFiles as the primary downloadable list, enriched with exact byte sizes from folderFiles.
+  const folderSizeMap = new Map();
+  for (const f of folderFiles) {
+    if (f.filename && f.size_bytes) {
+      folderSizeMap.set(f.filename.toLowerCase(), { size_bytes: f.size_bytes, sizeLabel: f.meta?.sizeLabel });
+    }
+  }
+
   const seen = new Set();
   const merged = [];
-  for (const item of [...folderFiles, ...stremioFiles]) {
+  for (const item of stremioFiles) {
     const dedupKey = (item.filename || item.url).toLowerCase();
     if (seen.has(dedupKey)) continue;
     seen.add(dedupKey);
-    merged.push(item);
+    const exact = folderSizeMap.get(dedupKey);
+    merged.push({
+      ...item,
+      ...(exact?.size_bytes ? { size_bytes: exact.size_bytes } : {}),
+      ...(exact?.sizeLabel && item.meta ? { meta: { ...item.meta, sizeLabel: exact.sizeLabel } } : {}),
+    });
   }
 
   return {

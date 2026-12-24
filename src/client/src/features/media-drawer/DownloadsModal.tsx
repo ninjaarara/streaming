@@ -234,6 +234,7 @@ export function DownloadsModal({ open, onClose, id, type, title, seasons }: Down
         const a = document.createElement("a")
         a.href = url
         a.download = filename
+        a.target = "_blank"
         a.rel = "noopener noreferrer"
         document.body.appendChild(a)
         a.click()
