@@ -552,9 +552,12 @@ export function PlayerSettings({
             </PopoverTrigger>
             <PopoverContent
                 ref={ref}
+                side="top"
                 align="end"
-                sideOffset={10}
-                className="z-50 flex max-h-[min(520px,calc(100dvh-5.5rem))] w-[min(350px,calc(100vw-1.5rem))] flex-col overflow-hidden rounded-2xl border border-white/12 bg-[#162136]/95 p-0 text-white shadow-2xl backdrop-blur-xl"
+                sideOffset={48}
+                alignOffset={-140}
+                collisionPadding={16}
+                className="z-50 flex max-h-[min(500px,calc(100dvh-7.5rem))] w-[min(350px,calc(100vw-1.5rem))] flex-col overflow-hidden rounded-2xl border border-white/12 bg-[#162136]/95 p-0 text-white shadow-2xl backdrop-blur-xl"
             >
                 <input ref={fileInputRef} type="file" accept=".srt,.vtt" className="hidden" onChange={handleFileUpload} />
 
