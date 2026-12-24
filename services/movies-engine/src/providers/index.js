@@ -72,7 +72,7 @@ const PROVIDERS = [
   // Tier 1: Priority Original + Sub Indo & fast direct HLS/MP4 providers
   { id: "lk21", name: "LK21", tier: 1, timeout: 15000, extract: lk21Extract },
   { id: "otakudesu", name: "Otakudesu", tier: 1, timeout: 15000, animeOnly: true, extract: otakudesuExtract },
-  { id: "cinesrc", name: "CineSrc", tier: 1, timeout: 45000, extract: cinesrcExtract },
+  { id: "cinesrc", name: "CineSrc", tier: 1, timeout: 60000, extract: cinesrcExtract },
   { id: "vixsrc", name: "VixSrc", tier: 1, extract: vixsrcExtract },
   { id: "vidzee", name: "VidZee", tier: 1, extract: vidzeeExtract },
   { id: "vidrock", name: "VidRock", tier: 1, extract: vidrockExtract },

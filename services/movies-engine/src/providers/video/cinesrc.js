@@ -560,11 +560,11 @@ export async function cinesrcExtract(type, tmdbId, season, episode) {
     const providers = await callAction(config.providerListActionId, [], fullPath, {}, boot._cookies);
     if (!Array.isArray(providers) || !providers.length) return [];
 
-    // top-ranked servers, each one a separate mirror
+    // top 2 ranked servers (e.g. Nebula & Light 4K) — avoids stalling on a dead 3rd mirror
     const top = providers
       .filter((p) => p.rank == null || p.rank >= 0)
       .sort((a, b) => (b.rank || 0) - (a.rank || 0))
-      .slice(0, 3);
+      .slice(0, 2);
 
     // each server needs its own challenge solve (~2s); run them side by side so the
     // provider answers inside the scrape's grace window
